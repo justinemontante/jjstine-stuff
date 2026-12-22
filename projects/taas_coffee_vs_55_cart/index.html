@@ -42,6 +42,21 @@
     </div>
 
     <div>
+      <div class="section-label">Story Narration (Audio)</div>
+      <div class="meta-card" style="display:flex;flex-direction:column;gap:8px;">
+        <audio id="narrationAudio" src="audio/narration.mp3" preload="metadata"></audio>
+        <div style="display:flex;gap:8px;">
+          <button class="preset" id="playStoryBtn" style="flex:1;text-align:center;background:#22c55e;color:#052e16;border-color:#22c55e;">▶ Play Story</button>
+          <button class="preset" id="restartStoryBtn" style="width:auto;padding:10px 14px;">↺</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#94a3b8;">
+          <span id="storyTime">0:00 / 0:00</span>
+          <input id="storySeek" type="range" min="0" max="100" value="0" style="flex:1;accent-color:#facc15;cursor:pointer;">
+        </div>
+      </div>
+    </div>
+
+    <div>
       <div class="section-label">Camera Presets</div>
       <div class="btn-grid">
         <button class="preset active" data-cam="ref">Ref Match</button>
@@ -200,15 +215,28 @@ const tileTex = makeCanvasTex(512, 512, (ctx, w, h) => {
     ctx.beginPath(); ctx.moveTo(i * 128, 0); ctx.lineTo(i * 128, h); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, i * 128); ctx.lineTo(w, i * 128); ctx.stroke();
   }
-}, 8, 8);
+}, 22, 22);
 
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(44, 44),
+  new THREE.PlaneGeometry(120, 120),
   new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.78, metalness: 0.04 })
 );
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
+
+// City street & curb in front of plaza
+const roadMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.9 });
+const road = new THREE.Mesh(new THREE.PlaneGeometry(120, 10), roadMat);
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, 0.005, 11.5);
+road.receiveShadow = true;
+scene.add(road);
+
+const curb = new THREE.Mesh(new THREE.BoxGeometry(120, 0.14, 0.35), new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.7 }));
+curb.position.set(0, 0.07, 6.4);
+curb.receiveShadow = true;
+scene.add(curb);
 
 // Dark granite plaza accent bands
 const bandMat = new THREE.MeshStandardMaterial({ color: '#7d7f84', roughness: 0.8 });
@@ -285,6 +313,24 @@ const leftTower = new THREE.Mesh(
 leftTower.position.set(-9.5, 15, -13.5);
 leftTower.rotation.y = 0.22;
 scene.add(leftTower);
+
+// Additional city skyline buildings (left, right, and deep background)
+function addCityBlock(x, z, w, h, d, color = '#94a3b8', rotY = 0) {
+  const bldg = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({ map: glassTex, color, roughness: 0.25, metalness: 0.35 })
+  );
+  bldg.position.set(x, h / 2, z);
+  bldg.rotation.y = rotY;
+  scene.add(bldg);
+}
+addCityBlock(-18.5, -11.0, 7.5, 24, 7.5, '#cbd5e1', 0.12);
+addCityBlock(-16.0, -2.5, 6.0, 18, 6.5, '#93c5fd', 0.05);
+addCityBlock(13.5, -12.5, 7.2, 26, 7.2, '#bae6fd', -0.15);
+addCityBlock(16.5, -3.5, 6.2, 20, 6.8, '#cbd5e1', -0.08);
+addCityBlock(-6.5, -24.0, 9.0, 36, 9.0, '#7dd3fc', 0.08);
+addCityBlock(4.5, -25.5, 8.5, 34, 8.5, '#a5b4fc', -0.1);
+addCityBlock(14.0, -23.0, 8.0, 29, 8.0, '#93c5fd', 0.18);
 
 // Bright ground-level storefronts behind plaza
 const shopFront = new THREE.Group();
@@ -759,11 +805,82 @@ document.querySelectorAll('button.preset').forEach((btn) => {
 
 goToPreset('ref', true);
 
+// --- Story Narration & Synchronized Camera Choreography ---
+const narrationAudio = document.getElementById('narrationAudio');
+const playStoryBtn = document.getElementById('playStoryBtn');
+const restartStoryBtn = document.getElementById('restartStoryBtn');
+const storyTime = document.getElementById('storyTime');
+const storySeek = document.getElementById('storySeek');
+
+function fmtTime(s) {
+  if (!isFinite(s)) return '0:00';
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60).toString().padStart(2, '0');
+  return `${m}:${sec}`;
+}
+
+let lastCue = '';
+function updateStoryChoreography() {
+  if (!narrationAudio || !narrationAudio.duration) return;
+  const p = narrationAudio.currentTime / narrationAudio.duration;
+  storySeek.value = Math.round(p * 100);
+  storyTime.textContent = `${fmtTime(narrationAudio.currentTime)} / ${fmtTime(narrationAudio.duration)}`;
+
+  if (narrationAudio.paused) return;
+  let cue = 'ref';
+  if (p >= 0.14 && p < 0.34) cue = 'taas';
+  else if (p >= 0.34 && p < 0.58) cue = 'cart55';
+  else if (p >= 0.58 && p < 0.75) cue = 'ref';
+  else if (p >= 0.75) cue = 'golden';
+
+  if (cue !== lastCue) {
+    lastCue = cue;
+    goToPreset(cue);
+  }
+}
+
+playStoryBtn.addEventListener('click', () => {
+  if (narrationAudio.paused) {
+    narrationAudio.play();
+    playStoryBtn.textContent = '⏸ Pause Story';
+    playStoryBtn.style.background = '#facc15';
+  } else {
+    narrationAudio.pause();
+    playStoryBtn.textContent = '▶ Play Story';
+    playStoryBtn.style.background = '#22c55e';
+  }
+});
+
+restartStoryBtn.addEventListener('click', () => {
+  narrationAudio.currentTime = 0;
+  lastCue = '';
+  goToPreset('ref');
+  narrationAudio.play();
+  playStoryBtn.textContent = '⏸ Pause Story';
+  playStoryBtn.style.background = '#facc15';
+});
+
+storySeek.addEventListener('input', () => {
+  if (narrationAudio.duration) {
+    narrationAudio.currentTime = (storySeek.value / 100) * narrationAudio.duration;
+    lastCue = '';
+  }
+});
+
+narrationAudio.addEventListener('loadedmetadata', updateStoryChoreography);
+narrationAudio.addEventListener('ended', () => {
+  playStoryBtn.textContent = '▶ Play Story';
+  playStoryBtn.style.background = '#22c55e';
+  lastCue = '';
+});
+
 const clock = new THREE.Clock();
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
+
+  updateStoryChoreography();
 
   if (anim) {
     anim.t = Math.min(anim.t + dt * 1.4, 1);
@@ -773,9 +890,16 @@ function tick() {
     if (anim.t >= 1) anim = null;
   }
 
-  // Subtle idle breathing bob
-  chars.forEach((m) => {
-    m.position.y = m.userData.baseY + Math.sin(elapsed * 2.2 + m.userData.phase) * 0.012;
+  // Character animations: breathing, subtle talking sway, and passerby walk
+  const isPlaying = narrationAudio && !narrationAudio.paused;
+  chars.forEach((m, idx) => {
+    const bobAmp = isPlaying ? 0.022 : 0.012;
+    m.position.y = m.userData.baseY + Math.sin(elapsed * 2.4 + m.userData.phase) * bobAmp;
+    m.rotation.z = Math.sin(elapsed * 1.6 + m.userData.phase) * (isPlaying ? 0.035 : 0.012);
+    if (idx === 6) {
+      // Pink passerby gentle stroll back and forth on the left plaza
+      m.position.x = -3.72 + Math.sin(elapsed * 0.45) * 0.65;
+    }
   });
 
   controls.update();
