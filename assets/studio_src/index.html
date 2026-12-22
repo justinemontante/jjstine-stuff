@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>JJ Stine 3D Asset & Look-Dev Studio</title>
+  <style>
+    :root {
+      --bg: #0e1117;
+      --panel: #151923;
+      --card: #1b202e;
+      --input: #222838;
+      --border: #2a3144;
+      --text: #e6eaf2;
+      --muted: #8e98ad;
+      --accent: #f0b45a;
+      --accent-hover: #f7c578;
+      --accent-ink: #17130c;
+    }
+    * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Viewport Stage */
+    #stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #181d29 0%, #0c0f15 100%);
+      padding: 16px;
+      overflow: hidden;
+    }
+    .canvas-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 94vh;
+      max-width: 96%;
+    }
+    canvas#c {
+      max-height: 92vh;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      display: block;
+    }
+
+    /* 9:16 Safe-Frame Crop Guide when viewing in 16:9 */
+    #cropGuide {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      aspect-ratio: 9 / 16;
+      height: 100%;
+      border: 2px dashed rgba(240, 180, 90, 0.78);
+      border-radius: 8px;
+      pointer-events: none;
+      display: none;
+      box-shadow: 0 0 0 9999px rgba(8, 10, 15, 0.35);
+    }
+    #cropGuide.active { display: block; }
+    #cropGuide::after {
+      content: "9:16 RENDER CROP";
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(14, 17, 23, 0.85);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(240, 180, 90, 0.4);
+      white-space: nowrap;
+    }
+
+    /* Top Stage Pill */
+    #stageBar {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+    }
+    .pill {
+      background: rgba(21, 25, 35, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill b { color: var(--accent); font-weight: 600; }
+    .pill-btn {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .pill-btn:hover { border-color: var(--accent); background: #1e2433; }
+
+    /* Sidebar Panel */
+    #ui {
+      width: 352px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      transition: width 0.2s ease, opacity 0.2s ease;
+    }
+    #ui.collapsed {
+      width: 0;
+      overflow: hidden;
+      border-left: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ui-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ui-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--text);
+    }
+    .ui-header span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Clean Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 8px 12px;
+      background: #121620;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 4px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+
+    .tab-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 10px; }
+    .tab-pane.active { display: flex; }
+    .mode-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 10px 14px 8px; border-bottom: 1px solid var(--border); background: rgba(15, 23, 42, 0.55); }
+    .mode-pill { border: 1px solid var(--border); background: var(--input); color: var(--muted); border-radius: 8px; padding: 6px 4px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: center; transition: all .15s; }
+    .mode-pill:hover { color: var(--text); border-color: #475569; }
+    .mode-pill.active { background: linear-gradient(135deg, #2563eb, #0284c7); color: #fff; border-color: #38bdf8; box-shadow: 0 2px 8px rgba(56,189,248,0.25); }
+    .tab-btn.hidden-tab { display: none; }
+    details.card > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.card > summary::-webkit-details-marker { display: none; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      color: #c2cadb;
+    }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .val-badge {
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      color: var(--accent);
+    }
+
+    select, input[type="color"], textarea, button.action-btn {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+    select:focus, textarea:focus { border-color: var(--accent); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    input[type="color"] { height: 32px; padding: 2px 4px; cursor: pointer; }
+
+    .checks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .check-item {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text);
+      background: var(--input);
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .check-item input { width: auto; accent-color: var(--accent); margin: 0; }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    button.action-btn {
+      background: var(--input);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+    button.action-btn:hover { border-color: #465273; background: #293044; }
+    button.action-btn.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    button.action-btn.primary:hover { background: var(--accent-hover); }
+    button.action-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .readout {
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #b7c2d9;
+      background: #10141d;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 30;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+
+<style id="ns-merged-styles">
+{{STYLE_NORMANDY_PANEL}}
+</style>
+
+</head>
+<body>
+  <div id="stage">
+    <div id="stageBar">
+      <div class="pill"><b>JJ Stine Studio</b> <span id="stageStatus">9:16 • Day</span></div>
+      <button id="fullShowcaseBtn" class="pill pill-btn" style="background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;border-color:#f472b6;">▶ Full Movement Showcase</button>
+      <button id="turnDemoBtn" class="pill pill-btn" style="background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;border-color:#38bdf8;">▶ Animate 2.5D Turn</button>
+      <button id="quickCookBtn" class="pill pill-btn" style="background:#0f766e;color:#fff;border-color:#14b8a6;">Quick Cook JSON</button>
+      <button id="pauseBtn" class="pill pill-btn">Pause</button>
+      <button id="toggleUiBtn" class="pill pill-btn">Hide Panel</button>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="c" width="720" height="1280"></canvas>
+      <div id="cropGuide"></div>
+    </div>
+  </div>
+
+  <aside id="ui">
+    <div class="ui-header">
+      <div>
+        <h2>Asset &amp; Look-Dev Studio</h2>
+        <span>Clean 2.5D + 3D Cook Workbench</span>
+      </div>
+    </div>
+
+    <div class="mode-bar" id="modeBar">
+      <button type="button" class="mode-pill active" data-preview-mode="character">2D Character</button>
+      <button type="button" class="mode-pill" data-preview-mode="custom">Custom Code</button>
+      <button type="button" class="mode-pill" data-preview-mode="both">Char + Custom</button>
+      <button type="button" class="mode-pill" data-preview-mode="animal">Animals</button>
+      <button type="button" class="mode-pill" data-preview-mode="furniture">Props</button>
+      <button type="button" class="mode-pill" data-preview-mode="environment">Env Only</button>
+    </div>
+    <select id="assetGroup" style="display:none;">
+      <option value="character">Characters (135 Tao - Normandy 2D Card)</option>
+      <option value="custom">Custom Workbench (custom_asset.js &amp; props/)</option>
+      <option value="both">Characters + Custom Prop (Both)</option>
+      <option value="animal">Animals (Mga Hayop)</option>
+      <option value="furniture">Furniture &amp; Props (Gamit)</option>
+      <option value="environment">Environments Only (Background)</option>
+    </select>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="scene" id="tabBtnScene">Setup</button>
+      <button class="tab-btn" data-tab="pose" id="tabBtnPose">Sergeant Controls</button>
+      <button class="tab-btn" data-tab="look" id="tabBtnLook">Stage &amp; Cam</button>
+      <button class="tab-btn" data-tab="cook" id="tabBtnCook">Cook</button>
+    </div>
+
+    <div class="tab-body">
+      <!-- TAB 1: CONTEXTUAL SETUP -->
+      <div class="tab-pane active" id="tab-scene">
+        <div class="card" id="catalogCard" style="display:none;">
+          <div id="animalBox" style="display:none; flex-direction:column; gap:8px;">
+            <label>Select Animal
+              <select id="animalType">
+                <option value="dog">Askal / Brown Dog (Aso)</option>
+                <option value="chicken">Manok / Rooster</option>
+                <option value="cat">Pusa (Cat)</option>
+              </select>
+            </label>
+          </div>
+          <div id="customBox" style="display:none; flex-direction:column; gap:8px;">
+            <label>Custom Asset Source
+              <select id="customSource">
+                <option value="__editor__">Live Code Editor (Paste / Upload)</option>
+                <option value="__scratchpad__">File: assets/custom_asset.js</option>
+              </select>
+            </label>
+            <label>Upload .js File (Optional)
+              <input type="file" id="uploadPropFile" accept=".js,.mjs,.txt" style="width:100%;padding:5px;border-radius:7px;border:1px solid var(--border);background:var(--input);color:var(--text);font-size:11px;" />
+            </label>
+            <label>Paste Three.js Code (buildAsset(THREE) or Group body)
+              <textarea id="customCodeBox" spellcheck="false" style="min-height:130px;font-family:ui-monospace,monospace;font-size:10.5px;line-height:1.4;"></textarea>
+            </label>
+            <div class="btn-grid">
+              <label style="display:flex;flex-direction:row;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;"><input type="checkbox" id="customAutoSpin" /> Auto Spin Custom Asset</label><button type="button" id="runCustomCodeBtn" class="action-btn primary">Run / Preview</button>
+              <button type="button" id="reloadCustomBtn" class="action-btn">Reload File</button>
+            </div>
+            <div id="customCodeErr" style="display:none;font-size:10.5px;color:#ff8a8a;background:#2a1519;border:1px solid #5c2831;padding:6px 8px;border-radius:6px;"></div>
+          </div>
+          <div id="furnitureBox" style="display:none; flex-direction:column; gap:8px;">
+            <label>Select Furniture / Prop
+              <select id="furnitureType">
+                <option value="office_chair">Swivel Office Chair</option>
+                <option value="sofa">Cozy Sala Sofa</option>
+                <option value="sari_stall">Sari-Sari Store Counter</option>
+                <option value="tambayan_bench">Tambayan Bench + Cooler</option>
+                <option value="anvil">Katana Anvil + Hammer</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="card ns-panel" id="castCard" style="display:flex;flex-direction:column;gap:8px;padding:10px;">
+          <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;">
+            <span id="studio-title">Normandy Sergeant · 2D Cast (135)</span>
+          </div>
+          <div class="char-bar studio-char-group">
+      <div class="cg-row">
+        <label for="sel-character" class="cg-label">Character</label>
+        <select id="sel-character" class="studio-select cg-select">
+          <option value="sergeant">Normandy Sergeant (WWII)</option>
+          <option value="pnp">Philippine Police (PNP)</option>
+          <option value="farmer">Magsasaka (Filipino Farmer)</option>
+          <option value="driver">Jeepney Driver (PUV)</option>
+          <option value="engineer">Site Engineer (Civil)</option>
+          <option value="doctor">Doktor (Medical)</option>
+          <option value="chef">Chef / Kusinero</option>
+          <option value="firefighter">Bumbero (Firefighter)</option>
+          <option value="rider">Delivery Rider (Moto)</option>
+          <option value="teacher">Teacher / Guro</option>
+          <option value="barista">Barista (Cafe)</option>
+          <option value="tanod">Barangay Tanod</option>
+          <optgroup label="Pinoy Barrio Cast (Adults &amp; Elders)">
+            <option value="kanor">Mang Kanor (Tito / Walang Sumbrero)</option>
+            <option value="berto">Mang Berto (Karpintero / Buri Hat)</option>
+            <option value="carding">Mang Carding (Mangingisda / Bandana)</option>
+            <option value="nena">Aling Nena (Tindera / Pusod)</option>
+            <option value="rosa">Aling Rosa (Palengkera / Headband)</option>
+            <option value="lolo">Lolo Poldo (Silver Hair &amp; Glasses)</option>
+            <option value="lola">Lola Ising (Silver Pusod)</option>
+            <option value="kuya">Kuya Jun (Binata / Messy Hair)</option>
+            <option value="ate">Ate May (Dalaga / Long Hair)</option>
+          </optgroup>
+          <optgroup label="Mga Bata (Kids)">
+            <option value="totoy">Totoy (Batang Lalaki / Backwards Cap)</option>
+            <option value="neneng">Neneng (Batang Babae / Twin Pigtails)</option>
+          </optgroup>
+          <optgroup label="Pinoy — Mga Lolo (Elders M)">
+            <option value="lolo_enteng">Lolo Enteng</option>
+            <option value="lolo_ambo">Lolo Ambo</option>
+            <option value="lolo_tasyo">Lolo Tasyo</option>
+            <option value="lolo_isko">Lolo Isko</option>
+            <option value="lolo_pepe">Lolo Pepe</option>
+            <option value="lolo_ponso">Lolo Ponso</option>
+            <option value="lolo_igme">Lolo Igme</option>
+            <option value="lolo_seling">Lolo Seling</option>
+            <option value="lolo_berting">Lolo Berting</option>
+            <option value="lolo_gorio">Lolo Gorio</option>
+            <option value="lolo_nestor">Lolo Nestor</option>
+            <option value="lolo_arturo">Lolo Arturo</option>
+            <option value="lolo_kiko">Lolo Kiko</option>
+            <option value="lolo_domeng">Lolo Domeng</option>
+          </optgroup>
+          <optgroup label="Pinoy — Mga Lola (Elders F)">
+            <option value="lola_basyang">Lola Basyang</option>
+            <option value="lola_maring">Lola Maring</option>
+            <option value="lola_puring">Lola Puring</option>
+            <option value="lola_sisa">Lola Sisa</option>
+            <option value="lola_caring">Lola Caring</option>
+            <option value="lola_osang">Lola Osang</option>
+            <option value="lola_tuding">Lola Tuding</option>
+            <option value="lola_remedios">Lola Remedios</option>
+            <option value="lola_conching">Lola Conching</option>
+            <option value="lola_belen">Lola Belen</option>
+            <option value="lola_trining">Lola Trining</option>
+            <option value="lola_loleng">Lola Loleng</option>
+            <option value="lola_felisa">Lola Felisa</option>
+            <option value="lola_dory">Lola Dory</option>
+          </optgroup>
+          <optgroup label="Pinoy — Mga Tatay &amp; Tito (Men)">
+            <option value="mang_tomas">Mang Tomas</option>
+            <option value="mang_rudy">Mang Rudy</option>
+            <option value="mang_eddie">Mang Eddie</option>
+            <option value="mang_celso">Mang Celso</option>
+            <option value="mang_ronnie">Mang Ronnie</option>
+            <option value="mang_danny">Mang Danny</option>
+            <option value="mang_efren">Mang Efren</option>
+            <option value="mang_junior">Mang Junior</option>
+            <option value="mang_lito">Mang Lito</option>
+            <option value="mang_boy">Mang Boy</option>
+            <option value="mang_nardo">Mang Nardo</option>
+            <option value="mang_oscar">Mang Oscar</option>
+            <option value="mang_rey">Mang Rey</option>
+            <option value="mang_ben">Mang Ben</option>
+            <option value="mang_gary">Mang Gary</option>
+            <option value="mang_vic">Mang Vic</option>
+          </optgroup>
+          <optgroup label="Pinoy — Mga Nanay &amp; Tita (Women)">
+            <option value="aling_marites">Aling Marites</option>
+            <option value="aling_corazon">Aling Corazon</option>
+            <option value="aling_susan">Aling Susan</option>
+            <option value="aling_tess">Aling Tess</option>
+            <option value="aling_lorna">Aling Lorna</option>
+            <option value="aling_melly">Aling Melly</option>
+            <option value="aling_baby">Aling Baby</option>
+            <option value="aling_nora">Aling Nora</option>
+            <option value="aling_linda">Aling Linda</option>
+            <option value="aling_grace">Aling Grace</option>
+            <option value="aling_fe">Aling Fe</option>
+            <option value="aling_edna">Aling Edna</option>
+            <option value="aling_vicky">Aling Vicky</option>
+            <option value="aling_alma">Aling Alma</option>
+            <option value="aling_beth">Aling Beth</option>
+            <option value="aling_chona">Aling Chona</option>
+          </optgroup>
+          <optgroup label="Pinoy — Mga Magsasaka (Farmers)">
+            <option value="farm_pilo">Mang Pilo (Magsasaka)</option>
+            <option value="farm_julio">Mang Julio (Magsasaka)</option>
+            <option value="farm_dante">Mang Dante (Magsasaka)</option>
+            <option value="farm_ernesto">Mang Ernesto (Magsasaka)</option>
+            <option value="farm_fidel">Mang Fidel (Magsasaka)</option>
+            <option value="farm_raul">Mang Raul (Magsasaka)</option>
+            <option value="farm_elena">Aling Elena (Magsasaka)</option>
+            <option value="farm_irma">Aling Irma (Magsasaka)</option>
+            <option value="farm_mely">Aling Mely (Magsasaka)</option>
+            <option value="farm_andres">Mang Andres (Magsasaka)</option>
+            <option value="farm_gardo">Mang Gardo (Magsasaka)</option>
+            <option value="farm_simeon">Mang Simeon (Magsasaka)</option>
+          </optgroup>
+          <optgroup label="Pinoy — Mga Mangingisda (Fishermen)">
+            <option value="fish_tonio">Mang Tonio (Mangingisda)</option>
+            <option value="fish_romy">Mang Romy (Mangingisda)</option>
+            <option value="fish_marlon">Mang Marlon (Mangingisda)</option>
+            <option value="fish_joey">Mang Joey (Mangingisda)</option>
+            <option value="fish_cris">Mang Cris (Mangingisda)</option>
+            <option value="fish_rico">Mang Rico (Mangingisda)</option>
+            <option value="fish_bading">Mang Bading (Mangingisda)</option>
+            <option value="fish_fred">Mang Fred (Mangingisda)</option>
+            <option value="fish_cora">Aling Cora (Mangingisda)</option>
+            <option value="fish_delia">Aling Delia (Mangingisda)</option>
+            <option value="fish_arnel">Mang Arnel (Mangingisda)</option>
+            <option value="fish_sonny">Mang Sonny (Mangingisda)</option>
+          </optgroup>
+          <optgroup label="Pinoy — Mga Kabataan (Youth &amp; Teens)">
+            <option value="youth_paolo">Kuya Paolo</option>
+            <option value="youth_jomar">Kuya Jomar</option>
+            <option value="youth_lance">Kuya Lance</option>
+            <option value="youth_kevin">Kuya Kevin</option>
+            <option value="youth_mark">Kuya Mark</option>
+            <option value="youth_nico">Kuya Nico</option>
+            <option value="youth_ryan">Kuya Ryan</option>
+            <option value="youth_bea">Ate Bea</option>
+            <option value="youth_joy">Ate Joy</option>
+            <option value="youth_kim">Ate Kim</option>
+            <option value="youth_claire">Ate Claire</option>
+            <option value="youth_nicole">Ate Nicole</option>
+            <option value="youth_tricia">Ate Tricia</option>
+            <option value="youth_angel">Ate Angel</option>
+          </optgroup>
+          <optgroup label="Pinoy — Mga Bata (Kids)">
+            <option value="kid_dodong">Dodong</option>
+            <option value="kid_biboy">Biboy</option>
+            <option value="kid_popoy">Popoy</option>
+            <option value="kid_botchok">Botchok</option>
+            <option value="kid_junjun">Junjun</option>
+            <option value="kid_macmac">Macmac</option>
+            <option value="kid_kulot">Kulot</option>
+            <option value="kid_inday">Inday</option>
+            <option value="kid_nene">Nene</option>
+            <option value="kid_chichay">Chichay</option>
+            <option value="kid_tisay">Tisay</option>
+            <option value="kid_pipay">Pipay</option>
+            <option value="kid_girlie">Girlie</option>
+            <option value="kid_maya">Maya</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="cg-divider"></div>
+
+      <div class="cg-row">
+        <span class="cg-label">Body Build</span>
+        <div class="cg-seg">
+          <button type="button" class="build-btn" data-build="mataba">Mataba</button>
+          <button type="button" class="build-btn active" data-build="payat">Payat</button>
+        </div>
+      </div>
+
+      <div class="cg-row">
+        <span class="cg-label">Leg Style</span>
+        <div class="cg-seg">
+          <button type="button" class="leg-btn" data-leg="normal">Normal Legs</button>
+          <button type="button" class="leg-btn active" data-leg="long">Long Legs</button>
+        </div>
+      </div>
+
+      <div class="cg-row cg-slider-row">
+        <span class="cg-label">Leg Len</span>
+        <input type="range" id="rng-leglen" min="0.85" max="1.75" step="0.01" value="1.75" class="cg-range" />
+        <span id="val-leglen" class="cg-val">1.75×</span>
+      </div>
+    </div>
+          <button type="button" id="btn-talk-toggle" style="width:100%;">Talk Lip-Sync: OFF</button>
+          <label class="toggle-row" style="padding:2px 2px 0;font-weight:600;color:#38bdf8;" title="Kapag nag-orbit ka ng camera, automatic nagtu-turn ang katawan at mukha (0° to 180° left/right)">
+            <input type="checkbox" id="chk-cam-turn" checked />
+            Dynamic 3D Camera Turn (Auto-Angle)
+          </label>
+          <div class="cg-row" style="margin-top:2px;">
+            <label for="sel-drone-cam" class="cg-label" style="color:#f0b45a;">Drone Camera</label>
+            <select id="sel-drone-cam" class="studio-select cg-select">
+              <option value="off">Off (Manual Orbit)</option>
+              <option value="arc">Slow Drone Arc (Establishing)</option>
+              <option value="push">Push-In (Talking / Dialogue)</option>
+              <option value="handheld">Handheld Float (Subtle Sway)</option>
+              <option value="hero">Low-Angle Hero Sweep</option>
+              <option value="orbit">Smooth 360° Drone Orbit</option>
+            </select>
+          </div>
+        </div>
+        <div id="charCustomCodeCard" style="display:none;"></div>
+      </div>
+
+      <!-- TAB 2: NORMANDY SERGEANT CONTROLS (MERGED) -->
+      <div class="tab-pane" id="tab-pose">
+        <div class="ns-panel" id="nsPosePanel">
+          <div class="ns-tab-bar" role="tablist">
+      <button type="button" class="ns-tab-btn active" data-tab="pose">Pose</button>
+      <button type="button" class="ns-tab-btn" data-tab="head">Head</button>
+      <button type="button" class="ns-tab-btn" data-tab="style">Style</button>
+      <button type="button" class="ns-tab-btn" data-tab="tune">Tune</button>
+      <button type="button" class="ns-tab-btn" data-tab="code">Code</button>
+    </div>
+
+    <div class="tab-panels">
+      <!-- TAB 1: POSE & WALK -->
+      <div class="ns-tab-pane active" data-pane="pose">
+        <div class="group-card">
+          <div class="group-title">Pose Preset</div>
+          <select id="sel-pose-ui" class="studio-select">
+            <option value="pose-front">Front Stand (Smirk)</option>
+            <option value="pose-pull">Pull Root (Strain Lean)</option>
+            <option value="pose-wave">Salute / Inspect</option>
+            <option value="pose-side">Side Profile (Right)</option>
+            <option value="pose-side-left">Side Profile (Left / Pakaliwa)</option>
+            <option value="pose-back34">3/4 Back — Right Hand (Kitang Kamay)</option>
+            <option value="pose-back34-look">[ANIMATE] 3/4 Back Right — Look Back (Lumingon sa Kanan)</option>
+            <option value="pose-back34-look-left">[ANIMATE] 3/4 Back Left — Look Back (Lumingon sa Kaliwa)</option>
+            <option value="pose-back34-left">3/4 Back — Left Hand (Kitang Kamay)</option>
+            <option value="pose-walk-back34">[ANIMATE] 3/4 Back Walk (Patalikod)</option>
+            <option value="pose-walk-back34-right">[ANIMATE] 3/4 Back Walk — Right (Pakanan)</option>
+            <option value="pose-walk-back34-left">[ANIMATE] 3/4 Back Walk — Left (Pakaliwa)</option>
+            <option value="pose-hunch">Weld Hunch (3/4 Bow)</option>
+            <option value="pose-walk-fwd">[ANIMATE] Walk Forward (Pauna)</option>
+            <option value="pose-walk-back">[ANIMATE] Walk Backward (Paatras)</option>
+            <option value="pose-walk-side">[ANIMATE] Side Walk (Both Sides)</option>
+            <option value="pose-kneel-front">Kneel — Front (Nakaluhod Harap)</option>
+            <option value="pose-kneel-right">Kneel — One Knee Right (Isang Tuhod Kanan)</option>
+            <option value="pose-kneel-left">Kneel — One Knee Left (Isang Tuhod Kaliwa)</option>
+            <option value="pose-kneel-back">Kneel — 3/4 Back (Nakaluhod Patalikod)</option>
+            <option value="pose-kneel-stand-front">[ANIMATE] Kneel → Stand Front (Luhod → Tayo Harap)</option>
+            <option value="pose-kneel-stand-back">[ANIMATE] Kneel → Stand Back (Luhod → Tayo Patalikod)</option>
+            <option value="pose-kneel-stand-right">[ANIMATE] Kneel → Stand Right (Luhod → Tayo Kanan)</option>
+            <option value="pose-kneel-stand-left">[ANIMATE] Kneel → Stand Left (Luhod → Tayo Kaliwa)</option>
+            <option value="pose-video">[ANIMATE] Video Action (Clean, No Props)</option>
+          </select>
+          <div class="btn-row" style="margin-top:2px;">
+            <button type="button" class="quick-pose" data-target="pose-front">Front</button>
+            <button type="button" class="quick-pose" data-target="pose-side">Side</button>
+            <button type="button" class="quick-pose" data-target="pose-walk-side">Walk Side</button>
+            <button type="button" class="quick-pose" data-target="pose-video" style="border-color:rgba(34,197,94,0.55);color:#bbf7d0;font-weight:700;">&#9654; Animate Video</button>
+          </div>
+          <!-- Hidden original pose buttons kept intact for drawing-code listeners -->
+          <div class="hidden-legacy">
+            <button id="pose-front" class="active">Front Stand (Smirk)</button>
+            <button id="pose-pull">Pull Root (Strain Lean)</button>
+            <button id="pose-wave">Salute / Inspect</button>
+            <button id="pose-side">Side Profile (Right)</button>
+            <button id="pose-side-left">Side Profile (Left / Pakaliwa)</button>
+            <button id="pose-back34">3/4 Back — Right Hand (Kitang Kamay)</button>
+            <button id="pose-back34-look">3/4 Back Right — Look Back (Lumingon sa Kanan)</button>
+            <button id="pose-back34-look-left">3/4 Back Left — Look Back (Lumingon sa Kaliwa)</button>
+            <button id="pose-back34-left">3/4 Back — Left Hand (Kitang Kamay)</button>
+            <button id="pose-walk-back34">3/4 Back Walk (Patalikod)</button>
+            <button id="pose-walk-back34-right">3/4 Back Walk — Right (Pakanan)</button>
+            <button id="pose-walk-back34-left">3/4 Back Walk — Left (Pakaliwa)</button>
+            <button id="pose-hunch">Weld Hunch (3/4 Bow)</button>
+            <button id="pose-walk-fwd">Walk Forward (Pauna)</button>
+            <button id="pose-walk-back">Walk Backward (Paatras)</button>
+            <button id="pose-walk-side">Side Walk (Both Sides)</button>
+            <button id="pose-kneel-front">Kneel — Front (Nakaluhod Harap)</button>
+            <button id="pose-kneel-right">Kneel — One Knee Right (Isang Tuhod Kanan)</button>
+            <button id="pose-kneel-left">Kneel — One Knee Left (Isang Tuhod Kaliwa)</button>
+            <button id="pose-kneel-back">Kneel — 3/4 Back (Nakaluhod Patalikod)</button>
+            <button id="pose-kneel-stand-front">[ANIMATE] Kneel → Stand Front (Luhod → Tayo Harap)</button>
+            <button id="pose-kneel-stand-back">[ANIMATE] Kneel → Stand Back (Luhod → Tayo Patalikod)</button>
+            <button id="pose-kneel-stand-right">[ANIMATE] Kneel → Stand Right (Luhod → Tayo Kanan)</button>
+            <button id="pose-kneel-stand-left">Kneel → Stand Left (Luhod → Tayo Kaliwa)</button>
+            <button id="pose-video">Video Action (Clean, No Props)</button>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="slider-row">
+            <div class="lbl"><span>Walk / Step Style</span><span id="val-wstyle">Normal</span></div>
+            <div class="btn-row" style="margin-top:4px;">
+              <button class="wstyle-btn active" data-wstyle="march">Normal</button>
+              <button class="wstyle-btn" data-wstyle="wide">Wide</button>
+              <button class="wstyle-btn" data-wstyle="brisk">Brisk</button>
+              <button class="wstyle-btn" data-wstyle="sneak">Sneak</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="slider-row">
+            <div class="lbl"><span>Anim Speed</span><span id="val-speed">1.75x</span></div>
+            <input type="range" id="rng-speed" min="0.25" max="1.75" step="0.05" value="1.75" />
+          </div>
+          <label class="toggle-row">
+            <span>Animate (Idle / Walk)</span>
+            <input type="checkbox" id="chk-anim" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Mirror / Flip (Left &harr; Right)</span>
+            <input type="checkbox" id="chk-flip" />
+          </label>
+        </div>
+
+        <div class="group-card">
+          <div class="group-title">Hand Gesture &amp; Held Prop (19 / 27)</div>
+          <label class="lbl" style="display:block;font-size:11px;color:#cbd5e1;margin-bottom:3px;">Hand Gesture (Kumpas ng Kamay)</label>
+          <select id="sel-hand-gesture" class="studio-select">
+            <option value="none">Default (Round Shaded Hand)</option>
+            <option value="fist">Fist (Kamao)</option>
+            <option value="open_palm">Open Palm (Bukás)</option>
+            <option value="wave_open">Wave (Kaway)</option>
+            <option value="point">Point (Turo)</option>
+            <option value="thumbs_up">Thumbs Up (Ayos!)</option>
+            <option value="thumbs_down">Thumbs Down (Mali!)</option>
+            <option value="peace">Peace / V-Sign</option>
+            <option value="ok_sign">OK Sign (Swak!)</option>
+            <option value="stop_palm">Stop / Teka Lang</option>
+            <option value="shrug_palm">Shrug (Ewan Ko!)</option>
+            <option value="finger_gun">Finger Gun (Ikaw Ha!)</option>
+            <option value="claw_rage">Claw / Rage (Gigil)</option>
+            <option value="salute">Salute (Opo Sir!)</option>
+            <option value="handle_wrap">Handle Wrap (Tool)</option>
+            <option value="pole_hold">Pole Hold (Hawak Tungkod)</option>
+            <option value="cup_hold">Cup Hold (Kape/Baso)</option>
+            <option value="phone_hold">Phone Hold (Cellphone)</option>
+            <option value="pinch">Pinch (Pera/Papel/Susi)</option>
+            <option value="steering_grip">Steering Grip (Manibela)</option>
+          </select>
+          <label class="lbl" style="display:block;font-size:11px;color:#cbd5e1;margin:6px 0 3px;">Held Prop (Hawak na Bagay)</label>
+          <select id="sel-held-prop" class="studio-select">
+            <option value="none">None (Walang Hawak)</option>
+            <option value="phone">Smartphone (Cellphone)</option>
+            <option value="cup_coffee">Coffee Mug (Kape)</option>
+            <option value="bowl">Mangkok / Sabaw (Bowl)</option>
+            <option value="bottle">Bote / Tubig (Bottle)</option>
+            <option value="money">Pera / Bills (Cash)</option>
+            <option value="fan">Pamaypay (Hand Fan)</option>
+            <option value="broom">Walis Tambo (Broom)</option>
+            <option value="bag">Bayong / Eco Bag</option>
+            <option value="pan">Kawali (Frying Pan)</option>
+            <option value="umbrella">Payong (Umbrella)</option>
+            <option value="bouquet">Bulaklak (Bouquet)</option>
+            <option value="key">Susi (Key)</option>
+            <option value="notebook">Notebook / Resibo</option>
+            <option value="clipboard">Clipboard (Listahan)</option>
+            <option value="megaphone">Megaphone (Mekapono)</option>
+            <option value="mic">Microphone (Mikropono)</option>
+            <option value="flashlight">Flashlight (Plaslayt)</option>
+            <option value="lantern">Gasera / Lantern</option>
+            <option value="red_flag">Red Flag (Bandera)</option>
+            <option value="stop_sign">Stop / Babala Sign</option>
+            <option value="hammer">Hammer (Martilyo)</option>
+            <option value="wrench">Wrench (Liyabe)</option>
+            <option value="hacksaw">Hacksaw (Lagari)</option>
+            <option value="shovel">Shovel (Pala)</option>
+            <option value="stick">Baston (Wooden Stick)</option>
+            <option value="steering_wheel">Steering Wheel (Manibela)</option>
+          </select>
+          <div class="btn-row" style="margin-top:6px;">
+            <button type="button" class="hand-side-btn active" data-hside="right">Right</button>
+            <button type="button" class="hand-side-btn" data-hside="left">Left</button>
+            <button type="button" class="hand-side-btn" data-hside="both">Both</button>
+          </div>
+        </div>
+
+        <div class="badge-note">
+          Naka-sync na yung <b>Walk / Step Style</b> sa <b>Side Walk</b> at <b>Video Action</b>. Palitan mo lang sa dropdown o quick buttons sa taas!
+        </div>
+      </div>
+
+      <!-- TAB 2: HEAD & EXPRESSION -->
+      <div class="ns-tab-pane" data-pane="head">
+        <div class="group-card">
+          <div class="group-title">Auto Lip-Sync (Nagsasalita)</div>
+          <label class="toggle-row">
+            <span>Talking Mouth (Auto Lip-Sync)</span>
+            <input type="checkbox" id="chk-talk" />
+          </label>
+          <div class="slider-row">
+            <div class="lbl"><span>Talk Speed</span><span id="val-talk-spd">1.0×</span></div>
+            <input type="range" id="rng-talk-spd" min="0.5" max="2.0" step="0.1" value="1.0" />
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="group-title">Expression / Reaction (26)</div>
+          <div class="btn-row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+            <button class="expr-btn active" data-expr="auto">Auto</button>
+            <button class="expr-btn" data-expr="smirk">Smirk</button>
+            <button class="expr-btn" data-expr="happy">Happy</button>
+            <button class="expr-btn" data-expr="laugh">Laugh</button>
+            <button class="expr-btn" data-expr="excited">Excited</button>
+            <button class="expr-btn" data-expr="proud">Proud</button>
+            <button class="expr-btn" data-expr="inlove">Kilig ♥</button>
+            <button class="expr-btn" data-expr="wink">Wink</button>
+            <button class="expr-btn" data-expr="shy">Shy</button>
+            <button class="expr-btn" data-expr="relieved">Relieved</button>
+            <button class="expr-btn" data-expr="deadpan">Deadpan</button>
+            <button class="expr-btn" data-expr="thinking">Thinking</button>
+            <button class="expr-btn" data-expr="confused">Confused?</button>
+            <button class="expr-btn" data-expr="suspicious">Duda</button>
+            <button class="expr-btn" data-expr="nervous">Nervous</button>
+            <button class="expr-btn" data-expr="scared">Scared</button>
+            <button class="expr-btn" data-expr="panicked">Panicked</button>
+            <button class="expr-btn" data-expr="shock">Shock</button>
+            <button class="expr-btn" data-expr="angry">Angry</button>
+            <button class="expr-btn" data-expr="furious">Furious</button>
+            <button class="expr-btn" data-expr="strain">Strain &gt;&lt;</button>
+            <button class="expr-btn" data-expr="disgusted">Yuck</button>
+            <button class="expr-btn" data-expr="sad">Sad</button>
+            <button class="expr-btn" data-expr="crying">Crying</button>
+            <button class="expr-btn" data-expr="sleepy">Sleepy Zz</button>
+            <button class="expr-btn" data-expr="dizzy">Dizzy @</button>
+          </div>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:#9ca3af;font-weight:700;margin-bottom:6px;">Laugh Style (Tawa)</div>
+            <div class="btn-row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              <button type="button" class="laugh-btn active" data-laugh="belly" style="font-size:11px;padding:5px 4px;">Belly</button>
+              <button type="button" class="laugh-btn" data-laugh="chuckle" style="font-size:11px;padding:5px 4px;">Chuckle</button>
+              <button type="button" class="laugh-btn" data-laugh="wheeze" style="font-size:11px;padding:5px 4px;">Wheeze</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="group-title">Head Pitch (Taas / Baba)</div>
+          <div class="slider-row">
+            <div class="lbl"><span>Head Up / Down</span><span id="val-pitch">0°</span></div>
+            <input type="range" id="rng-head-pitch" min="-30" max="30" step="1" value="0" />
+            <div class="btn-row" style="margin-top:4px;">
+              <button class="pitch-btn" data-pitch="-25">Down</button>
+              <button class="pitch-btn" data-pitch="0">Level</button>
+              <button class="pitch-btn" data-pitch="25">Up</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="slider-row">
+            <div class="lbl"><span>Eye Gaze (Tingin)</span><span id="val-eyey">0</span></div>
+            <input type="range" id="rng-eye-y" min="-10" max="10" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="group-title">Body Bow / Hunch</div>
+          <div class="slider-row">
+            <div class="lbl"><span>Bow / Hunch</span><span id="val-bow">0°</span></div>
+            <input type="range" id="rng-bow" min="-30" max="30" step="1" value="0" />
+            <div class="btn-row" style="margin-top:4px;">
+              <button class="bow-btn" data-bow="-22">Arch</button>
+              <button class="bow-btn" data-bow="0">Upright</button>
+              <button class="bow-btn" data-bow="24">Hunch</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: STYLE & DETAILS -->
+      <div class="ns-tab-pane" data-pane="style">
+        <div class="group-card">
+          <div class="group-title">Studio Stage (JJ Stine v55)</div>
+          <div class="btn-row">
+            <button class="bg-btn active" data-bg="studio">Studio Floor</button>
+            <button class="bg-btn" data-bg="grid">Transparent</button>
+          </div>
+          <label class="field-label" for="sel-mood" style="display:block;margin-top:10px;font-size:11px;color:#94a3b8;">Lighting Mood</label>
+          <select id="sel-mood" style="width:100%;margin-top:4px;padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#0f172a;color:#f1f5f9;font-size:12px;">
+            <option value="day" selected>Sunny / Daylight (#181d29)</option>
+            <option value="golden">Golden Hour (#1b1d26)</option>
+            <option value="sunrise">Sunrise (#1b1d26)</option>
+            <option value="sunset">Sunset (#181624)</option>
+            <option value="rainy">Rainy (#1b222c)</option>
+            <option value="evening">Evening / Night (#10141e)</option>
+          </select>
+        </div>
+
+        <div class="group-card">
+          <div class="group-title">Character Details</div>
+          <label class="toggle-row">
+            <span>Stick-Limb Rim Lights</span>
+            <input type="checkbox" id="chk-rim" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Stubble &amp; Dirt Marks</span>
+            <input type="checkbox" id="chk-grit" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Welding Goggles Down</span>
+            <input type="checkbox" id="chk-goggles" />
+          </label>
+          <label class="toggle-row">
+            <span>Front Sleeves (Manggas)</span>
+            <input type="checkbox" id="chk-front-sleeves" />
+          </label>
+          <label class="toggle-row">
+            <span>Gloves (Guwantes)</span>
+            <input type="checkbox" id="chk-gloves" />
+          </label>
+        </div>
+
+        <div class="badge-note">
+          <b>JJ Stine Studio Floor</b> (Three.js r160) + transparent <b>Canvas 2D</b> character rig (same 2.5D pipeline as JJ Stine Studio). Live-editable JS stays in the <b>Code</b> tab.
+        </div>
+      </div>
+
+      <!-- TAB 4: FINE TUNE -->
+      <div class="ns-tab-pane" data-pane="tune">
+        <div class="group-card">
+          <div class="group-title">Body Turn (Angle)</div>
+          <div class="slider-row">
+            <div class="lbl"><span>Turn</span><span id="val-turn">Front (0°)</span></div>
+            <input type="range" id="rng-turn" min="0" max="180" step="1" value="0" />
+            <div class="btn-row" style="margin-top:4px;">
+              <button class="angle-btn" data-ang="0">0°</button>
+              <button class="angle-btn" data-ang="45">45°</button>
+              <button class="angle-btn" data-ang="90">90°</button>
+              <button class="angle-btn" data-ang="135">135°</button>
+              <button class="angle-btn" data-ang="180">180°</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="slider-row">
+            <div class="lbl"><span>Extra Body Lean</span><span id="val-lean">0°</span></div>
+            <input type="range" id="rng-lean" min="-25" max="25" value="0" />
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="slider-row">
+            <div class="lbl"><span>Zoom</span><span id="val-zoom">0.90x</span></div>
+            <input type="range" id="rng-zoom" min="0.65" max="1.45" step="0.05" value="0.90" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: LIVE CODE -->
+      <div class="ns-tab-pane code-pane" data-pane="code">
+        <section id="code-section" style="display:flex;flex-direction:column;height:100%;width:100%;overflow:hidden;">
+          <div class="code-bar">
+            <div class="code-bar-top">
+              <div>
+                <span class="title">Live Code</span>
+                <span id="code-line-count" class="meta"></span>
+              </div>
+              <span id="code-status" class="code-status">Synced</span>
+            </div>
+            <div class="code-actions">
+              <label class="auto-lbl"><input type="checkbox" id="chk-auto-update" checked /> Auto</label>
+              <button id="btn-run-code" class="btn-run">Run</button>
+              <button id="btn-reset-code">Reset</button>
+              <button id="btn-copy-code">Copy</button>
+              <button id="btn-toggle-code" style="display:none;">Hide</button>
+            </div>
+          </div>
+          <div id="code-wrap" class="code-wrap">
+            <textarea id="code-editor" class="code-editor" spellcheck="false" autocomplete="off"></textarea>
+          </div>
+          <div id="code-err-bar" class="code-err-bar"></div>
+        </section>
+      </div>
+    </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: LOOK-DEV & CAMERA -->
+      <div class="tab-pane" id="tab-look">
+        <div class="card">
+          <div class="card-title">Environment / Backdrop</div>
+          <label>Stage / Background
+            <select id="envMode">
+              <option value="studio_floor">Studio Floor (Clean Turntable)</option>
+              <option value="kanto_eskinita">Kanto / Eskinita (Filipino Alley)</option>
+              <option value="tropical_beach">Tropical Beach &amp; Pier (Dagat)</option>
+              <option value="sari_sari">Pinoy Sari-Sari Store</option>
+              <option value="living_room">Cozy Sala / Living Room</option>
+              <option value="dressing_room">Dressing Room (Live Mirror)</option>
+              <option value="farm">Bukid / Rice Farm</option>
+              <option value="airport">Airport Terminal (Departure Gate)</option>
+              <option value="workshop">Japanese Katana Workshop</option>
+              <option value="meadow_trail" selected>Meadow Grass &amp; Dirt Trail (Land Only)</option>
+              <option value="crash_roadside">Giant Oak Roadside (Crash Sign 7 + Car + Sky)</option>
+            </select>
+          </label>
+          <label>Weather / Time (Panahon)
+            <select id="envWeather">
+              <option value="day">Sunny / Daylight</option>
+              <option value="sunrise">Sunrise (Bukang-liwayway)</option>
+              <option value="sunset">Sunset (Paglubog ng Araw)</option>
+              <option value="rainy">Rainy (Umuulan)</option>
+              <option value="golden">Dusk / Golden (Medyo Madilim)</option>
+              <option value="evening">Night + Bituin (Gabi)</option>
+            </select>
+          </label>
+          <div id="meadowControls" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.2);">
+            <div style="font-size:11px;font-weight:700;color:#86efac;margin-bottom:6px;">Meadow Grass &amp; Dirt Trail</div>
+            <label style="font-size:10px;display:flex;align-items:center;gap:6px;margin-bottom:5px;">
+              Grass Density <input type="range" id="meadowGrassAmt" min="0.25" max="1" step="0.05" value="1" oninput="document.getElementById('meadowGrassVal').textContent=Math.round(this.value*100)+'%';if(window.__MEADOW_TRAIL__?.applyConfig)window.__MEADOW_TRAIL__.applyConfig();" style="flex:1;" />
+              <span id="meadowGrassVal">100%</span>
+            </label>
+            <label style="font-size:10px;display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+              Trail Width <input type="range" id="meadowTrailW" min="0.65" max="1.75" step="0.05" value="1" oninput="document.getElementById('meadowTrailWVal').textContent=Number(this.value).toFixed(2)+'x';if(window.__MEADOW_TRAIL__?.applyConfig)window.__MEADOW_TRAIL__.applyConfig();" style="flex:1;" />
+              <span id="meadowTrailWVal">1.00x</span>
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11px;color:#cbd5e1;">
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="meadowWind" checked onchange="if(window.__MEADOW_TRAIL__?.applyConfig)window.__MEADOW_TRAIL__.applyConfig();" /> Wind Sway</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="meadowPebbles" onchange="if(window.__MEADOW_TRAIL__?.applyConfig)window.__MEADOW_TRAIL__.applyConfig();" /> Pebbles &amp; Clods</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="meadowFlowers" checked onchange="if(window.__MEADOW_TRAIL__?.applyConfig)window.__MEADOW_TRAIL__.applyConfig();" /> Wildflowers</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="meadowEdgeTufts" checked onchange="if(window.__MEADOW_TRAIL__?.applyConfig)window.__MEADOW_TRAIL__.applyConfig();" /> Border Tufts</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="meadowDirtWall" checked onchange="if(window.__MEADOW_TRAIL__?.applyConfig)window.__MEADOW_TRAIL__.applyConfig();" /> Dirt Wall Bank</label>
+            </div>
+          </div>
+          <div id="beachControls" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.2);">
+            <div style="font-size:11px;font-weight:700;color:#7dd3fc;margin-bottom:6px;">Beach Stage &amp; Groupings</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+              <button type="button" class="beach-mood-btn" data-mood="day" style="flex:1;padding:4px 6px;font-size:11px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#f8fafc;cursor:pointer;">Day</button>
+              <button type="button" class="beach-mood-btn" data-mood="sunrise" style="flex:1;padding:4px 6px;font-size:11px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fdba74;cursor:pointer;">Sunrise</button>
+              <button type="button" class="beach-mood-btn" data-mood="sunset" style="flex:1;padding:4px 6px;font-size:11px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fb7185;cursor:pointer;">Sunset</button>
+              <button type="button" class="beach-mood-btn" data-mood="evening" style="flex:1;padding:4px 6px;font-size:11px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#93c5fd;cursor:pointer;">Night</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11px;color:#cbd5e1;">
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" class="beach-grp-chk" data-grp="sky" checked /> Sky &amp; Clouds</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" class="beach-grp-chk" data-grp="ocean" checked /> Ocean Waves</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" class="beach-grp-chk" data-grp="sand" checked /> Sand &amp; Dunes</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" class="beach-grp-chk" data-grp="pierBoats" checked /> Pier &amp; Boats</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" class="beach-grp-chk" data-grp="palmsHut" checked /> Palms &amp; Kubo</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Camera &amp; Framing</div>
+          <label>Camera Preset
+            <select id="camPreset">
+              <option value="diorama_camp_ref">Camp Diorama 3/4 (Ref)</option>
+              <option value="hero34" selected>3/4 Hero (Default)</option>
+              <option value="front">Front</option>
+              <option value="side_left">Side (Left)</option>
+              <option value="side_right">Side (Right)</option>
+              <option value="topdown">Top-Down</option>
+              <option value="manual">Free Orbit (Drag / Wheel)</option>
+              <option value="orbit360">Auto-Orbit 360°</option>
+              <option value="closeup">Close-Up (Face Focus)</option>
+              <option value="follow">Tracking / Follow Shot</option>
+              <option value="low">Low-Angle Hero</option>
+              <option value="high">High-Angle</option>
+            </select>
+          </label>
+          <label>
+            <div class="label-row"><span>Orbit Angle (Left/Right)</span><span class="val-badge" id="orbitVal">0.00</span></div>
+            <input type="range" id="camOrbit" min="-3.14" max="3.14" step="0.02" value="0" />
+          </label>
+          <label>
+            <div class="label-row"><span>Camera Pitch (Up/Down)</span><span class="val-badge" id="pitchVal">0.15</span></div>
+            <input type="range" id="camPitch" min="-0.15" max="1.35" step="0.02" value="0.15" />
+          </label>
+          <label>
+            <div class="label-row"><span>Zoom Distance</span><span class="val-badge" id="zoomVal">19.5</span></div>
+            <input type="range" id="camZoom" min="13" max="50" step="0.2" value="19.5" />
+          </label>
+          <div class="btn-grid">
+            <label>Aspect Ratio
+              <select id="aspectMode">
+                <option value="9:16">9:16 (Reels/Shorts)</option>
+                <option value="16:9">16:9 (Wide + Crop)</option>
+              </select>
+            </label>
+            <label style="justify-content:flex-end;">
+              <button id="resetCamBtn" class="action-btn">Reset Camera</button>
+            </label>
+          </div>
+          <div class="checks" style="margin-top:6px;">
+            <label class="check-item"><input type="checkbox" id="lanternKeyToggle" /> Warm Lantern Key-Light (Camp Ref)
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Light &amp; Atmosphere (TOD Rig)</div>
+          <label>Lighting Mood
+            <select id="roomMood">
+              <option value="day">Sunny / Daylight</option>
+              <option value="sunrise">Sunrise (Bukang-liwayway)</option>
+              <option value="sunset">Sunset (Paglubog ng Araw)</option>
+              <option value="rainy">Rainy (Umuulan)</option>
+              <option value="golden">Dusk / Golden Hour</option>
+              <option value="evening">Night + Bituin (Gabi)</option>
+            </select>
+          </label>
+          <label>
+            <div class="label-row"><span>Exposure</span><span class="val-badge" id="expVal">1.05</span></div>
+            <input type="range" id="exposure" min="0.6" max="1.6" step="0.05" value="1.05" />
+          </label>
+          <label>
+            <div class="label-row"><span>Fog / Haze</span><span class="val-badge" id="fogVal">0.60</span></div>
+            <input type="range" id="fogAmt" min="0" max="2.0" step="0.05" value="0.6" />
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 4: COOK / EXPORT -->
+      <div class="tab-pane" id="tab-cook">
+        <div class="card">
+          <div class="card-title">Live Camera &amp; Look Readout</div>
+          <div class="readout" id="liveReadout">Loading camera readout...</div>
+          <div class="btn-grid">
+            <button id="copyCamBtn" class="action-btn">Copy Camera JSON</button>
+            <button id="copyLookBtn" class="action-btn">Copy Look JSON</button>
+          </div>
+        </div>
+
+        <div class="card" id="saveCustomCard">
+          <div class="card-title">Save Custom Asset to Folder</div>
+          <label>File ID (snake_case)
+            <input type="text" id="savePropId" value="pinoy_palengke_crate" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid var(--border);background:var(--input);color:var(--text);font-size:12px;" />
+          </label>
+          <label>Display Label
+            <input type="text" id="savePropLabel" value="Palengke Crate (Custom)" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid var(--border);background:var(--input);color:var(--text);font-size:12px;" />
+          </label>
+          <div class="btn-grid">
+            <button type="button" id="saveToFolderBtn" class="action-btn primary">Save to assets/props/</button>
+            <button type="button" id="downloadPropBtn" class="action-btn">Download .js</button>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);" id="serverModeNote">Checking local studio server...</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Export to AI / Skill <span id="cookModeBadge" style="float:right;font-size:10px;color:#38bdf8;font-weight:600;">2D Character</span></div>
+          <button id="copyJsonBtn" class="action-btn primary">Copy Full AI Preset JSON</button>
+          <button id="snapBtn" class="action-btn">Save Still PNG</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast">Copied!</div>
+
+  
+<canvas id="normandy-c" width="800" height="1000" style="display:none;" aria-hidden="true"></canvas>
+<div id="ns-compat-hidden" style="display:none;" aria-hidden="true">
+<input type="checkbox" id="autoIdle" />
+<input type="checkbox" id="autoLookSweep" />
+<input type="checkbox" id="autoTalk" />
+<input type="checkbox" id="billboardLock" checked />
+<select id="bodySize"><option value="normal" selected>normal</option></select>
+<input type="checkbox" id="calmDotEyes" />
+<select id="castMode"><option value="solo" selected>solo</option></select>
+<div id="charCodeErr"></div>
+<textarea id="charCustomCode"></textarea>
+<select id="charType"><option value="sergeant" selected>sergeant</option></select>
+<select id="charType2"><option value="sergeant" selected>sergeant</option></select>
+<input type="hidden" id="charYaw" value="0" />
+<div id="charYawVal"></div>
+<input type="checkbox" id="cheekSmudge" />
+<button type="button" id="clearCharCodeBtn"></button>
+<input type="hidden" id="crouch" value="0" />
+<div id="crouchVal"></div>
+<div id="duoBox"></div>
+<input type="hidden" id="earSize" value="1" />
+<input type="checkbox" id="earsEnabled" />
+<select id="expr"><option value="neutral" selected>neutral</option></select>
+<input type="checkbox" id="eyeFollowHead" />
+<input type="hidden" id="facing" value="1" />
+<select id="footStyle"><option value="boots" selected>boots</option></select>
+<button type="button" id="fullShowcaseBtn2"></button>
+<select id="gesture"><option value="auto" selected>auto</option></select>
+<div id="gloveAccentOverride"></div>
+<div id="gloveColorOverride"></div>
+<input type="checkbox" id="gloveCuffToggle" />
+<input type="hidden" id="gloveScale" value="1" />
+<select id="gloveStyle"><option value="gauntlet_leather" selected>gauntlet_leather</option></select>
+<input type="checkbox" id="glovesEnabled" />
+<select id="groundMode"><option value="flat" selected>flat</option></select>
+<select id="hammer"><option value="none" selected>none</option></select>
+<select id="handStyle"><option value="gloves" selected>gloves</option></select>
+<select id="haori"><option value="none" selected>none</option></select>
+<div id="hatAccentOverride"></div>
+<input type="checkbox" id="hatAccessoryToggle" />
+<div id="hatColorOverride"></div>
+<input type="checkbox" id="hatEnabled" />
+<input type="hidden" id="hatScale" value="1" />
+<select id="hatStyle"><option value="character_default" selected>character_default</option></select>
+<input type="hidden" id="hatTiltOffset" value="0" />
+<input type="hidden" id="headPitch" value="0" />
+<input type="hidden" id="headYaw" value="0" />
+<input type="hidden" id="hemFlare" value="0.55" />
+<input type="hidden" id="kneeBow" value="0.65" />
+<input type="hidden" id="lookX" value="0" />
+<div id="lookXVal"></div>
+<input type="hidden" id="lookY" value="0" />
+<div id="lookYVal"></div>
+<select id="motionMode"><option value="idle" selected>idle</option></select>
+<select id="moustacheMode"><option value="character_default" selected>character_default</option></select>
+<select id="propMode"><option value="none" selected>none</option></select>
+<input type="checkbox" id="rimHeadSync" />
+<div id="rimLightColor"></div>
+<input type="checkbox" id="rimLightEnabled" />
+<input type="hidden" id="rimLightIntensity" value="0.72" />
+<select id="rimLightSide"><option value="left" selected>left</option></select>
+<input type="hidden" id="rimLightWidth" value="4.5" />
+<button type="button" id="runCharCodeBtn"></button>
+<input type="checkbox" id="showHair" />
+<div id="showcasePhaseLabel"></div>
+<div id="sideHairColor"></div>
+<select id="speaker"><option value="1" selected>1</option></select>
+<button type="button" id="squashBtn"></button>
+<select id="stanceMode"><option value="stand" selected>stand</option></select>
+<input type="checkbox" id="stepAnimateTest" />
+<input type="checkbox" id="stepReverse" />
+<input type="hidden" id="stepSpread" value="1" />
+<input type="hidden" id="talk" value="0" />
+<div id="talkVal"></div>
+<button type="button" id="testAngryBtn"></button>
+<button type="button" id="testStandUpBtn"></button>
+<button type="button" id="testWalkBtn"></button>
+<input type="hidden" id="torsoBox" value="1" />
+<input type="hidden" id="torsoLean" value="0" />
+<button type="button" id="turnDemoBtn2"></button>
+<select id="viewAngle"><option value="front" selected>front</option></select>
+</div>
+<script id="normandy-bootstrap">
+{{SCRIPT_NORMANDY_BOOTSTRAP}}
+</script>
+<script id="drawing-code">
+{{SCRIPT_DRAWING_CODE}}
+</script>
+<script id="normandy-grips">
+{{SCRIPT_CHAR_GRIPS}}
+</script>
+<script id="normandy-code-editor">
+{{SCRIPT_CODE_EDITOR}}
+</script>
+<script id="normandy-tabs">
+{{SCRIPT_TABS}}
+</script>
+  
+<script id="pinoy-bahay-pack">
+{{SCRIPT_PINOY_BAHAY}}
+</script>
+
+<script id="ricks-giant-oak-pack">
+{{SCRIPT_GIANT_OAK}}
+</script>
+<script type="module">
+{{SCRIPT_APP_MODULE}}
+</script>
+<script>
+{{SCRIPT_HEAD_POSE_QA}}
+</script>
+</body>
+</html>

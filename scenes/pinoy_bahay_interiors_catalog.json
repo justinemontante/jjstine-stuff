@@ -1,0 +1,150 @@
+{
+  "pack": "Pinoy Bahay Interiors & Gamit (24 Views/Props)",
+  "count": 24,
+  "items": [
+    {
+      "id": "pinoy_sala_classic",
+      "label": "Bahay 01: Sala Classic (Narra, Kalendaryo & Fan)",
+      "category": "environment",
+      "file": "assets/props/pinoy_sala_classic.js"
+    },
+    {
+      "id": "pinoy_sala_tv_corner",
+      "label": "Bahay 02: Sala TV & Karaoke Corner",
+      "category": "environment",
+      "file": "assets/props/pinoy_sala_tv_corner.js"
+    },
+    {
+      "id": "pinoy_sala_window_view",
+      "label": "Bahay 03: Sala Capiz Window & Entryway",
+      "category": "environment",
+      "file": "assets/props/pinoy_sala_window_view.js"
+    },
+    {
+      "id": "pinoy_sala_altar_corner",
+      "label": "Bahay 04: Family Altar & Wall Shrine",
+      "category": "environment",
+      "file": "assets/props/pinoy_sala_altar_corner.js"
+    },
+    {
+      "id": "pinoy_kusina_dirty",
+      "label": "Bahay 05: Kusina Gasul & Stove Counter",
+      "category": "environment",
+      "file": "assets/props/pinoy_kusina_dirty.js"
+    },
+    {
+      "id": "pinoy_kusina_lababo",
+      "label": "Bahay 06: Kusina Lababo (Sink) & Dish Rack",
+      "category": "environment",
+      "file": "assets/props/pinoy_kusina_lababo.js"
+    },
+    {
+      "id": "pinoy_hapag_kainan",
+      "label": "Bahay 07: Hapag-Kainan (Dining Table Set)",
+      "category": "environment",
+      "file": "assets/props/pinoy_hapag_kainan.js"
+    },
+    {
+      "id": "pinoy_kusina_ref_corner",
+      "label": "Bahay 08: Refrigerator & Water Dispenser Corner",
+      "category": "environment",
+      "file": "assets/props/pinoy_kusina_ref_corner.js"
+    },
+    {
+      "id": "pinoy_kwarto_master",
+      "label": "Bahay 09: Master Bedroom (Banig & Aparador)",
+      "category": "environment",
+      "file": "assets/props/pinoy_kwarto_master.js"
+    },
+    {
+      "id": "pinoy_kwarto_study",
+      "label": "Bahay 10: Student Study Desk & Calendar",
+      "category": "environment",
+      "file": "assets/props/pinoy_kwarto_study.js"
+    },
+    {
+      "id": "pinoy_cr_classic",
+      "label": "Bahay 11: Classic Pinoy CR / Banyo",
+      "category": "environment",
+      "file": "assets/props/pinoy_cr_classic.js"
+    },
+    {
+      "id": "pinoy_balkonahe_labahan",
+      "label": "Bahay 12: Labahan & Dirty Kitchen Area",
+      "category": "environment",
+      "file": "assets/props/pinoy_balkonahe_labahan.js"
+    },
+    {
+      "id": "pinoy_kalendaryo_wall",
+      "label": "Gamit 13: Kalendaryo sa Bahay (Painted Wall Calendar)",
+      "category": "furniture",
+      "file": "assets/props/pinoy_kalendaryo_wall.js"
+    },
+    {
+      "id": "pinoy_orasan_wall",
+      "label": "Gamit 14: Orasan sa Dingding (Wall Clock)",
+      "category": "furniture",
+      "file": "assets/props/pinoy_orasan_wall.js"
+    },
+    {
+      "id": "pinoy_electric_fan",
+      "label": "Gamit 15: Electric Fan (Asahi Stand Fan)",
+      "category": "furniture",
+      "file": "assets/props/pinoy_electric_fan.js"
+    },
+    {
+      "id": "pinoy_gasul_stove",
+      "label": "Gamit 16: Gasul LPG Tank & 2-Burner Stove",
+      "category": "furniture",
+      "file": "assets/props/pinoy_gasul_stove.js"
+    },
+    {
+      "id": "pinoy_rice_cooker_set",
+      "label": "Gamit 17: Rice Cooker & Kaldero Set",
+      "category": "furniture",
+      "file": "assets/props/pinoy_rice_cooker_set.js"
+    },
+    {
+      "id": "pinoy_water_dispenser",
+      "label": "Gamit 18: Water Dispenser w/ 5-Gal Blue Jug",
+      "category": "furniture",
+      "file": "assets/props/pinoy_water_dispenser.js"
+    },
+    {
+      "id": "pinoy_monobloc_set",
+      "label": "Gamit 19: Monobloc Chairs & Plastic Table",
+      "category": "furniture",
+      "file": "assets/props/pinoy_monobloc_set.js"
+    },
+    {
+      "id": "pinoy_sala_set_narra",
+      "label": "Gamit 20: Narra Wooden Sala Set (w/ Pillows)",
+      "category": "furniture",
+      "file": "assets/props/pinoy_sala_set_narra.js"
+    },
+    {
+      "id": "pinoy_aparador_cabinet",
+      "label": "Gamit 21: Wooden Aparador (Wardrobe Cabinet)",
+      "category": "furniture",
+      "file": "assets/props/pinoy_aparador_cabinet.js"
+    },
+    {
+      "id": "pinoy_tabo_timba",
+      "label": "Gamit 22: Timba at Tabo Set",
+      "category": "furniture",
+      "file": "assets/props/pinoy_tabo_timba.js"
+    },
+    {
+      "id": "pinoy_walis_set",
+      "label": "Gamit 23: Walis Tambo, Tingting & Dustpan",
+      "category": "furniture",
+      "file": "assets/props/pinoy_walis_set.js"
+    },
+    {
+      "id": "pinoy_tsinelas_rack",
+      "label": "Gamit 24: Tsinelas Rack & Welcome Mat",
+      "category": "furniture",
+      "file": "assets/props/pinoy_tsinelas_rack.js"
+    }
+  ]
+}

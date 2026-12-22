@@ -1,0 +1,18 @@
+{
+  "sceneName": "kanto_eskinita_starter",
+  "resolution": {
+    "width": 1080,
+    "height": 1920
+  },
+  "environment": {
+    "fogEnabled": true,
+    "fogDensity": 0.008,
+    "weather": "clear",
+    "rainIntensity": 0.0
+  },
+  "camera": {
+    "minWallClearance": 0.35,
+    "preventInteriorClip": true
+  },
+  "props": []
+}
