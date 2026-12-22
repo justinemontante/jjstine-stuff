@@ -10,18 +10,43 @@
   .studio { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
   .stage-wrap { display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 35%, #182235, #0b0f17 70%); padding: 16px; position: relative; }
   .phone-frame { height: calc(100vh - 32px); aspect-ratio: 9 / 16; max-width: 100%; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08); background: #1e293b; position: relative; }
+  body.render-mode .studio { display: block; width: 1080px; height: 1920px; }
+  body.render-mode .stage-wrap { padding: 0; width: 1080px; height: 1920px; background: #1e293b; }
+  body.render-mode .phone-frame { width: 1080px; height: 1920px; border-radius: 0; box-shadow: none; }
+  body.render-mode .sidebar { display: none; }
   canvas { display: block; width: 100% !important; height: 100% !important; }
-  .sub-overlay { position: absolute; left: 14px; right: 14px; bottom: 22px; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 5; transition: opacity 0.18s ease; }
+  .hud-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 6; }
+  .scene-pill { background: rgba(15, 23, 42, 0.80); color: #fde047; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.4px; border: 1px solid rgba(253, 224, 71, 0.42); backdrop-filter: blur(4px); }
+  .frame-pill { background: rgba(15, 23, 42, 0.72); color: #e2e8f0; font-size: 10px; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); }
+  .chip-row { position: absolute; top: 13%; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 6; pointer-events: none; opacity: 0; transition: opacity 0.28s ease; width: 92%; justify-content: center; }
+  .chip-row.show { opacity: 1; }
+  .info-chip { background: rgba(15, 23, 42, 0.88); border: 2px solid #facc15; border-radius: 12px; padding: 7px 11px; text-align: center; min-width: 82px; box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
+  .info-chip.blue { border-color: #38bdf8; }
+  .info-chip.green { border-color: #a3e635; }
+  .info-chip .val { font-size: 16px; font-weight: 900; color: #fef08a; line-height: 1.1; }
+  .info-chip.blue .val { color: #7dd3fc; }
+  .info-chip.green .val { color: #bef264; }
+  .info-chip .lbl { font-size: 9px; font-weight: 800; color: #e2e8f0; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; }
+  .overlay-badge { position: absolute; left: 50%; transform: translateX(-50%); bottom: 21%; z-index: 6; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; width: 88%; }
+  .overlay-badge.show { opacity: 1; }
+  .title-card { background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(55, 48, 30, 0.94)); border: 2.5px solid #facc15; border-radius: 16px; padding: 12px 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.55); }
+  .title-card .main { font-size: 20px; font-weight: 900; color: #fde047; letter-spacing: 0.8px; line-height: 1.15; }
+  .title-card .sub { font-size: 12px; font-weight: 700; color: #f1f5f9; margin-top: 4px; }
+  .sub-overlay { position: absolute; left: 14px; right: 14px; bottom: 6%; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 7; transition: opacity 0.18s ease; }
   .sub-overlay.hidden { opacity: 0; }
-  .sub-speaker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #facc15; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+  .sub-speaker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; background: #facc15; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
   .sub-speaker.carlo { background: #38bdf8; color: #082f49; }
   .sub-speaker.bea { background: #a3e635; color: #1a2e05; }
-  .sub-text { background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(4px); color: #f8fafc; font-size: 14px; font-weight: 700; line-height: 1.35; text-align: center; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); text-shadow: 0 1px 2px rgba(0,0,0,0.7); max-width: 100%; }
+  .sub-text { background: rgba(12, 16, 23, 0.84); backdrop-filter: blur(4px); color: #fffef8; font-size: 15px; font-weight: 800; line-height: 1.32; text-align: center; padding: 8px 13px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); text-shadow: 0 2px 3px rgba(0,0,0,0.75); max-width: 96%; }
   .sidebar { background: #121826; border-left: 1px solid rgba(255,255,255,0.08); padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
   .sb-title { font-size: 16px; font-weight: 800; color: #facc15; letter-spacing: 0.02em; }
   .sb-sub { font-size: 12px; color: #94a3b8; line-height: 1.45; margin-top: 4px; }
   .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #38bdf8; margin-bottom: 8px; }
   .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .scene-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  button.s-btn { background: #1e293b; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.10); border-radius: 7px; padding: 6px 2px; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.14s ease; }
+  button.s-btn:hover { border-color: #38bdf8; background: #263449; }
+  button.s-btn.active { background: #facc15; color: #0f172a; border-color: #fde047; }
   button.preset { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; text-align: left; }
   button.preset:hover { border-color: #38bdf8; background: #263449; }
   button.preset.active { background: #facc15; color: #0f172a; border-color: #facc15; }
@@ -43,16 +68,35 @@
 <div class="studio">
   <div class="stage-wrap">
     <div class="phone-frame" id="stage">
-      <div class="sub-overlay hidden" id="subOverlay">
+      <div class="hud-top">
+        <span class="scene-pill" id="scenePill">SCENE 1 · INTRO</span>
+        <span class="frame-pill" id="framePill">F0000 / 0.00s</span>
+      </div>
+      <div class="chip-row" id="priceRow">
+        <div class="info-chip blue"><div class="val">₱55</div><div class="lbl">Carlo Cart</div></div>
+        <div class="info-chip"><div class="val">₱120</div><div class="lbl">ALTA Bar</div></div>
+      </div>
+      <div class="chip-row" id="statsRow">
+        <div class="info-chip blue"><div class="val">240</div><div class="lbl">Carlo Cups</div></div>
+        <div class="info-chip"><div class="val">18</div><div class="lbl">ALTA Cups</div></div>
+        <div class="info-chip green"><div class="val">50 / 50</div><div class="lbl">Split</div></div>
+      </div>
+      <div class="overlay-badge" id="titleBadge">
+        <div class="title-card">
+          <div class="main">PRICE ANCHORING</div>
+          <div class="sub">ALTA ₱120 vs Carlo ₱55</div>
+        </div>
+      </div>
+      <div class="sub-overlay" id="subOverlay">
         <div class="sub-speaker" id="subSpeaker" style="display:none"></div>
-        <div class="sub-text" id="subText"></div>
+        <div class="sub-text" id="subText">Dalawang magkatabing iced coffee stall sa tapat ng isang busy na office building.</div>
       </div>
     </div>
   </div>
   <aside class="sidebar">
     <div>
       <div class="sb-title">ALTA COFFEE ₱120 vs ₱55</div>
-      <div class="sb-sub">9:16 3D story preview • Lip-sync • Taglish subtitles • Procedural café BGM &amp; SFX • Rule #25 Toon Look.</div>
+      <div class="sb-sub">9:16 3D story studio • Full choreography • Strict lip-sync • Taglish subtitles • Procedural café BGM &amp; SFX • Rule #25 Toon Look.</div>
     </div>
 
     <div>
@@ -64,7 +108,7 @@
           <button class="preset" id="restartStoryBtn" style="width:auto;padding:10px 14px;">↺</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#94a3b8;">
-          <span id="storyTime">0:00 / 2:02</span>
+          <span id="storyTime" style="font-variant-numeric:tabular-nums;">0:00 / 2:02</span>
           <input id="storySeek" type="range" min="0" max="100" value="0" style="flex:1;accent-color:#facc15;cursor:pointer;">
         </div>
         <label class="toggle-row">
@@ -79,6 +123,11 @@
     </div>
 
     <div>
+      <div class="section-label">Story Scenes (1–10)</div>
+      <div class="scene-strip" id="sceneStrip"></div>
+    </div>
+
+    <div>
       <div class="section-label">Camera Presets</div>
       <div class="btn-grid">
         <button class="preset active" data-cam="ref">Ref Match</button>
@@ -89,20 +138,21 @@
     </div>
 
     <div class="meta-card">
-      <div><span class="badge gold">Lip-Sync</span><span class="badge">7 Characters</span><span class="badge">Daylight Glass</span></div>
+      <div><span class="badge gold">Full Anim</span><span class="badge">8 Characters</span><span class="badge">Render Kit</span></div>
       <ul>
         <li><b>ALTA customer</b> — blue top, white pleated skirt (back)</li>
         <li><b>Marco (ALTA barista)</b> — maroon shirt, iced coffee</li>
         <li><b>Carlo (₱55 vendor)</b> — yellow shirt, red headband</li>
+        <li><b>Team Lead</b> — navy shirt, walks to ALTA &amp; buys ₱120</li>
         <li><b>Worker</b> — yellow hardhat, orange reflective vest</li>
         <li><b>Bea (suki)</b> — glasses, green cardigan, cup</li>
-        <li><b>Yellow customer</b> — behind Bea</li>
-        <li><b>Pink passerby</b> — walking on far-left edge</li>
+        <li><b>Yellow customer</b> — queue behind Bea</li>
+        <li><b>Pink passerby</b> — walking across plaza</li>
       </ul>
     </div>
 
     <div class="meta-card">
-      Drag to orbit, scroll to zoom. Click <b>Play Story</b> for synced camera cuts, lip-sync, subtitles, and café SFX.
+      Click <b>Play Story</b> for synced camera choreography, walking actions, lip-sync, subtitles, stat chips &amp; café SFX. Jump anytime with <b>Scenes 1–10</b>.
     </div>
   </aside>
 </div>
@@ -771,6 +821,7 @@ function createToonChar(opts) {
   mesh.rotation.y = opts.rotY || 0;
   mesh.userData.baseY = h / 2;
   mesh.userData.baseX = opts.x;
+  mesh.userData.baseZ = opts.z;
   mesh.userData.baseRotY = opts.rotY || 0;
   mesh.userData.phase = Math.random() * Math.PI * 2;
   mesh.userData.role = opts.role || '';
@@ -807,8 +858,15 @@ const chars = [
   createToonChar({ role: 'worker', x: -3.0, z: -0.55, height: 1.72, top: '#f97316', skin: '#c48a62', vestStripes: true, hardhat: true, facingOffset: 14, rotY: 0.15 }), // Worker
   createToonChar({ role: 'bea', x: -2.35, z: -0.55, height: 1.62, top: '#65a30d', hair: '#2c1e16', glasses: true, holdCup: true, facingOffset: -10, rotY: 0.12 }), // Bea (green cardigan)
   createToonChar({ role: 'q_yellow', x: -2.08, z: -0.82, height: 1.6, top: '#eab308', hair: '#231710', facingOffset: -8, rotY: 0.08 }), // Yellow customer
-  createToonChar({ role: 'passerby', x: -3.72, z: -0.25, height: 1.6, top: '#f9a8d4', skirt: '#fdf2f8', facingOffset: 14, rotY: 0.2 }) // Pink passerby
+  createToonChar({ role: 'passerby', x: -3.72, z: -0.25, height: 1.6, top: '#f9a8d4', skirt: '#fdf2f8', facingOffset: 14, rotY: 0.2 }), // Pink passerby
+  createToonChar({ role: 'teamlead', x: -4.2, z: 1.05, height: 1.72, top: '#1e3a5f', skin: '#e5b895', hair: '#1e1b18', handCupRight: true, facingOffset: 12, rotY: 0.15 }) // Team Lead (buys ₱120)
 ];
+const charByRole = {};
+chars.forEach((m) => { charByRole[m.userData.role] = m; });
+if (charByRole.teamlead) {
+  charByRole.teamlead.visible = false;
+  charByRole.teamlead.userData.shadow.visible = false;
+}
 
 // --- Camera Presets & Moods ---
 const PRESETS = {
@@ -1020,29 +1078,122 @@ function playSfx(kind) {
   } catch (_) {}
 }
 
+const RENDER_MODE = new URLSearchParams(window.location.search).get('render') === '1';
+if (RENDER_MODE) {
+  document.body.classList.add('render-mode');
+  resize();
+}
+
+const STORY_DURATION = 121.97;
+const RENDER_FPS = 60;
+const scenePill = document.getElementById('scenePill');
+const framePill = document.getElementById('framePill');
+const priceRow = document.getElementById('priceRow');
+const statsRow = document.getElementById('statsRow');
+const titleBadge = document.getElementById('titleBadge');
+const sceneStrip = document.getElementById('sceneStrip');
+
+const SCENES = [
+  { id: 1, s: 0.0,  e: 5.6,   label: 'SCENE 1 · INTRO',     short: '1 Intro',   mood: 'day',    cam: 'ref' },
+  { id: 2, s: 5.6,  e: 9.1,   label: 'SCENE 2 · ₱55 CART',  short: '2 ₱55',     mood: 'day',    cam: 'cart55' },
+  { id: 3, s: 9.1,  e: 20.1,  label: 'SCENE 3 · ALTA ₱120', short: '3 ALTA',    mood: 'day',    cam: 'taas' },
+  { id: 4, s: 20.1, e: 25.3,  label: 'SCENE 4 · MARCO',     short: '4 Marco',   mood: 'day',    cam: 'taas' },
+  { id: 5, s: 25.3, e: 29.7,  label: 'SCENE 5 · CARLO',     short: '5 Carlo',   mood: 'day',    cam: 'cart55' },
+  { id: 6, s: 29.7, e: 35.7,  label: 'SCENE 6 · QUEUE GAP', short: '6 Queue',   mood: 'day',    cam: 'ref' },
+  { id: 7, s: 35.7, e: 48.9,  label: 'SCENE 7 · BEA ASKS',  short: '7 Bea',     mood: 'day',    cam: 'cart55' },
+  { id: 8, s: 48.9, e: 64.9,  label: 'SCENE 8 · TEAM LEAD', short: '8 Lead',    mood: 'day',    cam: 'ref' },
+  { id: 9, s: 64.9, e: 91.2,  label: 'SCENE 9 · CLOSING',   short: '9 Stats',   mood: 'golden', cam: 'golden' },
+  { id: 10, s: 91.2, e: 122.0, label: 'SCENE 10 · REVEAL',  short: '10 Reveal', mood: 'golden', cam: 'golden' }
+];
+
+const sceneButtons = SCENES.map((sc) => {
+  const b = document.createElement('button');
+  b.className = 's-btn';
+  b.textContent = sc.short;
+  b.title = `${sc.label} (${sc.s.toFixed(1)}s)`;
+  b.addEventListener('click', () => seekStoryTo(sc.s + 0.05));
+  sceneStrip.appendChild(b);
+  return b;
+});
+
+function getSceneForTime(t) {
+  for (let i = 0; i < SCENES.length; i++) {
+    if (t >= SCENES[i].s && t < SCENES[i].e) return SCENES[i];
+  }
+  return SCENES[SCENES.length - 1];
+}
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function smoothstep(v) { v = clamp01(v); return v * v * (3 - 2 * v); }
+
 let lastSubIdx = -1;
-let lastCueKey = '';
+let curSceneId = -1;
+let curMood = 'day';
 let activeSpeaker = 'narrator';
 let currentEnvAmp = 0;
+let manualOrbit = false;
+let userTimeOverride = null;
 
-function updateStoryChoreography() {
-  const dur = (narrationAudio && isFinite(narrationAudio.duration) && narrationAudio.duration > 0) ? narrationAudio.duration : 121.97;
-  const ct = narrationAudio ? narrationAudio.currentTime : 0;
-  storySeek.value = Math.round((ct / dur) * 100);
-  storyTime.textContent = `${fmtTime(ct)} / ${fmtTime(dur)}`;
+controls.addEventListener('start', () => { manualOrbit = true; });
 
-  // Compute lip-sync amplitude from pre-extracted 10Hz envelope
-  const envIdx = Math.min(STORY_ENV.length - 1, Math.max(0, Math.floor(ct * STORY_ENV_HZ)));
-  currentEnvAmp = (!narrationAudio.paused) ? (STORY_ENV[envIdx] / 100) : 0;
+function setCharPos(m, x, y, z, rotY) {
+  if (!m) return;
+  m.position.set(x, y, z);
+  if (typeof rotY === 'number') m.rotation.y = rotY;
+  if (m.userData.shadow) {
+    m.userData.shadow.position.x = x;
+    m.userData.shadow.position.z = z;
+  }
+}
 
-  // Find active subtitle cue
+function setCharVisible(m, vis) {
+  if (!m) return;
+  m.visible = vis;
+  if (m.userData.shadow) m.userData.shadow.visible = vis;
+}
+
+function updateSceneAtTime(t, animateSfx = false, wallElapsed = 0) {
+  t = Math.max(0, Math.min(STORY_DURATION, t));
+  const frameIdx = Math.floor(t * RENDER_FPS);
+  const sc = getSceneForTime(t);
+  const localT = t - sc.s;
+  const scDur = Math.max(0.01, sc.e - sc.s);
+  const p = clamp01(localT / scDur);
+
+  storySeek.value = Math.round((t / STORY_DURATION) * 100);
+  storyTime.textContent = `${fmtTime(t)} / ${fmtTime(STORY_DURATION)}`;
+  framePill.textContent = `F${String(frameIdx).padStart(4, '0')} / ${t.toFixed(2)}s`;
+
+  // Mood transition on scene change
+  if (sc.mood !== curMood) {
+    curMood = sc.mood;
+    applyMood(sc.mood);
+  }
+  if (sc.id !== curSceneId) {
+    curSceneId = sc.id;
+    scenePill.textContent = sc.label;
+    sceneButtons.forEach((b, i) => b.classList.toggle('active', i === sc.id - 1));
+    document.querySelectorAll('button.preset').forEach((b) => b.classList.toggle('active', b.dataset.cam === sc.cam));
+  }
+
+  // Timed overlay chips & title card (Three Sisters-style graphic beats)
+  priceRow.classList.toggle('show', (t >= 5.6 && t < 19.9) || (t >= 20.1 && t < 29.5));
+  statsRow.classList.toggle('show', t >= 71.2 && t < 86.0);
+  titleBadge.classList.toggle('show', t >= 102.5 && t < 116.5);
+
+  // Envelope amplitude for strict active-speaker lip-sync
+  const envIdx = Math.min(STORY_ENV.length - 1, Math.max(0, Math.floor(t * STORY_ENV_HZ)));
+  const isPlaying = animateSfx || RENDER_MODE;
+  currentEnvAmp = isPlaying ? (STORY_ENV[envIdx] / 100) : 0;
+
+  // Subtitle lookup (shown cleanly from frame 0 like Three Sisters!)
   let sIdx = -1;
   for (let i = 0; i < STORY_SUBS.length; i++) {
-    if (ct >= STORY_SUBS[i].t0 && ct <= STORY_SUBS[i].t1) { sIdx = i; break; }
+    if (t >= STORY_SUBS[i].t0 && t <= STORY_SUBS[i].t1) { sIdx = i; break; }
   }
-  const showSubs = chkSubs.checked && sIdx >= 0 && (!narrationAudio.paused || ct > 0.05);
+  const cue = sIdx >= 0 ? STORY_SUBS[sIdx] : (t < 0.5 ? STORY_SUBS[0] : null);
+  const showSubs = chkSubs.checked && !!cue;
   if (showSubs) {
-    const cue = STORY_SUBS[sIdx];
     activeSpeaker = cue.speaker || 'narrator';
     subOverlay.classList.remove('hidden');
     subText.textContent = cue.text;
@@ -1053,25 +1204,190 @@ function updateStoryChoreography() {
     } else {
       subSpeaker.style.display = 'none';
     }
-    if (sIdx !== lastSubIdx && !narrationAudio.paused) {
+    if (animateSfx && sIdx >= 0 && sIdx !== lastSubIdx) {
       lastSubIdx = sIdx;
-      const cueKey = `${cue.cam}:${cue.mood}`;
-      if (cueKey !== lastCueKey) {
-        lastCueKey = cueKey;
-        goToPreset(cue.cam);
-        if (cue.mood) applyMood(cue.mood);
-      }
       if (cue.sfx) playSfx(cue.sfx);
     }
   } else {
     activeSpeaker = 'narrator';
     subOverlay.classList.add('hidden');
   }
+
+  // Deterministic coffee steam wisps
+  const st = isPlaying ? t : wallElapsed;
+  for (const pf of steamPuffs) {
+    const u = (st * pf.speed + pf.phase) % 1;
+    pf.s.position.set(pf.bx + Math.sin(st * 2 + pf.phase * 6) * 0.07, pf.by + u * 0.72, pf.bz);
+    pf.s.scale.setScalar(0.14 + u * 0.28);
+    pf.s.material.opacity = (1 - u) * 0.42;
+  }
+
+  // Character baseline resets & full story choreography
+  const { customer, marco, carlo, worker, bea, q_yellow, passerby, teamlead } = charByRole;
+  const isClosing = t >= 64.9;
+  const isTeamLeadBeat = t >= 48.9 && t < 64.9;
+
+  // Queue characters visible during daytime, disperse after closing time (64.9s+)
+  const showQueue = !isClosing;
+  setCharVisible(worker, showQueue);
+  setCharVisible(bea, showQueue);
+  setCharVisible(q_yellow, showQueue);
+  setCharVisible(customer, t < 64.9);
+
+  // Pink passerby walks naturally across left plaza edge
+  if (passerby) {
+    const px = -4.25 + ((st * 0.36) % 2.1);
+    const walkBob = Math.abs(Math.sin(st * 6.5)) * 0.032;
+    setCharPos(passerby, px, passerby.userData.baseY + walkBob, passerby.userData.baseZ, 0.22);
+    passerby.rotation.z = Math.sin(st * 6.5) * 0.045;
+  }
+
+  // Queue gentle waiting bob
+  [worker, bea, q_yellow, customer].forEach((m) => {
+    if (!m || !m.visible) return;
+    const bob = Math.sin(st * 2.4 + m.userData.phase) * 0.015;
+    setCharPos(m, m.userData.baseX, m.userData.baseY + bob, m.userData.baseZ, m.userData.baseRotY);
+    m.rotation.z = Math.sin(st * 1.6 + m.userData.phase) * 0.015;
+  });
+
+  // Bea leans/turns slightly toward Marco when pointing him out (39.7–46.1s)
+  if (bea && bea.visible && t >= 39.5 && t < 48.9) {
+    const sway = (t >= 39.7 && t < 46.1) ? Math.sin(st * 5.2) * 0.045 : 0.01;
+    bea.rotation.z = sway;
+    bea.rotation.y = (t >= 39.7 && t < 43.0) ? 0.38 : 0.12;
+  }
+
+  // Team Lead full walk-in → pause at Carlo's queue → brisk walk to ALTA → buy ₱120 → exit
+  if (teamlead) {
+    if (isTeamLeadBeat) {
+      setCharVisible(teamlead, true);
+      let tx = -4.2, tz = 1.05, walking = true, rot = 0.22;
+      if (t < 52.0) {
+        const u = smoothstep((t - 48.9) / 3.1);
+        tx = -4.2 + u * 2.15;
+        tz = 1.05 - u * 0.15;
+      } else if (t < 54.2) {
+        tx = -2.05;
+        tz = 0.90;
+        walking = false;
+        rot = 0.15;
+      } else if (t < 57.2) {
+        const u = smoothstep((t - 54.2) / 3.0);
+        tx = -2.05 + u * 3.65;
+        tz = 0.90 - u * 0.15;
+        rot = 0.25;
+      } else if (t < 60.2) {
+        tx = 1.60;
+        tz = 0.75;
+        walking = false;
+        rot = -0.35;
+      } else {
+        const u = smoothstep((t - 60.2) / 4.6);
+        tx = 1.60 + u * 3.2;
+        tz = 0.75 + u * 0.6;
+        rot = 0.35;
+      }
+      const stride = walking ? Math.abs(Math.sin(st * 8.2)) * 0.055 : Math.sin(st * 2.2) * 0.012;
+      setCharPos(teamlead, tx, teamlead.userData.baseY + stride, tz, rot);
+      teamlead.rotation.z = walking ? Math.sin(st * 8.2) * 0.06 : 0;
+    } else {
+      setCharVisible(teamlead, false);
+    }
+  }
+
+  // Marco & Carlo positioning (behind stalls during day; walk together at closing time!)
+  if (marco && carlo) {
+    if (isClosing) {
+      const join = smoothstep((t - 64.9) / 4.2);
+      const mx = 2.32 + (0.68 - 2.32) * join;
+      const mz = 0.08 + (0.95 - 0.08) * join;
+      const cx = -1.25 + (-0.38 - (-1.25)) * join;
+      const cz = -1.48 + (0.95 - (-1.48)) * join;
+      const walkM = join < 0.98 ? Math.abs(Math.sin(st * 7.2)) * 0.04 : 0;
+      const walkC = join < 0.98 ? Math.abs(Math.sin(st * 7.2 + 0.8)) * 0.04 : 0;
+      setCharPos(marco, mx, marco.userData.baseY + walkM, mz, -0.35);
+      setCharPos(carlo, cx, carlo.userData.baseY + walkC, cz, 0.35);
+    } else {
+      setCharPos(marco, marco.userData.baseX, marco.userData.baseY, marco.userData.baseZ, marco.userData.baseRotY);
+      setCharPos(carlo, carlo.userData.baseX, carlo.userData.baseY, carlo.userData.baseZ, carlo.userData.baseRotY);
+    }
+  }
+
+  // Strict active-speaker lip-sync, natural blinking & energetic speaker bounce
+  chars.forEach((m) => {
+    const role = m.userData.role;
+    const isSpeaking = isPlaying && (activeSpeaker === role);
+    if (isSpeaking) {
+      m.position.y += currentEnvAmp * 0.055;
+      m.rotation.z = Math.sin(st * 6.8 + m.userData.phase) * 0.052;
+    } else if (role === 'marco' || role === 'carlo') {
+      m.position.y += Math.sin(st * 2.2 + m.userData.phase) * 0.012;
+      if (!isClosing) m.rotation.z = Math.sin(st * 1.6 + m.userData.phase) * 0.015;
+    }
+
+    const blinkCycle = (st + m.userData.phase * 1.7) % 3.8;
+    const blinking = blinkCycle > 3.66;
+    const mouthOpen = isSpeaking ? Math.min(1, currentEnvAmp * (0.9 + 0.3 * Math.abs(Math.sin(st * 18)))) : 0;
+    m.userData.setFace(mouthOpen, blinking);
+  });
+
+  // Deterministic camera choreography (paused if user orbits manually)
+  if (!manualOrbit || RENDER_MODE) {
+    let px = 0.05, py = 2.05, pz = 9.45, lx = 0.28, ly = 1.72, lz = 0.0;
+    if (sc.id === 1) {
+      px = 0.05 + Math.sin(p * Math.PI) * 0.45;
+      py = 2.08 - p * 0.08;
+      pz = 9.65 - p * 0.55;
+      lx = 0.28; ly = 1.70; lz = 0.0;
+    } else if (sc.id === 2 || sc.id === 5) {
+      px = -1.95 + Math.sin(p * 1.2) * 0.2;
+      py = 1.65; pz = 4.15 - p * 0.25;
+      lx = -1.35; ly = 1.25; lz = -1.1;
+    } else if (sc.id === 3 || sc.id === 4) {
+      px = 1.15 - Math.sin(p * 1.1) * 0.18;
+      py = 1.78; pz = 4.95 - p * 0.35;
+      lx = 2.08; ly = 1.62; lz = 0.15;
+    } else if (sc.id === 6) {
+      px = -0.35 + p * 0.85;
+      py = 2.1; pz = 9.15;
+      lx = 0.15; ly = 1.62; lz = 0.0;
+    } else if (sc.id === 7) {
+      px = -1.78; py = 1.66; pz = 3.95;
+      lx = -1.75; ly = 1.25; lz = -0.88;
+    } else if (sc.id === 8) {
+      const followX = teamlead ? teamlead.position.x * 0.35 : 0;
+      px = followX; py = 2.02; pz = 8.4 - Math.sin(p * Math.PI) * 1.1;
+      lx = followX * 0.9; ly = 1.50; lz = 0.35;
+    } else if (sc.id === 9) {
+      px = 0.15 + Math.sin(p * 1.5) * 0.3;
+      py = 1.75; pz = 6.2 - p * 0.4;
+      lx = 0.18; ly = 1.48; lz = 0.72;
+    } else {
+      // Scene 10: Reveal + hero pull-back
+      px = 0.12; py = 1.88 + p * 0.28; pz = 6.4 + p * 2.85;
+      lx = 0.22; ly = 1.58; lz = 0.35;
+    }
+    camera.position.set(px, py, pz);
+    controls.target.set(lx, ly, lz);
+    controls.update();
+  }
+}
+
+function seekStoryTo(sec) {
+  sec = Math.max(0, Math.min(STORY_DURATION, sec));
+  manualOrbit = false;
+  lastSubIdx = -1;
+  userTimeOverride = sec;
+  try { narrationAudio.currentTime = sec; } catch (_) {}
+  updateSceneAtTime(sec, !narrationAudio.paused, sec);
+  renderer.render(scene, camera);
 }
 
 playStoryBtn.addEventListener('click', () => {
+  manualOrbit = false;
+  userTimeOverride = null;
   if (narrationAudio.paused) {
-    narrationAudio.play();
+    narrationAudio.play().catch(() => {});
     startAmbienceAndBgm();
     playStoryBtn.textContent = '⏸ Pause Story';
     playStoryBtn.style.background = '#facc15';
@@ -1084,22 +1400,19 @@ playStoryBtn.addEventListener('click', () => {
 });
 
 restartStoryBtn.addEventListener('click', () => {
-  narrationAudio.currentTime = 0;
+  manualOrbit = false;
+  userTimeOverride = null;
   lastSubIdx = -1;
-  lastCueKey = '';
-  goToPreset('ref');
-  narrationAudio.play();
+  try { narrationAudio.currentTime = 0; } catch (_) {}
+  narrationAudio.play().catch(() => {});
   startAmbienceAndBgm();
   playStoryBtn.textContent = '⏸ Pause Story';
   playStoryBtn.style.background = '#facc15';
 });
 
 storySeek.addEventListener('input', () => {
-  const dur = (narrationAudio && isFinite(narrationAudio.duration) && narrationAudio.duration > 0) ? narrationAudio.duration : 121.97;
-  narrationAudio.currentTime = (storySeek.value / 100) * dur;
-  lastSubIdx = -1;
-  lastCueKey = '';
-  updateStoryChoreography();
+  const sec = (storySeek.value / 100) * STORY_DURATION;
+  seekStoryTo(sec);
 });
 
 chkSfx.addEventListener('change', () => {
@@ -1107,22 +1420,36 @@ chkSfx.addEventListener('change', () => {
   else pauseAmbienceAndBgm();
 });
 
-narrationAudio.addEventListener('loadedmetadata', updateStoryChoreography);
+narrationAudio.addEventListener('loadedmetadata', () => {
+  updateSceneAtTime(narrationAudio.currentTime || 0, false, 0);
+});
 narrationAudio.addEventListener('ended', () => {
   playStoryBtn.textContent = '▶ Play Story';
   playStoryBtn.style.background = '#22c55e';
   pauseAmbienceAndBgm();
   lastSubIdx = -1;
-  lastCueKey = '';
 });
+
+// Expose deterministic frame hook for headless Chromium MP4 rendering (mirrors Three Sisters render.py)
+window.__COFFEE_RENDER_FRAME__ = function (frameIdx) {
+  manualOrbit = false;
+  const t = frameIdx / RENDER_FPS;
+  updateSceneAtTime(t, false, t);
+  renderer.render(scene, camera);
+  return true;
+};
+window.__TOTAL_FRAMES__ = Math.ceil(STORY_DURATION * RENDER_FPS);
+
+// Initialize frame 0 deterministically
+updateSceneAtTime(0, false, 0);
+renderer.render(scene, camera);
 
 const clock = new THREE.Clock();
 function tick() {
+  if (RENDER_MODE) return;
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
-
-  updateStoryChoreography();
 
   if (anim) {
     anim.t = Math.min(anim.t + dt * 1.4, 1);
@@ -1132,46 +1459,14 @@ function tick() {
     if (anim.t >= 1) anim = null;
   }
 
-  // Animate rising coffee steam wisps
-  for (const p of steamPuffs) {
-    const u = (elapsed * p.speed + p.phase) % 1;
-    p.s.position.set(p.bx + Math.sin(elapsed * 2 + p.phase * 6) * 0.07, p.by + u * 0.72, p.bz);
-    p.s.scale.setScalar(0.14 + u * 0.28);
-    p.s.material.opacity = (1 - u) * 0.42;
-  }
-
-  // Character animations: breathing, lip-sync mouth, blinking, speaker bounce, passerby walk
   const isPlaying = narrationAudio && !narrationAudio.paused;
-  chars.forEach((m) => {
-    const role = m.userData.role;
-    const isSpeaking = isPlaying && (activeSpeaker === role);
-    const talkLift = isSpeaking ? currentEnvAmp * 0.055 : 0;
-    const bobAmp = isPlaying ? 0.018 : 0.011;
-    m.position.y = m.userData.baseY + Math.sin(elapsed * 2.5 + m.userData.phase) * bobAmp + talkLift;
-    m.rotation.z = Math.sin(elapsed * (isSpeaking ? 6.2 : 1.7) + m.userData.phase) * (isSpeaking ? 0.048 : (isPlaying ? 0.02 : 0.01));
-
-    // Periodic natural blink + speech lip-sync mouth
-    const blinkCycle = (elapsed + m.userData.phase * 1.7) % 3.8;
-    const blinking = blinkCycle > 3.66;
-    let mouthOpen = 0;
-    if (isSpeaking) {
-      mouthOpen = Math.min(1, currentEnvAmp * (0.85 + 0.35 * Math.abs(Math.sin(elapsed * 18))));
-    } else if (isPlaying && activeSpeaker === 'narrator' && (role === 'marco' || role === 'carlo')) {
-      mouthOpen = currentEnvAmp > 0.5 ? 0.1 : 0;
-    }
-    m.userData.setFace(mouthOpen, blinking);
-
-    if (role === 'passerby') {
-      const px = -3.72 + Math.sin(elapsed * 0.45) * 0.65;
-      m.position.x = px;
-      if (m.userData.shadow) m.userData.shadow.position.x = px;
-    }
-  });
+  const curT = isPlaying ? narrationAudio.currentTime : (userTimeOverride !== null ? userTimeOverride : (narrationAudio.currentTime || 0));
+  updateSceneAtTime(curT, isPlaying, elapsed);
 
   controls.update();
   renderer.render(scene, camera);
 }
-tick();
+if (!RENDER_MODE) tick();
 </script>
 </body>
 </html>

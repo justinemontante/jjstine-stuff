@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Three Sisters: Companion Planting ni Aling Lorna</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #121518;
+      color: #f4f1ea;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 10px;
+      gap: 10px;
+    }
+    .studio-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 440px;
+    }
+    .stage-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      max-height: 76vh;
+      background: #23303d;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    #webgl-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .scene-pill {
+      background: rgba(18, 22, 28, 0.76);
+      color: #ffe285;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.4px;
+      border: 1px solid rgba(255, 226, 133, 0.35);
+    }
+    .frame-pill {
+      background: rgba(18, 22, 28, 0.72);
+      color: #d8e2e8;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+    .overlay-badge {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 24%;
+      z-index: 5;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      opacity: 0;
+      width: 88%;
+    }
+    .overlay-badge.show { opacity: 1; }
+    .title-card {
+      background: linear-gradient(135deg, rgba(22, 48, 28, 0.92), rgba(44, 72, 34, 0.92));
+      border: 2.5px solid #ffd452;
+      border-radius: 16px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+    .title-card .main {
+      font-size: 22px;
+      font-weight: 900;
+      color: #ffe270;
+      letter-spacing: 1px;
+      line-height: 1.1;
+    }
+    .title-card .sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: #eef7e8;
+      margin-top: 4px;
+    }
+    .icon-row {
+      position: absolute;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .icon-row.show { opacity: 1; }
+    .crop-chip {
+      background: rgba(16, 26, 20, 0.86);
+      border: 2px solid #ffd452;
+      border-radius: 12px;
+      padding: 7px 10px;
+      text-align: center;
+      min-width: 78px;
+    }
+    .crop-chip .em { font-size: 20px; line-height: 1.1; }
+    .crop-chip .lb { font-size: 10px; font-weight: 800; color: #fff6d2; margin-top: 2px; }
+    .subtitle-box {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 6.5%;
+      z-index: 6;
+      text-align: center;
+      pointer-events: none;
+    }
+    .subtitle-text {
+      display: inline-block;
+      background: rgba(15, 18, 22, 0.80);
+      color: #fffef8;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.32;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.75);
+      max-width: 96%;
+    }
+    .subtitle-text .spk {
+      color: #ffd452;
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .controls {
+      width: 100%;
+      background: #1b2026;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button.btn {
+      background: #2f7a41;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.btn:hover { background: #388e4d; }
+    button.btn-sec {
+      background: #2c333c;
+      color: #e4e9ee;
+    }
+    button.btn-sec:hover { background: #39424e; }
+    input[type=range] {
+      flex: 1;
+      accent-color: #f4c542;
+      cursor: pointer;
+    }
+    .time-label {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: #cbd5de;
+      min-width: 78px;
+      text-align: right;
+    }
+    .scene-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .s-btn {
+      flex: 1 0 18%;
+      background: #262c34;
+      color: #cfd7df;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 4px 2px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .s-btn.active {
+      background: #e0ae2f;
+      color: #16181a;
+      border-color: #ffe285;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"
+    onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';"></script>
+</head>
+<body>
+  <div class="studio-wrap">
+    <div class="stage-box" id="stageBox">
+      <canvas id="webgl-canvas"></canvas>
+      <div class="hud-top">
+        <span class="scene-pill" id="scenePill">SCENE 1 · START</span>
+        <span class="frame-pill" id="framePill">F0000 / 0.00s</span>
+      </div>
+      <div class="icon-row" id="iconRow">
+        <div class="crop-chip"><div class="em">🌽</div><div class="lb">MAIS</div></div>
+        <div class="crop-chip"><div class="em">🫘</div><div class="lb">SITAW</div></div>
+        <div class="crop-chip"><div class="em">🎃</div><div class="lb">KALABASA</div></div>
+      </div>
+      <div class="overlay-badge" id="titleBadge">
+        <div class="title-card">
+          <div class="main">THE THREE SISTERS</div>
+          <div class="sub">Companion Planting</div>
+        </div>
+      </div>
+      <div class="subtitle-box" id="subBox">
+        <div class="subtitle-text" id="subText"></div>
+      </div>
+    </div>
+
+    <div class="controls" id="controlsBar">
+      <div class="ctrl-row">
+        <button class="btn" id="playBtn">Play</button>
+        <button class="btn btn-sec" id="restartBtn">0:00</button>
+        <input type="range" id="scrubber" min="0" max="106.1094" step="0.0167" value="0" />
+        <span class="time-label" id="timeLabel">0.0 / 106.1s</span>
+      </div>
+      <div class="scene-strip" id="sceneStrip"></div>
+    </div>
+  </div>
+
+  <audio id="aud" preload="auto" src="audio.mp3"></audio>
+
+  <script src="assets/props/coconut_palm_classic.js"></script>
+  <script src="assets/props/coconut_palm_tall_lean.js"></script>
+  <script src="assets/props/toon_tree_mayabong.js"></script>
+  <script src="assets/props/broadleaf_oak_tree.js"></script>
+  <script src="assets/props/pinoy_tandang_manok.js"></script>
+  <script src="assets/props/pinoy_palengke_crate.js"></script>
+  <script src="assets/props/mais_corn.js"></script>
+  <script src="assets/props/sitaw_yardlong_beans.js"></script>
+  <script src="assets/props/kalabasa_squash.js"></script>
+  <script src="assets/props/soil_and_pests.js"></script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const FPS = 60;
+    const DURATION = 106.1094;
+    const ENV = [0,0,1,8,23,44,79,96,96,76,37,19,11,5,1,1,22,80,99,99,92,72,67,62,58,59,57,51,50,45,33,22,14,11,12,16,28,45,68,77,74,92,99,99,99,99,99,95,78,59,44,60,85,72,52,48,49,50,51,50,44,43,62,91,98,95,97,99,99,92,65,38,32,36,42,45,47,49,51,53,57,61,52,44,44,42,44,45,36,27,25,24,25,22,22,23,22,22,21,14,6,2,1,9,27,43,53,66,81,81,61,50,51,51,40,26,18,13,12,12,12,11,11,10,8,6,5,4,2,1,1,0,0,0,0,0,0,0,0,0,1,2,3,5,6,8,10,11,13,19,38,50,55,56,51,33,11,2,1,1,8,41,85,99,99,99,96,89,89,82,74,58,39,28,18,9,4,1,0,0,1,18,70,94,75,25,3,1,0,0,3,11,34,83,97,90,86,82,84,94,99,84,40,22,17,16,36,84,99,99,99,93,73,54,37,20,13,10,9,11,23,39,46,46,48,44,35,23,18,16,11,5,1,0,1,3,14,26,41,64,69,58,49,48,50,54,61,65,67,77,79,46,17,9,6,3,1,0,4,21,49,76,93,96,91,79,59,25,8,6,11,27,49,58,40,21,15,15,26,55,55,24,7,2,3,9,13,38,76,94,86,64,33,10,2,1,1,3,5,6,8,13,33,57,47,24,9,2,1,0,0,4,18,32,38,38,36,34,26,13,7,6,11,22,32,27,22,20,14,11,17,46,76,75,50,34,28,27,27,26,28,31,37,52,67,72,68,63,47,34,42,51,38,20,8,2,1,1,9,29,51,55,30,10,3,1,0,2,10,22,33,44,48,49,42,37,33,32,44,50,39,26,17,10,4,1,0,2,13,38,56,54,45,37,31,20,8,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,5,14,24,40,70,92,98,99,99,99,97,87,65,39,23,26,29,31,50,78,90,97,99,99,99,99,95,76,48,31,22,14,7,3,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,1,5,11,29,60,65,30,13,8,4,2,1,2,12,40,85,93,79,70,71,75,43,18,14,16,27,67,87,65,38,31,33,40,42,41,36,24,12,7,7,15,40,74,93,87,81,94,99,99,99,99,99,95,71,26,6,2,12,51,84,89,90,89,77,47,28,28,40,48,41,31,27,17,8,3,1,11,51,89,99,92,66,41,34,33,34,36,39,50,61,65,70,73,57,41,42,44,36,29,23,19,15,10,5,1,1,1,1,0,0,0,0,0,0,0,0,1,1,3,7,11,26,64,74,51,23,9,4,3,4,2,3,17,49,78,88,96,99,91,65,48,43,48,69,93,90,59,29,18,15,24,58,91,99,93,72,54,59,72,75,67,38,25,24,23,25,33,58,67,47,31,26,18,10,8,15,45,72,57,22,4,0,0,4,17,33,41,48,58,63,52,30,16,12,13,21,29,28,19,12,17,45,87,83,32,6,1,0,0,2,15,48,66,41,10,1,11,50,83,96,83,41,21,25,60,91,99,99,99,99,99,97,94,95,81,52,45,62,90,99,99,99,99,97,86,67,47,29,25,22,19,16,15,12,7,5,5,4,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,6,10,12,15,18,25,49,87,88,51,28,22,20,27,56,90,99,99,99,99,99,96,84,70,59,54,51,52,54,59,65,62,54,53,51,49,56,61,52,41,35,24,8,2,3,8,23,46,57,64,61,52,44,33,18,16,22,23,24,32,45,62,65,57,54,48,34,20,9,4,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,36,83,98,99,99,99,99,89,56,36,45,55,64,65,59,48,46,51,54,61,67,72,77,74,56,23,6,1,1,0,0,3,16,43,63,77,94,99,99,99,99,99,95,76,47,42,45,59,72,70,59,45,27,17,15,15,18,31,47,60,54,43,45,59,72,74,69,60,47,40,33,33,41,43,41,40,40,38,33,28,31,39,37,36,32,29,25,22,17,11,11,12,15,18,19,21,22,21,18,17,14,10,10,9,6,3,1,0,0,0,0,0,0,0,0,0,0,0,0,2,9,15,18,38,70,71,47,32,22,11,8,7,12,38,64,72,69,60,62,64,61,63,75,64,46,36,37,40,43,44,51,66,57,24,9,15,36,50,27,8,2,3,24,76,97,89,53,24,14,9,6,4,1,1,10,43,68,75,77,80,73,67,55,44,39,41,44,50,49,49,41,38,35,39,41,38,31,30,29,20,7,1,0,5,30,69,74,44,14,2,0,0,0,0,3,12,24,40,73,94,87,58,39,29,17,6,2,2,10,33,66,83,92,98,99,94,78,53,31,16,11,11,13,28,56,56,37,32,38,49,49,42,36,35,30,22,17,12,12,24,37,44,46,48,51,52,41,35,36,42,42,40,40,37,34,32,27,19,12,10,10,11,16,36,64,62,25,5,2,1,1,3,14,32,47,53,47,34,19,8,6,12,24,29,25,24,19,12,19,52,70,61,38,28,22,12,5,2,1,3,12,36,65,83,72,65,61,50,33,19,14,12,12,8,3,1,1,9,35,62,80,71,52,44,36,21,10,6,2,0,0,0,0,0,0,0,0,0,0,0,2,11,30,49,63,65,55,51,52,52,49,51,55,57,64,69,66,59,56,51,37,22,17,23,44,68,75,56,32,18,13,11,11,20,41,49,36,34,39,52,72,79,86,78,50,21,13,13,21,51,81,94,98,97,85,61,40,33,33,35,48,53,32,10,2,1,3,11,25,44,53,41,28,19,8,2,1,2,9,28,64,71,57,37,33,32,38,53,49,26,7,2,2,6,18,49,75,87,85,73,63,59,48,37,32,31,30,37,43,27,9,2,1,7,30,58,61,36,9,1,2,17,61,87,80,53,25,16,17,27,50,61,59,48,47,50,45,31,12,2,1,1,1,7,35,63,65,55,34,24,21,21,37,75,92,84,79,74,63,50,40,35,35,36,41,55,62,58,53,44,30,15,7,6,5,4,4,3,3,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,42,61,53,42,35,25,10,3,4,9,21,34,49,52,38,24,20,18,17,26,43,62,90,99,99,99,99,98,84,52,41,40,41,51,53,49,44,40,37,36,32,26,18,10,4,1,0,0,0,0,0,0,0,0,0,0,0,0,3,17,54,86,84,68,64,61,56,51,45,49,66,67,51,27,15,18,31,44,46,30,21,17,16,16,12,9,4,4,12,25,46,75,92,93,75,55,42,37,38,42,45,45,41,38,33,26,16,14,24,42,43,17,3,2,15,55,85,97,99,91,65,33,8,1,1,9,35,59,60,47,35,36,34,30,26,22,20,19,17,14,15,14,14,13,13,11,7,3,1,0,0,0,0,0,0,0,0,0,5,18,39,75,91,73,38,26,23,24,38,55,56,41,37,38,40,47,48,37,22,15,11,11,14,18,23,22,10,2,1,7,39,85,83,40,29,27,26,27,31,44,52,41,28,30,47,73,82,51,28,21,19,17,18,28,42,52,55,48,38,29,22,18,15,12,21,49,71,66,44,33,36,42,40,32,24,18,12,11,11,11,13,26,36,29,18,15,15,10,5,2,1,1,9,38,65,72,67,58,51,43,33,27,21,13,8,12,15,17,30,34,27,18,13,11,9,12,32,49,53,41,34,32,29,31,39,36,27,19,12,6,3,1,0,4,21,43,55,55,46,37,29,20,9,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,9,30,45,49,48,42,34,25,20,15,10,9,11,15,29,44,49,49,42,23,6,1,4,28,69,82,76,71,60,52,43,43,45,44,49,55,53,37,30,38,59,82,88,90,81,69,59,45,35,31,29,25,20,16,8,2,0,0,0,0,0,0,0,0,0,1,5,22,69,95,99,99,97,84,63,50,54,74,94,99,99,99,97,80,48,38,41,52,60,62,46,28,17,9,3,1,3,27,77,97,96,78,48,34,36,46,45,36,32,32,32,31,31,36,52,76,77,60,34,35,32,45,50,51,50,50,51,51,45,38,35,35,41,42,38,30,20,10,3,4,12,30,59,84,84,76,77,81,89,97,99,99,99,97,88,74,60,56,54,51,48,47,46,43,42,36,32,27,18,10,3,1,1,8,34,57,59,60,60,52,37,33,46,51,42,23,14,13,13,25,53,62,40,30,32,39,54,57,58,57,55,53,38,13,2,1,1,11,42,71,85,74,54,40,30,22,15,11,10,8,6,5,4,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,46,79,72,29,6,1,1,1,1,5,27,60,69,53,40,30,15,5,4,11,39,65,63,52,48,46,52,59,51,28,18,16,24,57,91,99,99,99,95,76,52,30,16,11,10,10,16,38,54,65,66,57,46,34,21,15,10,4,1,0,0,0,0,0,0,0,0,0,0,2,11,31,65,87,84,44,23,19,19,26,40,44,40,40,36,35,44,48,42,29,21,16,10,4,6,23,45,54,50,39,36,35,40,50,43,40,41,41,41,39,43,56,62,41,13,2,0,1,11,35,50,55,54,51,36,13,2,1,3,20,55,76,67,49,40,46,67,92,99,90,69,69,59,52,49,41,41,46,48,47,38,30,28,41,56,56,54,51,42,24,9,2,1,1,4,20,50,60,58,54,50,46,36,16,4,1,0,0,0,0,1,14,45,52,32,9,2,1,1,2,13,40,58,51,32,34,37,44,47,44,41,31,14,5,3,2,7,28,48,44,28,23,22,20,21,27,42,65,86,97,88,52,36,49,56,52,46,34,33,39,47,46,38,38,40,35,25,17,14,24,57,75,69,56,41,39,38,36,40,44,45,44,36,29,24,18,12,8,4,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,8,32,75,96,99,97,99,99,99,99,99,99,99,99,99,99,98,86,51,20,4,0,0,0,0,0,0,0,0,0,0,0,3,16,34,57,83,88,56,26,14,8,3,1,2,22,72,96,98,85,54,48,54,65,68,60,45,38,31,23,16,14,16,18,19,22,36,71,94,94,72,45,40,43,49,48,39,36,38,41,43,46,50,58,65,64,45,22,15,22,36,48,53,50,39,25,18,15,14,13,11,12,18,43,67,61,33,18,14,13,17,31,36,24,7,1,0,0,2,8,19,30,39,45,47,46,42,36,33,29,22,12,3,0,0,0,0,0,0,0,0,0,0,7,37,69,76,46,13,3,3,8,13,12,18,31,43,48,48,47,48,52,56,55,48,36,27,21,13,5,1,1,11,43,69,70,76,81,53,28,16,11,15,23,25,10,2,1,3,23,63,63,35,28,23,15,6,1,1,1,10,37,59,59,46,36,33,31,33,42,52,57,55,54,53,40,22,16,14,14,22,44,61,62,61,58,48,23,5,2,4,6,6,8,17,29,41,44,44,46,44,36,23,14,15,38,58,56,45,38,34,29,21,11,3,1,1,4,18,40,47,47,47,49,46,35,25,20,19,22,31,47,59,60,57,55,44,23,10,7,6,4,3,2,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,4,6,9,13,30,63,63,24,5,2,5,19,54,89,99,99,99,94,79,59,57,53,52,60,56,39,25,38,48,39,18,4,1,2,12,37,54,54,41,39,43,55,58,53,46,38,39,44,52,56,59,58,52,41,28,21,15,18,26,32,35,32,31,28,22,14,11,11,10,9,9,11,23,35,38,36,32,22,8,2,0,1,14,54,81,80,73,69,65,53,39,27,18,13,10,10,11,27,52,50,20,4,1,4,27,73,87,63,49,62,76,73,58,43,41,42,47,54,55,50,43,40,39,40,47,50,38,14,3,1,1,11,44,64,59,55,61,68,51,32,18,9,5,4,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,58,89,73,28,6,1,2,19,61,71,52,36,29,17,5,2,4,12,32,44,43,38,36,39,45,43,33,18,15,14,19,47,87,99,99,99,97,83,57,31,13,9,8,9,20,46,63,79,95,94,76,49,27,15,9,4,1,1,1,1,0,0,1,2,4,6,8,11,29,53,50,26,7,2,2,4,22,60,75,78,79,57,39,32,34,47,51,51,47,39,29,19,14,11,11,17,34,50,47,24,15,14,14,19,32,50,50,41,32,31,28,29,32,34,41,41,36,36,40,44,44,46,42,28,16,11,9,9,12,17,23,24,23,21,16,13,13,13,19,34,42,40,33,25,17,9,6,4,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,8,18,34,53,77,95,99,93,64,28,16,22,52,89,92,66,49,48,53,59,62,57,56,82,97,88,53,37,43,65,80,82,89,97,97,89,75,60,52,56,78,89,65,23,7,4,9,31,57,59,62,75,63,57,41,36,37,38,37,39,43,45,40,34,34,36,39,42,39,34,32,30,32,35,39,39,44,51,61,77,81,84,78,65,52,35,28,32,35,33,27,24,22,18,17,15,14,15,14,13,13,11,7,3,1,0,0,0,0,0,0,0,0,0,0,0,5,27,59,80,72,44,30,25,18,10,3,1,1,1,6,22,42,57,64,62,50,35,21,15,15,20,31,43,47,39,32,22,10,4,1,5,23,37,38,31,36,39,38,37,35,38,50,65,68,53,28,18,16,17,20,32,54,77,95,96,79,46,24,18,16,16,20,40,72,77,55,56,66,74,78,69,59,55,55,56,50,30,10,2,8,28,39,38,30,26,17,6,2,6,18,30,25,21,22,18,14,21,47,51,37,27,26,26,24,24,26,32,44,57,64,64,52,42,30,28,38,26,9,2,1,1,3,12,25,35,37,27,12,3,1,0,3,15,27,31,33,28,17,9,10,23,42,57,65,58,33,10,2,2,8,26,45,43,28,16,11,11,11,12,19,35,49,49,35,20,14,13,11,7,3,1,1,8,24,34,31,26,20,17,17,17,15,13,10,6,5,7,11,13,15,23,50,69,50,14,2,1,1,1,3,13,27,39,42,37,28,16,7,4,5,13,26,29,23,22,18,14,17,38,57,56,41,32,28,24,16,6,1,6,31,61,74,76,67,56,45,39,39,40,42,44,43,40,35,32,27,26,26,27,32,34,34,34,30,24,17,12,10,9,7,6,4,3,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,17,70,91,76,60,56,51,44,36,37,45,72,86,65,23,4,6,29,58,58,31,8,2,2,17,58,75,60,33,21,26,47,80,93,80,53,28,16,9,6,6,12,32,55,64,56,29,8,2,4,29,78,80,63,44,34,28,16,6,2,5,24,58,77,78,86,91,73,48,36,34,45,47,39,33,31,30,30,31,37,53,53,42,27,25,34,42,45,48,51,52,45,29,16,12,11,11,10,8,4,2,1,1,5,24,40,43,43,46,48,44,43,46,54,51,33,16,8,8,14,14,12,12,15,22,35,41,42,38,27,19,15,12,12,21,37,39,29,28,25,18,15,14,12,16,31,40,37,29,30,34,33,33,35,35,41,54,59,48,22,6,1,1,2,13,40,51,51,45,31,30,38,60,85,93,94,84,78,61,40,35,36,35,36,45,59,59,39,23,17,14,18,44,83,95,91,95,90,77,63,47,37,34,31,30,35,39,37,34,29,19,15,11,6,3,1,1,1,8,35,63,87,84,44,23,17,15,36,80,97,82,28,4,1,0,5,35,84,97,82,49,37,37,35,37,42,45,42,39,35,34,37,40,40,37,36,38,33,29,27,21,15,11,9,9,8,9,14,26,35,31,22,13,6,2,1,5,26,54,64,65,61,53,43,29,18,13,10,6,4,3,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,4,6,12,26,53,60,47,37,41,42,42,41,36,29,25,16,7,2,0,10,49,89,99,99,99,99,99,94,80,74,62,55,75,87,86,75,64,53,37,17,5,1,0,0,0,0,0,0,0,0,0,0,0,0,0,11,53,87,80,60,60,63,59,56,58,69,84,79,57,47,44,43,54,68,56,36,29,47,80,97,84,38,21,16,20,48,88,94,74,41,11,2,1,2,9,24,40,47,41,35,34,31,21,14,10,9,9,10,11,22,35,42,41,37,26,11,3,1,1,8,33,55,56,53,50,48,49,49,45,35,22,11,3,1,2,18,53,73,91,97,88,63,44,35,28,26,30,39,42,33,27,27,28,33,39,39,39,40,37,27,18,13,9,6,6,9,20,33,44,53,54,46,31,18,12,9,11,27,52,57,31,9,1,0,2,8,15,24,39,49,43,36,37,40,40,36,33,33,37,52,62,67,64,64,63,55,29,10,2,1,5,20,31,26,35,43,39,28,17,10,8,12,21,37,49,47,38,29,23,26,28,30,31,33,33,35,43,53,56,60,71,78,76,68,61,52,44,36,30,22,15,13,12,13,20,29,29,28,26,25,25,26,28,33,40,47,47,42,35,30,30,33,35,35,36,39,40,41,37,36,31,21,14,12,9,7,5,4,1,0,0,0,0,0,0,0,0,0,0,0,11,53,90,92,59,17,2,0,0,2,16,43,54,44,30,23,19,27,52,67,63,50,43,43,45,50,57,67,77,88,95,78,38,24,22,30,67,94,93,70,50,61,84,87,67,42,27,17,13,18,25,22,9,2,2,14,42,46,24,13,12,11,14,31,50,57,53,35,28,25,26,34,40,41,40,33,21,8,2,1,3,23,64,82,89,95,88,71,50,28,8,1,1,0,0,0,0,0,0,4,24,54,71,74,75,72,61,44,45,55,58,55,40,19,12,10,19,53,89,99,92,66,46,55,63,52,38,28,29,31,31,32,32,38,52,57,44,16,3,1,1,6,26,46,50,47,35,24,32,47,73,88,95,91,70,50,37,32,31,31,36,45,40,16,4,1,3,16,43,53,35,12,3,3,15,51,75,74,50,25,17,14,21,51,77,87,86,77,70,62,48,34,31,30,30,37,36,33,33,33,31,30,32,34,41,51,45,27,15,7,9,18,26,32,33,32,28,19,11,9,10,10,9,6,3,1,1,6,23,32,26,10,2,0,1,2,5,12,37,63,69,54,45,49,65,67,53,29,17,13,21,40,47,46,38,29,22,17,13,10,8,8,9,15,30,38,35,31,23,14,7,5,3,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,45,79,88,68,54,51,49,46,46,47,51,70,83,81,66,50,55,87,94,92,85,69,61,67,78,87,96,99,99,99,99,90,59,18,2,0,1,8,38,82,91,88,80,50,21,9,4,3,6,21,46,54,33,9,1,1,3,13,25,32,40,53,57,38,11,2,1,4,21,44,51,49,44,45,44,47,57,56,37,13,2,1,1,3,10,22,41,56,59,46,22,13,12,19,54,90,99,99,99,98,89,65,47,43,44,48,55,52,39,32,30,35,46,46,40,30,29,30,42,50,49,37,35,34,36,42,38,28,18,7,2,2,14,39,51,47,42,40,40,47,48,32,18,13,13,25,66,93,96,95,81,59,42,27,15,10,8,7,8,17,29,33,32,30,27,21,15,11,7,3,0,0,0,0,0,0,0,0,0,7,32,63,86,97,87,48,25,20,16,13,18,36,54,52,35,32,38,54,69,67,64,64,58,45,25,16,13,11,14,32,54,65,70,73,69,59,31,8,2,1,8,37,68,58,36,29,27,22,15,13,12,10,13,30,51,64,55,34,28,25,28,46,53,54,50,39,20,7,2,1,2,13,41,54,49,45,44,35,16,4,1,0,2,9,17,24,32,37,32,16,5,2,1,1,9,29,37,35,31,29,30,31,27,21,23,27,30,31,29,25,21,16,9,3,1,0,1,2,7,23,50,74,79,71,55,44,35,29,26,27,34,47,50,47,40,32,20,6,1,1,1,0,0,0,1,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,13,43,70,73,63,52,52,64,77,84,89,89,85,67,51,44,44,49,67,75,57,37,47,58,76,94,99,98,92,74,49,34,32,33,40,44,45,43,40,42,44,49,50,39,18,5,1,0,5,28,64,86,91,89,85,95,94,75,55,38,37,38,37,34,34,40,47,47,38,34,36,42,48,45,25,14,11,13,30,52,59,49,34,35,41,44,46,58,72,84,83,79,71,63,54,42,31,21,10,2,0,0,0,0,0,0,0,0,0,0,0,0,0,1,14,52,89,93,69,50,53,69,72,69,61,46,42,41,52,63,73,75,75,62,47,38,40,47,57,57,38,13,2,0,3,15,34,43,46,45,42,31,27,30,39,41,40,39,39,38,33,21,14,13,12,18,41,59,51,35,23,15,13,11,9,8,16,41,69,93,99,99,99,89,57,29,23,31,49,53,26,6,1,1,4,15,24,32,50,64,67,66,74,77,71,71,60,43,38,39,51,72,65,31,10,9,28,56,66,53,47,49,49,46,41,33,28,35,47,50,47,42,30,13,3,1,1,11,47,87,98,98,99,95,78,55,29,9,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,12,52,76,80,74,46,12,2,1,1,3,3,7,17,31,30,11,2,2,9,25,37,45,52,48,44,44,53,63,65,66,65,63,53,25,6,1,1,13,56,84,79,56,29,19,17,18,31,60,83,80,76,77,79,82,69,46,20,5,7,28,42,41,42,44,38,32,30,34,43,42,29,24,26,34,48,51,24,4,1,0,0,0,3,25,69,78,73,69,61,45,27,18,16,12,5,2,1,2,15,50,68,58,44,35,33,31,23,16,12,10,9,9,16,26,27,23,19,16,8,5,4,3,10,29,42,35,19,12,13,14,12,15,30,47,59,68,67,66,57,43,36,35,36,46,47,37,29,20,9,6,15,30,36,35,33,32,37,49,49,34,10,2,2,9,31,46,44,37,33,27,20,12,4,2,3,9,22,31,32,29,21,16,11,7,6,4,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,15,58,89,83,52,31,25,22,19,15,24,63,93,90,54,15,2,0,7,41,79,69,50,53,59,60,57,54,57,67,69,53,36,25,15,11,16,32,53,62,53,49,49,55,63,64,59,54,51,51,50,51,59,68,68,61,54,47,41,34,32,30,27,22,17,11,7,3,1,0,0,0,0,0,0,0,0,0,1,3,4,7,10,13,18,33,61,80,69,34,21,19,21,45,87,99,93,73,62,55,40,25,18,14,12,19,47,81,76,44,21,15,24,61,88,98,98,91,70,52,41,38,45,64,69,59,35,26,24,24,32,61,91,99,88,53,38,35,34,40,57,75,81,81,82,79,67,52,43,41,44,46,54,61,62,57,46,37,35,36,32,30,29,27,23,22,23,23,23,24,22,14,6,2,5,20,42,61,57,45,45,50,52,43,29,19,16,14,12,11,10,9,9,8,7,4,2,1,0,0,0,0,0,0,0,1,2,3,4,6,7,10,10,10,11,16,35,51,54,49,41,29,12,3,1,0,6,32,69,88,97,95,85,76,71,62,56,49,35,18,6,1,0,5,26,58,69,44,14,3,1,1,1,4,15,37,71,77,75,71,62,65,80,84,64,33,19,16,29,72,96,99,99,96,81,55,34,19,10,9,8,8,15,33,45,47,49,46,37,27,20,15,10,5,1,1,1,4,13,22,34,55,81,90,67,41,38,55,84,83,67,57,46,32,21,16,14,13,11,14,29,46,38,18,6,1,1,1,0,0,1,6,16,28,36,39,34,25,15,8,5,9,19,28,23,18,16,13,10,14,38,57,51,38,28,26,26,25,26,28,36,59,72,74,65,51,35,34,50,40,18,9,20,45,53,41,16,4,1,0,1,6,17,32,44,41,23,8,1,0,1,5,14,28,40,52,66,62,51,39,27,15,5,1,1,0,0,0,0,0,1,4,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,17,67,87,78,58,45,38,25,12,3,1,0,12,55,91,99,99,99,98,95,96,83,50,51,78,90,66,27,13,12,13,12,10,17,47,69,50,15,3,4,24,66,84,72,45,33,37,51,69,77,84,85,77,57,35,33,37,50,77,88,77,44,47,61,72,80,80,76,66,56,47,39,32,27,19,13,18,28,35,25,9,1,0,1,7,29,46,45,37,33,31,30,28,22,15,6,2,0,0,0,0,9,37,60,70,78,77,51,16,2,1,0,4,15,36,61,67,46,30,25,22,17,9,3,1,1,5,23,49,57,61,64,62,59,58,55,45,38,36,35,35,41,51,56,56,51,41,33,26,14,5,1,0,3,13,29,43,64,79,75,62,53,45,38,29,23,16,7,2,1,8,27,42,50,53,50,35,20,12,11,7,5,4,3,3,2,1,0,0,0,0,0,0,0,0,0,0,0,1,17,60,71,63,47,43,43,43,47,64,79,71,45,22,15,16,14,6,2,2,7,20,36,40,35,34,48,85,92,79,72,67,77,85,84,95,99,99,99,97,85,58,33,20,14,9,5,2,1,1,2,6,10,13,23,50,67,67,71,84,91,76,61,67,84,95,96,94,82,68,47,31,26,24,21,16,11,7,4,1,0,0,1,1,1,5,9,13,22,47,76,75,50,27,13,10,9,7,6,5,5,9,19,26,28,40,57,61,59,54,49,47,43,34,23,19,18,18,16,15,13,13,15,32,56,68,56,34,19,15,14,11,6,2,1,2,7,15,21,22,17,13,9,5,3,2,2,2,4,5,5,5,5,5,4,3,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,32,36,29,19,14,13,13,12,25,68,94,99,91,66,49,46,38,21,6,1,10,48,89,99,99,99,97,84,64,50,49,49,51,54,56,57,58,61,61,51,42,41,51,69,75,78,74,68,61,49,38,33,28,25,21,16,11,6,2,0,0,0,0,0,0,0,0,0,0,0,2,23,71,91,71,28,6,1,1,0,1,7,19,34,59,79,68,54,46,37,22,10,2,0,0,0,11,51,90,96,83,67,65,66,58,39,41,53,58,58,56,55,51,47,47,51,61,65,57,40,28,18,9,6,8,23,50,75,92,98,96,92,79,61,49,41,42,45,46,47,46,43,40,38,34,26,17,9,5,2,1,4,7,11,13,14,18,30,66,88,65,21,4,2,1,1,1,5,20,38,48,48,40,28,15,7,6,12,27,41,38,29,22,18,16,27,59,76,62,38,27,22,15,7,2,3,18,51,74,70,51,45,45,46,45,39,32,27,22,24,30,42,46,42,35,28,20,13,11,7,5,4,4,3,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,4,7,14,24,37,58,80,95,99,99,91,67,48,33,23,17,11,6,3,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,10,27,60,87,87,76,64,52,35,13,6,19,63,93,81,26,4,2,7,27,64,76,67,57,51,55,82,97,99,99,99,99,99,99,93,80,80,90,97,92,69,52,29,18,16,15,11,5,1,0,0,0,0,0,0,0,0,0,0,0,0,1,2,4,7,10,12,13,32,80,98,99,99,99,99,84,38,18,16,21,40,51,45,32,38,46,55,61,54,40,36,37,48,65,61,48,36,28,17,7,2,1,4,15,44,79,96,99,99,99,97,86,56,32,40,44,38,38,45,52,49,50,52,45,41,36,26,16,12,7,3,2,4,7,14,23,29,34,41,50,54,43,25,16,13,22,51,59,42,31,30,31,28,26,26,29,35,34,19,6,1,1,9,26,34,31,30,30,29,18,6,2,1,4,21,43,40,19,8,4,5,7,17,29,42,51,59,65,60,43,35,32,32,34,38,33,15,4,4,8,12,11,14,34,55,49,31,25,30,39,39,35,31,29,28,25,20,19,19,25,36,38,36,29,17];
+    const RENDER_MODE = new URLSearchParams(window.location.search).get('render') === '1';
+
+    if (RENDER_MODE) {
+      document.getElementById('controlsBar').style.display = 'none';
+      document.body.style.padding = '0';
+      document.body.style.background = '#000';
+      const sb = document.getElementById('stageBox');
+      sb.style.maxHeight = 'none';
+      sb.style.borderRadius = '0';
+      sb.style.border = 'none';
+      sb.style.width = '1080px';
+      sb.style.height = '1920px';
+    }
+
+    const SCENES = [
+      { id: 1, s: 0.00,  e: 6.62,  label: 'SCENE 1 · PLANTING',   spk: 'narrator',   text: 'Nagtanim si Aling Lorna ng mais, sitaw, at kalabasa nang magkakadikit sa iisang maliit na lupa.' },
+      { id: 2, s: 6.62,  e: 14.12, label: 'SCENE 2 · MANG KARYO', spk: 'mang_karyo', quoteEnd: 12.25, text: '"Lorna, nagkamali ka yata ng tanim! Mag-aagawan lang sa tubig at pataba \'yan!" sigaw ni Mang Karyo.' },
+      { id: 3, s: 14.12, e: 23.57, label: 'SCENE 3 · THE PLAN',   spk: 'narrator',   text: 'Pero may plano si Aling Lorna. Gusto niyang makapag-ani ng tatlong klase ng gulay sa iisang pwesto, nang hindi gumagamit ng kemikal na pataba o balag.' },
+      { id: 4, s: 23.57, e: 37.68, label: 'SCENE 4 · MONO-CROPS', spk: 'narrator',   text: 'Ang problema, kung mais lang ang itatanim, mabilis itong maubusan ng sustansya sa lupa. Kung sitaw naman, kailangan pa ng maraming kawayan para gumapang. At kung kalabasa, mabilis namang natutuyo ang lupa at tinutubuan ng damo.' },
+      { id: 5, s: 37.68, e: 48.67, label: 'SCENE 5 · TIME-LAPSE', spk: 'narrator',   text: 'Kaya, nagtanim siya ng mais sa gitna at hinintay itong tumubo hanggang tuhod. Saka niya itinanim ang sitaw sa paanan nito... at ang kalabasa sa paligid ng mga gilid.' },
+      { id: 6, s: 48.67, e: 55.42, label: 'SCENE 6 · ECOSYSTEM',  spk: 'narrator',   text: 'Habang lumalaki ang mga halaman, unti-unting nabubuo ang isang maliit na ekosistem sa iisang taniman.' },
+      { id: 7, s: 55.42, e: 84.10, label: 'SCENE 7 · SYNERGY',    spk: 'narrator',   text: 'Ang matataas na tangkay ng mais ang nagsisilbing natural na balag o gapangan ng sitaw. Samantala, ang mga ugat ng sitaw ay humihigop ng nitrogen mula sa hangin, at ibinabaon ito sa lupa para gawing natural na pataba ng mais at kalabasa. Ang malalapad at matinik na dahon naman ng kalabasa ay gumagapang sa lupa na parang kumot. Hinaharangan nito ang mga damo, pinananatiling basa at malamig ang lupa, at itinataboy ang mga pesteng gusto sanang umatake.' },
+      { id: 8, s: 84.10, e: 91.35, label: 'SCENE 8 · HARVEST',    spk: 'narrator',   text: 'Pagdating ng anihan, sabay-sabay na bumunga ang mais, sitaw, at kalabasa mula sa iisang maliit na plot.' },
+      { id: 9, s: 91.35, e: 101.77, label: 'SCENE 9 · TITLE',     spk: 'narrator',   text: 'Ang tawag sa pamamaraang ito ay companion planting, o mas kilala bilang The Three Sisters. Isang taniman, tatlong uri ng ani sa iisang panahon.' },
+      { id: 10, s: 101.77, e: 106.11, label: 'SCENE 10 · FINALE', spk: 'mang_karyo', quoteEnd: 104.10, text: '"Ha? Pwede pala \'yun?" sabi ni Mang Karyo habang napapakamot sa ulo.' }
+    ];
+
+    // UI Setup
+    const aud = document.getElementById('aud');
+    const playBtn = document.getElementById('playBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const scrubber = document.getElementById('scrubber');
+    const timeLabel = document.getElementById('timeLabel');
+    const scenePill = document.getElementById('scenePill');
+    const framePill = document.getElementById('framePill');
+    const subText = document.getElementById('subText');
+    const iconRow = document.getElementById('iconRow');
+    const titleBadge = document.getElementById('titleBadge');
+    const sceneStrip = document.getElementById('sceneStrip');
+
+    scrubber.max = String(DURATION);
+
+    const sceneButtons = [];
+    SCENES.forEach(function (sc) {
+      const b = document.createElement('button');
+      b.className = 's-btn';
+      b.textContent = 'S' + sc.id;
+      b.onclick = function () {
+        seekTo(sc.s);
+      };
+      sceneStrip.appendChild(b);
+      sceneButtons.push(b);
+    });
+
+    // Renderer & Scene Setup (Rule 13 optimized: 1024 shadow map)
+    const canvas = document.getElementById('webgl-canvas');
+    const stageBox = document.getElementById('stageBox');
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(RENDER_MODE ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x88c2e8);
+    scene.fog = new THREE.FogExp2(0x9bc7df, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(74, 9 / 16, 0.1, 180);
+    camera.position.set(0, 1.65, 5.2);
+
+    function resize() {
+      const w = RENDER_MODE ? 1080 : (stageBox.clientWidth || 360);
+      const h = RENDER_MODE ? 1920 : (stageBox.clientHeight || 640);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Sky Dome Gradient (look_and_light.md day + golden-hour blend)
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 64;
+    skyCanvas.height = 512;
+    const skyCtx = skyCanvas.getContext('2d');
+    function paintSky(goldenAmt) {
+      const g = skyCtx.createLinearGradient(0, 0, 0, 512);
+      if (goldenAmt > 0.5) {
+        g.addColorStop(0.0, '#2e4c7d');
+        g.addColorStop(0.38, '#907898');
+        g.addColorStop(0.68, '#f0a668');
+        g.addColorStop(1.0, '#ffe19e');
+      } else {
+        g.addColorStop(0.0, '#3e84c6');
+        g.addColorStop(0.45, '#7dbbe6');
+        g.addColorStop(0.75, '#cfe7f2');
+        g.addColorStop(1.0, '#f4eedd');
+      }
+      skyCtx.fillStyle = g;
+      skyCtx.fillRect(0, 0, 64, 512);
+    }
+    paintSky(0);
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(95, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    scene.add(skyDome);
+
+    // Lights (warm sun + cool fill + plum-tinted ground shadow feel)
+    const hemiLight = new THREE.HemisphereLight(0xd9efff, 0x5c423d, 0.92);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.85);
+    sunLight.position.set(11, 16, 9);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 42;
+    const sd = 8.5;
+    sunLight.shadow.camera.left = -sd;
+    sunLight.shadow.camera.right = sd;
+    sunLight.shadow.camera.top = sd;
+    sunLight.shadow.camera.bottom = -sd;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0x88b8e6, 0.48);
+    fillLight.position.set(-10, 6, -8);
+    scene.add(fillLight);
+
+    // Ground meadow with procedural grass grain
+    const grCanvas = document.createElement('canvas');
+    grCanvas.width = 256; grCanvas.height = 256;
+    const grCtx = grCanvas.getContext('2d');
+    grCtx.fillStyle = '#5a8f3d';
+    grCtx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1200; i++) {
+      grCtx.fillStyle = (i % 2 === 0) ? 'rgba(72,120,44,0.35)' : 'rgba(116,158,68,0.28)';
+      grCtx.fillRect((i * 73) % 256, (i * 137) % 256, 3, 6);
+    }
+    const groundTex = new THREE.CanvasTexture(grCanvas);
+    groundTex.wrapS = THREE.RepeatWrapping;
+    groundTex.wrapT = THREE.RepeatWrapping;
+    groundTex.repeat.set(18, 18);
+    const groundMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.92 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), groundMat);
+    ground.rotation.x = -Math.PI * 0.5;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Continuous Distant Mountain Ring (Rule 4)
+    const mtnMat = new THREE.MeshStandardMaterial({ color: 0x5c7d91, roughness: 0.96, flatShading: true });
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const dist = 46 + (i % 3) * 6;
+      const h = 11 + Math.sin(i * 1.7) * 5 + (i % 4) * 2.5;
+      const r = 11 + (i % 3) * 3;
+      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mtnMat);
+      m.position.set(Math.sin(a) * dist, h * 0.42, Math.cos(a) * dist);
+      m.rotation.y = i * 0.8;
+      scene.add(m);
+    }
+
+    // Verified Background Trees (Rule 17, castShadow=false on distant trees, ndSkip on foliage)
+    function prepDistantProp(obj, x, z, scale, rotY) {
+      obj.position.set(x, 0, z);
+      obj.scale.setScalar(scale);
+      obj.rotation.y = rotY || 0;
+      obj.traverse(function (c) {
+        if (c.isMesh || c.isInstancedMesh) {
+          c.castShadow = false;
+          c.receiveShadow = false;
+          if (c.isInstancedMesh) {
+            c.userData.ndSkip = true;
+            c.frustumCulled = false;
+          }
+        }
+      });
+      scene.add(obj);
+      return obj;
+    }
+
+    if (window.ASSET_COCONUT_PALM_CLASSIC) {
+      prepDistantProp(ASSET_COCONUT_PALM_CLASSIC.buildAsset(THREE), -5.8, -6.5, 0.95, 0.4);
+      prepDistantProp(ASSET_COCONUT_PALM_CLASSIC.buildAsset(THREE), 6.2, -7.8, 1.05, 2.1);
+    }
+    if (window.ASSET_COCONUT_PALM_TALL_LEAN) {
+      prepDistantProp(ASSET_COCONUT_PALM_TALL_LEAN.buildAsset(THREE), 3.8, -9.2, 0.9, -0.8);
+    }
+    if (window.ASSET_TOON_TREE_MAYABONG) {
+      prepDistantProp(ASSET_TOON_TREE_MAYABONG.buildAsset(THREE), -8.6, -5.2, 0.95, 1.0);
+    }
+    if (window.ASSET_BROADLEAF_OAK_TREE) {
+      prepDistantProp(ASSET_BROADLEAF_OAK_TREE.buildAsset(THREE), 8.9, -6.0, 0.85, 0.3);
+    }
+
+    // Pinoy Bahay Kubo Facade (matching pinoy_bahay.js bamboo/nipa palette)
+    function buildBahayKubo() {
+      const grp = new THREE.Group();
+      const bambooMat = new THREE.MeshStandardMaterial({ color: 0xa68452, roughness: 0.85 });
+      const sawaliMat = new THREE.MeshStandardMaterial({ color: 0xc2a26e, roughness: 0.9 });
+      const nipaMat = new THREE.MeshStandardMaterial({ color: 0x6e5436, roughness: 0.95 });
+      const darkWood = new THREE.MeshStandardMaterial({ color: 0x4b3320, roughness: 0.88 });
+
+      // Stilts
+      [[-1.6, -1.1], [1.6, -1.1], [-1.6, 1.1], [1.6, 1.1]].forEach(function (p) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 1.25, 8), bambooMat);
+        post.position.set(p[0], 0.625, p[1]);
+        grp.add(post);
+      });
+      // Main sawali wall box
+      const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.85, 2.4), sawaliMat);
+      body.position.y = 2.05;
+      grp.add(body);
+      // Window with bamboo awning shutter
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.78, 0.08), darkWood);
+      win.position.set(-0.55, 2.15, 1.21);
+      grp.add(win);
+      const shutter = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.82, 0.06), bambooMat);
+      shutter.position.set(-0.55, 2.48, 1.52);
+      shutter.rotation.x = -0.82;
+      grp.add(shutter);
+      // Door & steps
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.4, 0.08), darkWood);
+      door.position.set(0.85, 1.82, 1.21);
+      grp.add(door);
+      // Steep thatched nipa gable roof
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.15, 2.15, 4), nipaMat);
+      roof.position.y = 4.02;
+      roof.rotation.y = Math.PI * 0.25;
+      roof.scale.set(1.08, 1, 0.86);
+      grp.add(roof);
+      return grp;
+    }
+    const bahay = buildBahayKubo();
+    bahay.position.set(-1.6, 0, -9.2);
+    bahay.rotation.y = 0.22;
+    scene.add(bahay);
+
+    // Verified Rooster prop
+    const rooster = ASSET_PINOY_TANDANG_MANOK ? ASSET_PINOY_TANDANG_MANOK.buildAsset(THREE) : null;
+    if (rooster) {
+      rooster.position.set(2.8, 0, -2.2);
+      rooster.scale.setScalar(0.82);
+      rooster.rotation.y = -0.9;
+      scene.add(rooster);
+    }
+
+    // Verified Palengke Crate (populated with harvest in Scene 8)
+    const crate = ASSET_PINOY_PALENGKE_CRATE ? ASSET_PINOY_PALENGKE_CRATE.buildAsset(THREE) : new THREE.Group();
+    crate.position.set(1.95, 0, 0.65);
+    crate.scale.setScalar(0.72);
+    crate.rotation.y = -0.45;
+    scene.add(crate);
+
+    // Add realistic harvested kalabasa + peeled corn cob onto crate for Scene 8 close-up
+    const harvestShowcase = new THREE.Group();
+    const hKal = ASSET_KALABASA_SQUASH.createRibbedKalabasa(
+      THREE, 0.25,
+      new THREE.MeshStandardMaterial({ map: ASSET_KALABASA_SQUASH.makeKalabasaFruitTexture(THREE), roughness: 0.52 }),
+      new THREE.MeshStandardMaterial({ color: 0x6b5a34, roughness: 0.9 })
+    );
+    hKal.position.set(0, 0.72, 0);
+    harvestShowcase.add(hKal);
+    const hEar = ASSET_MAIS_CORN.createCornEar(
+      THREE, true,
+      new THREE.MeshStandardMaterial({ color: 0x5c9b3e, roughness: 0.65, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ map: ASSET_MAIS_CORN.makeCornKernelTexture(THREE), roughness: 0.34 }),
+      new THREE.MeshStandardMaterial({ color: 0xa66a2e, roughness: 0.85 })
+    );
+    hEar.position.set(-0.34, 0.84, 0.24);
+    hEar.rotation.z = -1.2;
+    harvestShowcase.add(hEar);
+    harvestShowcase.visible = false;
+    crate.add(harvestShowcase);
+
+    // === MAIN THREE SISTERS MOUND ===
+    const mainMoundGroup = new THREE.Group();
+    scene.add(mainMoundGroup);
+    const moistMound = ASSET_SOIL_AND_PESTS.buildMoistMound(THREE, 1.55, 0.32);
+    mainMoundGroup.add(moistMound);
+
+    // Corn clusters (knee-high group for S5a, full mature group for S6-S10)
+    const cornOffsets = [[0, 0], [-0.36, -0.24], [0.34, -0.18], [0.06, 0.34]];
+    const cornKneeGroup = new THREE.Group();
+    const cornMatureGroup = new THREE.Group();
+    cornOffsets.forEach(function (off, idx) {
+      const ck = ASSET_MAIS_CORN.buildAsset(THREE, { stage: 0.08, seed: 100 + idx * 17 });
+      ck.position.set(off[0], 0.24, off[1]);
+      cornKneeGroup.add(ck);
+
+      const cm = ASSET_MAIS_CORN.buildAsset(THREE, { stage: 1.0, peeledHarvest: idx === 3, seed: 200 + idx * 19 });
+      cm.position.set(off[0], 0.24, off[1]);
+      cornMatureGroup.add(cm);
+    });
+    mainMoundGroup.add(cornKneeGroup);
+    mainMoundGroup.add(cornMatureGroup);
+
+    // Sitaw twining vines around each mature corn stalk
+    const sitawGroup = new THREE.Group();
+    cornOffsets.forEach(function (off, idx) {
+      const st = ASSET_SITAW_BEANS.buildAsset(THREE, { climbHeight: 1.68, climbRadius: 0.062, seed: 300 + idx * 23 });
+      st.position.set(off[0], 0.24, off[1]);
+      sitawGroup.add(st);
+    });
+    mainMoundGroup.add(sitawGroup);
+
+    // Kalabasa sprawling runner vines hugging mound rim
+    const kalabasaGroup = ASSET_KALABASA_SQUASH.buildAsset(THREE, { spreadRadius: 1.15, withFruit: true, seed: 501 });
+    kalabasaGroup.position.set(0, 0.14, 0);
+    mainMoundGroup.add(kalabasaGroup);
+
+    // Deflecting beetle pests for Scene 7c
+    const pestSwarm = ASSET_SOIL_AND_PESTS.buildPestSwarm(THREE, 8);
+    mainMoundGroup.add(pestSwarm);
+
+    // === SCENE 4: 3 FAILING MONO-CROP PLOTS ===
+    const monoGroup = new THREE.Group();
+    monoGroup.visible = false;
+    scene.add(monoGroup);
+
+    // Plot A (left): Depleted pale corn
+    const plotA = ASSET_SOIL_AND_PESTS.buildDepletedPlot(THREE, 0.78, false);
+    plotA.position.set(-1.65, 0, 0.2);
+    const depCorn = ASSET_MAIS_CORN.buildAsset(THREE, { stage: 0.62, depleted: true, seed: 611 });
+    depCorn.position.y = 0.12;
+    plotA.add(depCorn);
+    monoGroup.add(plotA);
+
+    // Plot B (center): Floppy unsupported sitaw next to bamboo pole stack
+    const plotB = ASSET_SOIL_AND_PESTS.buildDepletedPlot(THREE, 0.78, false);
+    plotB.position.set(0, 0, 0.2);
+    const floppySitaw = ASSET_SITAW_BEANS.buildAsset(THREE, { floppy: true, withPods: false, seed: 622 });
+    floppySitaw.position.y = 0.14;
+    plotB.add(floppySitaw);
+    const bamMat = new THREE.MeshStandardMaterial({ color: 0x9b8648, roughness: 0.85 });
+    for (let bp = 0; bp < 3; bp++) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.35, 8), bamMat);
+      pole.position.set(0.32 + bp * 0.05, 0.24, -0.25);
+      pole.rotation.z = 1.42;
+      pole.rotation.y = bp * 0.12;
+      plotB.add(pole);
+    }
+    monoGroup.add(plotB);
+
+    // Plot C (right): Dry cracked weed-choked squash
+    const plotC = ASSET_SOIL_AND_PESTS.buildDepletedPlot(THREE, 0.78, true);
+    plotC.position.set(1.65, 0, 0.2);
+    const drySquash = ASSET_KALABASA_SQUASH.buildAsset(THREE, { dry: true, withFruit: false, spreadRadius: 0.58, seed: 633 });
+    drySquash.position.y = 0.14;
+    plotC.add(drySquash);
+    monoGroup.add(plotC);
+
+    // === SCENE 7B: UNDERGROUND ROOT CUTAWAY ===
+    const rootCutaway = new THREE.Group();
+    rootCutaway.visible = false;
+    rootCutaway.position.set(0, 0.0, 0.25);
+    const cutBox = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 1.45, 0.55),
+      new THREE.MeshStandardMaterial({ color: 0x2f2015, roughness: 0.95 })
+    );
+    cutBox.position.set(0, -0.72, -0.32);
+    rootCutaway.add(cutBox);
+    const grassCap = new THREE.Mesh(
+      new THREE.BoxGeometry(2.64, 0.12, 0.62),
+      new THREE.MeshStandardMaterial({ color: 0x4b7d31, roughness: 0.9 })
+    );
+    grassCap.position.set(0, 0.02, -0.28);
+    rootCutaway.add(grassCap);
+
+    const sitawRoots = ASSET_SITAW_BEANS.buildRoots(THREE, { seed: 7711 });
+    sitawRoots.position.set(0, 0.0, 0.06);
+    rootCutaway.add(sitawRoots);
+
+    const nParticles = ASSET_SOIL_AND_PESTS.buildNitrogenParticles(THREE, 42);
+    nParticles.position.set(0, 0.0, 0.12);
+    rootCutaway.add(nParticles);
+
+    // Neighboring corn & squash root silhouettes receiving nitrogen
+    const sideRootMat = new THREE.MeshStandardMaterial({ color: 0x9b8258, roughness: 0.88 });
+    [-0.75, 0.75].forEach(function (sx) {
+      const c = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sx, 0, 0.04),
+        new THREE.Vector3(sx * 0.82, -0.38, 0.06),
+        new THREE.Vector3(sx * 0.65, -0.78, 0.04)
+      ]);
+      rootCutaway.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.014, 6, false), sideRootMat));
+    });
+    scene.add(rootCutaway);
+
+    // === 2.5D STUDIO CHARACTER CARDS (PINOY_ROSTER exact palettes) ===
+    function createCharCard(role) {
+      const c = document.createElement('canvas');
+      c.width = 480;
+      c.height = 800;
+      const ctx = c.getContext('2d');
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      const geo = new THREE.PlaneGeometry(1.12, 1.86);
+      geo.translate(0, 0.93, 0); // Pixel-locked foot anchor at y=0
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, mat);
+      return { role: role, canvas: c, ctx: ctx, tex: tex, mesh: mesh, lastKey: '' };
+    }
+
+    function drawChar(ch, opts) {
+      const pose = opts.pose || 'idle';
+      const expr = opts.expr || 'neutral';
+      const talkOpen = opts.talkOpen || 0;
+      const flip = !!opts.flip;
+      const stepPhase = opts.stepPhase || 0;
+      const key = [pose, expr, Math.round(talkOpen * 6), flip ? 1 : 0, Math.round(stepPhase * 8)].join('|');
+      if (key === ch.lastKey) return;
+      ch.lastKey = key;
+
+      const ctx = ch.ctx;
+      ctx.clearRect(0, 0, 480, 800);
+      ctx.save();
+      if (flip) {
+        ctx.translate(480, 0);
+        ctx.scale(-1, 1);
+      }
+
+      const ink = '#361f2d';
+      ctx.lineWidth = 6.5;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      const walkSwing = (pose === 'walk_side') ? Math.sin(stepPhase) * 28 : 0;
+      const bobY = (pose === 'walk_side') ? Math.abs(Math.sin(stepPhase)) * -10 : 0;
+      const crouchY = (pose === 'plant') ? 68 : 0;
+      const cx = 240;
+      const by = 770 + bobY;
+
+      // Legs / Boots
+      const isLorna = ch.role === 'aling_lorna';
+      const bootCol = isLorna ? '#7c5056' : '#5e432c';
+      const skinCol = isLorna ? '#ecd0b5' : '#cfa078';
+      const shirtCol = isLorna ? '#c2dde3' : '#b85a3a';
+      const botCol = isLorna ? '#c9bba8' : '#4a5568';
+
+      ctx.strokeStyle = ink;
+      // Left leg
+      ctx.fillStyle = skinCol;
+      ctx.fillRect(cx - 48 - walkSwing * 0.4, by - 175, 34, 130);
+      ctx.strokeRect(cx - 48 - walkSwing * 0.4, by - 175, 34, 130);
+      // Right leg
+      ctx.fillRect(cx + 14 + walkSwing * 0.4, by - 175, 34, 130);
+      ctx.strokeRect(cx + 14 + walkSwing * 0.4, by - 175, 34, 130);
+
+      // Boots
+      ctx.fillStyle = bootCol;
+      [-48 - walkSwing * 0.4, 14 + walkSwing * 0.4].forEach(function (lx) {
+        ctx.beginPath();
+        ctx.ellipse(cx + lx + 18, by - 22, 26, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Skirt / Pants torso bottom
+      const ty = 400 + crouchY + bobY;
+      ctx.fillStyle = botCol;
+      ctx.beginPath();
+      if (isLorna) {
+        ctx.moveTo(cx - 62, ty + 145);
+        ctx.lineTo(cx + 62, ty + 145);
+        ctx.lineTo(cx + 88, by - 115);
+        ctx.lineTo(cx - 88, by - 115);
+        ctx.closePath();
+      } else {
+        ctx.roundRect ? ctx.roundRect(cx - 66, ty + 135, 132, 110, 18) : ctx.rect(cx - 66, ty + 135, 132, 110);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Shirt / Torso
+      ctx.fillStyle = shirtCol;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(cx - 72, ty, 144, 155, 28) : ctx.rect(cx - 72, ty, 144, 155);
+      ctx.fill();
+      ctx.stroke();
+
+      // Lorna overall straps or Mang Karyo plaid stripes
+      if (isLorna) {
+        ctx.fillStyle = '#7eaab6';
+        ctx.fillRect(cx - 50, ty + 4, 20, 148);
+        ctx.strokeRect(cx - 50, ty + 4, 20, 148);
+        ctx.fillRect(cx + 30, ty + 4, 20, 148);
+        ctx.strokeRect(cx + 30, ty + 4, 20, 148);
+      } else {
+        ctx.strokeStyle = 'rgba(54,31,45,0.28)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 70, ty + 55); ctx.lineTo(cx + 70, ty + 55);
+        ctx.moveTo(cx - 70, ty + 105); ctx.lineTo(cx + 70, ty + 105);
+        ctx.moveTo(cx - 25, ty + 4); ctx.lineTo(cx - 25, ty + 150);
+        ctx.moveTo(cx + 25, ty + 4); ctx.lineTo(cx + 25, ty + 150);
+        ctx.stroke();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 6.5;
+      }
+
+      // Arms / Gestures
+      ctx.fillStyle = shirtCol;
+      if (pose === 'point_right') {
+        // Raised pointing right arm
+        ctx.beginPath();
+        ctx.moveTo(cx + 58, ty + 28);
+        ctx.lineTo(cx + 158, ty - 28);
+        ctx.lineTo(cx + 150, ty + 8);
+        ctx.lineTo(cx + 58, ty + 62);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = skinCol;
+        ctx.beginPath(); ctx.arc(cx + 165, ty - 14, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (pose === 'three_fingers') {
+        ctx.fillStyle = skinCol;
+        ctx.beginPath(); ctx.arc(cx + 112, ty - 12, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        [-10, 0, 10].forEach(function (dx) {
+          ctx.beginPath();
+          ctx.moveTo(cx + 112 + dx, ty - 28);
+          ctx.lineTo(cx + 112 + dx, ty - 62);
+          ctx.stroke();
+        });
+      } else if (pose === 'scratch_head') {
+        ctx.fillStyle = skinCol;
+        ctx.beginPath(); ctx.arc(cx + 72, ty - 110, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (pose === 'basket') {
+        // Woven harvest basket held in front
+        ctx.fillStyle = '#a8783e';
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(cx - 58, ty + 78, 116, 62, 16) : ctx.rect(cx - 58, ty + 78, 116, 62);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f2c138';
+        ctx.beginPath(); ctx.ellipse(cx - 18, ty + 74, 22, 14, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#4e9134';
+        ctx.beginPath(); ctx.ellipse(cx + 22, ty + 76, 20, 12, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        // Hanging neutral arms
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx - 98, ty + 18, 28, 120, 14) : ctx.rect(cx - 98, ty + 18, 28, 120); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx + 70, ty + 18, 28, 120, 14) : ctx.rect(cx + 70, ty + 18, 28, 120); ctx.fill(); ctx.stroke();
+      }
+
+      // Head
+      const hy = ty - 92;
+      if (isLorna) {
+        // Hair bun behind head
+        ctx.fillStyle = '#1c1c21';
+        ctx.beginPath(); ctx.arc(cx, hy - 86, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = skinCol;
+      ctx.beginPath(); ctx.ellipse(cx, hy, 82, 86, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Hair & Salakot (Mang Karyo)
+      if (isLorna) {
+        ctx.fillStyle = '#1c1c21';
+        ctx.beginPath();
+        ctx.arc(cx, hy - 22, 82, Math.PI, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        // Blush cheeks
+        ctx.fillStyle = 'rgba(218, 118, 118, 0.35)';
+        ctx.beginPath(); ctx.ellipse(cx - 46, hy + 18, 14, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + 46, hy + 18, 14, 9, 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Woven Filipino Salakot hat
+        ctx.fillStyle = '#c89b52';
+        ctx.beginPath();
+        ctx.moveTo(cx - 122, hy - 42);
+        ctx.quadraticCurveTo(cx, hy - 148, cx + 122, hy - 42);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#6f4e28';
+        ctx.fillRect(cx - 88, hy - 48, 176, 12);
+      }
+
+      // Eyes
+      ctx.fillStyle = ink;
+      if (expr === 'wink') {
+        ctx.beginPath(); ctx.arc(cx - 28, hy - 4, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx + 18, hy - 4); ctx.lineTo(cx + 38, hy - 4); ctx.stroke();
+      } else if (expr === 'laugh_closed') {
+        ctx.beginPath(); ctx.arc(cx - 28, hy, 10, Math.PI, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + 28, hy, 10, Math.PI, Math.PI * 2); ctx.stroke();
+      } else {
+        const er = (expr === 'shock') ? 10 : 7.5;
+        ctx.beginPath(); ctx.arc(cx - 28, hy - 4, er, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + 28, hy - 4, er, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Lorna square glasses
+      if (isLorna) {
+        ctx.strokeStyle = '#36271c';
+        ctx.lineWidth = 4.5;
+        ctx.strokeRect(cx - 50, hy - 22, 42, 34);
+        ctx.strokeRect(cx + 8, hy - 22, 42, 34);
+        ctx.beginPath(); ctx.moveTo(cx - 8, hy - 6); ctx.lineTo(cx + 8, hy - 6); ctx.stroke();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 6.5;
+      }
+
+      // Mang Karyo mustache
+      if (!isLorna) {
+        ctx.fillStyle = '#241b17';
+        ctx.beginPath();
+        ctx.ellipse(cx - 16, hy + 24, 20, 8, -0.15, 0, Math.PI * 2);
+        ctx.ellipse(cx + 16, hy + 24, 20, 8, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Mouth (lip-sync strictly for active speaker only)
+      ctx.fillStyle = '#6f222a';
+      if (talkOpen > 0.12) {
+        ctx.beginPath();
+        ctx.ellipse(cx, hy + 42, 16 + talkOpen * 8, 6 + talkOpen * 18, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      } else if (expr === 'smile' || expr === 'laugh_closed' || expr === 'wink') {
+        ctx.beginPath();
+        ctx.arc(cx, hy + 30, 22, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      } else if (expr === 'shock') {
+        ctx.beginPath();
+        ctx.ellipse(cx, hy + 44, 15, 19, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(cx - 16, hy + 42);
+        ctx.lineTo(cx + 16, hy + 42);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      ch.tex.needsUpdate = true;
+    }
+
+    const lorna = createCharCard('aling_lorna');
+    const karyo = createCharCard('mang_karyo');
+    scene.add(lorna.mesh);
+    scene.add(karyo.mesh);
+
+    // State & Deterministic Render Frame Function (locked to t = frame / FPS)
+    let curSceneId = -1;
+    let isGoldenSky = false;
+    let lastShadowBuild = -1;
+
+    function getSceneForTime(t) {
+      for (let i = 0; i < SCENES.length; i++) {
+        if (t >= SCENES[i].s && t < SCENES[i].e) return SCENES[i];
+      }
+      return SCENES[SCENES.length - 1];
+    }
+
+    function renderAtTime(t) {
+      t = Math.max(0, Math.min(DURATION, t));
+      const frame = Math.min(ENV.length - 1, Math.floor(t * FPS));
+      const envVal = (ENV[frame] || 0) / 99;
+      const sc = getSceneForTime(t);
+      const localT = t - sc.s;
+      const scDur = Math.max(0.01, sc.e - sc.s);
+      const p = Math.max(0, Math.min(1, localT / scDur));
+
+      // HUD & Subtitle updates
+      if (sc.id !== curSceneId) {
+        curSceneId = sc.id;
+        scenePill.textContent = sc.label;
+        sceneButtons.forEach(function (b, i) { b.classList.toggle('active', i === sc.id - 1); });
+        subText.innerHTML = (sc.spk === 'mang_karyo' ? '<span class="spk">Mang Karyo</span>' : '') + sc.text;
+        iconRow.classList.toggle('show', sc.id === 3);
+        titleBadge.classList.toggle('show', sc.id === 9);
+      }
+      framePill.textContent = 'F' + String(frame).padStart(4, '0') + ' / ' + t.toFixed(2) + 's';
+      timeLabel.textContent = t.toFixed(1) + ' / ' + DURATION.toFixed(1) + 's';
+      scrubber.value = String(t);
+
+      // Golden-hour sky & sun for Scene 8
+      const wantGolden = (sc.id === 8);
+      if (wantGolden !== isGoldenSky) {
+        isGoldenSky = wantGolden;
+        paintSky(wantGolden ? 1 : 0);
+        skyTex.needsUpdate = true;
+        sunLight.color.setHex(wantGolden ? 0xffb86b : 0xfff1d6);
+        sunLight.intensity = wantGolden ? 2.15 : 1.85;
+        sunLight.position.set(wantGolden ? 14 : 11, wantGolden ? 8 : 16, 9);
+        scene.fog.color.setHex(wantGolden ? 0xe6b992 : 0x9bc7df);
+      }
+
+      // Visibility defaults
+      mainMoundGroup.visible = true;
+      monoGroup.visible = false;
+      rootCutaway.visible = false;
+      cornKneeGroup.visible = false;
+      cornMatureGroup.visible = false;
+      sitawGroup.visible = false;
+      kalabasaGroup.visible = false;
+      pestSwarm.visible = false;
+      harvestShowcase.visible = false;
+      lorna.mesh.visible = true;
+      karyo.mesh.visible = false;
+
+      // Subtle rooster bob
+      if (rooster) rooster.rotation.z = Math.sin(t * 2.2) * 0.04;
+
+      // Camera & Character Choreography per Scene
+      let camPos = [0, 1.55, 5.2];
+      let camLook = [0, 1.25, 0];
+
+      if (sc.id === 1) {
+        // Fresh dark loamy mound, Aling Lorna planting seeds
+        lorna.mesh.position.set(-1.35, 0, 0.35);
+        drawChar(lorna, { pose: 'plant', expr: 'smile', talkOpen: 0 });
+        camPos = [0.6 + Math.sin(p * 1.2) * 0.5, 1.65, 4.9 - p * 0.3];
+        camLook = [-0.45, 0.92, 0.1];
+      } else if (sc.id === 2) {
+        // Mang Karyo walks in from left (walk_side, lockWalkDir='right', flip=false)
+        karyo.mesh.visible = true;
+        const walkT = Math.min(1, localT / 2.2);
+        const kx = -3.4 + walkT * 2.15;
+        karyo.mesh.position.set(kx, 0, 0.55);
+        lorna.mesh.position.set(1.25, 0, 0.25);
+        const karyoSpeaking = (t < (sc.quoteEnd || 12.25));
+        drawChar(karyo, {
+          pose: walkT < 1 ? 'walk_side' : 'point_right',
+          expr: 'shock',
+          flip: false,
+          stepPhase: localT * 7.5,
+          talkOpen: karyoSpeaking ? envVal : 0
+        });
+        drawChar(lorna, { pose: 'idle', expr: 'neutral', talkOpen: 0 });
+        camPos = [0.0, 1.48, 5.3];
+        camLook = [0.0, 1.18, 0.2];
+      } else if (sc.id === 3) {
+        // Aling Lorna smiles/winks, holds up 3 fingers
+        lorna.mesh.position.set(0.0, 0, 0.5);
+        drawChar(lorna, { pose: 'three_fingers', expr: p > 0.35 ? 'wink' : 'smile', talkOpen: 0 });
+        camPos = [0.25, 1.42, 3.65];
+        camLook = [0.0, 1.22, 0.3];
+      } else if (sc.id === 4) {
+        // 3 failing side-by-side mono-crop plots
+        mainMoundGroup.visible = false;
+        monoGroup.visible = true;
+        lorna.mesh.visible = false;
+        const panX = -1.65 + p * 3.3;
+        camPos = [panX * 0.72, 1.68, 4.3];
+        camLook = [panX * 0.72, 0.68, 0.2];
+      } else if (sc.id === 5) {
+        // Time-lapse planting sequence: knee-high corn (~0.52m next to Aling Lorna) -> sitaw -> kalabasa
+        cornKneeGroup.visible = true;
+        if (p > 0.45) sitawGroup.visible = true;
+        if (p > 0.72) kalabasaGroup.visible = true;
+        lorna.mesh.position.set(-1.35, 0, 0.28);
+        drawChar(lorna, { pose: p < 0.7 ? 'plant' : 'smile', expr: 'smile', talkOpen: 0 });
+        camPos = [0.45, 1.38, 4.2];
+        camLook = [-0.35, 0.78, 0.1];
+      } else if (sc.id === 6) {
+        // Slow hero orbit around full-grown layered Three Sisters mound
+        cornMatureGroup.visible = true;
+        sitawGroup.visible = true;
+        kalabasaGroup.visible = true;
+        lorna.mesh.visible = false;
+        const ang = -0.65 + p * 1.45;
+        camPos = [Math.sin(ang) * 4.4, 1.85, Math.cos(ang) * 4.4];
+        camLook = [0, 1.05, 0];
+      } else if (sc.id === 7) {
+        // 3 close-up realistic beats
+        lorna.mesh.visible = false;
+        if (t < 60.58) {
+          // 7a: Coiled sitaw vines/tendrils up corn stalk
+          cornMatureGroup.visible = true;
+          sitawGroup.visible = true;
+          kalabasaGroup.visible = true;
+          const bp = (t - 55.42) / (60.58 - 55.42);
+          camPos = [0.85, 0.95 + bp * 0.75, 1.65];
+          camLook = [0.05, 0.85 + bp * 0.6, 0.0];
+        } else if (t < 70.47) {
+          // 7b: Underground root cutaway with legume nodules & cyan nitrogen particles
+          mainMoundGroup.visible = false;
+          rootCutaway.visible = true;
+          const phases = nParticles.userData.phases;
+          const posAttr = nParticles.geometry.attributes.position;
+          for (let i = 0; i < phases.length; i++) {
+            const ph = phases[i];
+            const nt = (ph.t + t * ph.speed) % 1;
+            const spread = Math.sin(nt * Math.PI) * ph.rad;
+            posAttr.setXYZ(i, Math.cos(ph.angle + t * 0.6) * spread * 2.2, -0.72 + nt * 0.75, Math.sin(ph.angle) * 0.08);
+          }
+          posAttr.needsUpdate = true;
+          camPos = [0, -0.25, 2.65];
+          camLook = [0, -0.36, 0];
+        } else {
+          // 7c: Prickly veined squash canopy + deflecting beetle pests
+          cornMatureGroup.visible = true;
+          sitawGroup.visible = true;
+          kalabasaGroup.visible = true;
+          pestSwarm.visible = true;
+          pestSwarm.userData.beetles.forEach(function (b) {
+            const bt = t * 2.4 + b.userData.phase;
+            const approach = 0.68 + Math.abs(Math.sin(bt * 0.85)) * 0.62; // Bounce/deflect off prickly rim
+            b.position.set(
+              Math.cos(b.userData.angle + Math.sin(bt * 0.4) * 0.3) * approach,
+              b.userData.height + Math.sin(bt * 2.1) * 0.08,
+              Math.sin(b.userData.angle + Math.sin(bt * 0.4) * 0.3) * approach
+            );
+            b.rotation.y = b.userData.angle + (Math.cos(bt * 0.85) > 0 ? Math.PI : 0);
+          });
+          camPos = [0.25, 0.72, 2.35];
+          camLook = [0.0, 0.28, 0.55];
+        }
+      } else if (sc.id === 8) {
+        // Golden-hour harvest close-up + Aling Lorna holding basket
+        cornMatureGroup.visible = true;
+        sitawGroup.visible = true;
+        kalabasaGroup.visible = true;
+        harvestShowcase.visible = true;
+        lorna.mesh.position.set(0.85, 0, 0.85);
+        drawChar(lorna, { pose: 'basket', expr: 'smile', talkOpen: 0 });
+        camPos = [1.45, 1.32, 3.35];
+        camLook = [1.22, 0.92, 0.55];
+      } else if (sc.id === 9) {
+        // Clean hero pull-back shot with title badge
+        cornMatureGroup.visible = true;
+        sitawGroup.visible = true;
+        kalabasaGroup.visible = true;
+        lorna.mesh.position.set(-1.35, 0, 0.35);
+        drawChar(lorna, { pose: 'idle', expr: 'smile', talkOpen: 0 });
+        camPos = [0.2, 1.75 + p * 0.4, 5.2 + p * 1.45];
+        camLook = [0, 1.15, 0];
+      } else {
+        // Scene 10: Ending two-shot (Mang Karyo scratches head, Aling Lorna laughs closed mouth)
+        cornMatureGroup.visible = true;
+        sitawGroup.visible = true;
+        kalabasaGroup.visible = true;
+        karyo.mesh.visible = true;
+        karyo.mesh.position.set(-1.05, 0, 0.65);
+        lorna.mesh.position.set(1.05, 0, 0.65);
+        const karyoSpeaking = (t < (sc.quoteEnd || 104.10));
+        drawChar(karyo, { pose: 'scratch_head', expr: 'smile', talkOpen: karyoSpeaking ? envVal : 0 });
+        drawChar(lorna, { pose: 'idle', expr: 'laugh_closed', talkOpen: 0 });
+        camPos = [0, 1.42, 4.35];
+        camLook = [0, 1.18, 0.4];
+      }
+
+      // Billboard characters cleanly toward camera yaw
+      const camYaw = Math.atan2(camPos[0], camPos[2]);
+      lorna.mesh.rotation.y = camYaw;
+      karyo.mesh.rotation.y = camYaw;
+
+      camera.position.set(camPos[0], camPos[1], camPos[2]);
+      camera.lookAt(camLook[0], camLook[1], camLook[2]);
+
+      // Throttled shadowMap rebuild
+      if (Math.abs(frame - lastShadowBuild) >= 12 || lastShadowBuild < 0) {
+        renderer.shadowMap.needsUpdate = true;
+        lastShadowBuild = frame;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function seekTo(sec) {
+      sec = Math.max(0, Math.min(DURATION, sec));
+      aud.currentTime = sec;
+      renderAtTime(sec);
+    }
+
+    playBtn.onclick = function () {
+      if (aud.paused) {
+        aud.play().catch(function () {});
+        playBtn.textContent = 'Pause';
+      } else {
+        aud.pause();
+        playBtn.textContent = 'Play';
+      }
+    };
+    restartBtn.onclick = function () { seekTo(0); };
+    scrubber.oninput = function () { seekTo(parseFloat(scrubber.value) || 0); };
+    aud.addEventListener('seeked', function () { renderAtTime(aud.currentTime || 0); });
+    aud.addEventListener('ended', function () { playBtn.textContent = 'Play'; });
+
+    // Expose deterministic frame hook for headless Chromium renderer
+    window.__THREE_SISTERS_RENDER_FRAME__ = function (frameIdx) {
+      renderAtTime(frameIdx / FPS);
+      return true;
+    };
+    window.__TOTAL_FRAMES__ = Math.ceil(DURATION * FPS);
+
+    function loop() {
+      if (!RENDER_MODE && !aud.paused) {
+        renderAtTime(aud.currentTime || 0);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // Start deterministically at frame 0 (0.00s)
+    renderAtTime(0);
+    if (!RENDER_MODE) loop();
+  })();
+  </script>
+</body>
+</html>

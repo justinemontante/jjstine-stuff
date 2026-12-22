@@ -14,18 +14,22 @@ Heto ang updated checklist ng mga **nagawa na** at **natitirang optional next st
   - In-extract at nilapat ang ElevenLabs narration (`121.97s` / `2:02`).
   - Nilagyan ng **Story Narration (Audio)** player sa sidebar (Play/Pause, Restart, Seek bar) sa parehong HTML files.
   - Gumawa ng `audio/story_timeline.json` na naka-align sa totoong speech pauses ng MP3 (28 subtitle cues + 10Hz speech amplitude envelope).
-- **Lip-Sync / Mouth & Character Animations**:
-  - Dynamic **mouth lip-sync at natural blinking eyes** sa `index.html` na naka-sync sa real-time speech envelope ng `narration.mp3` (walang nose, Rule #25 Toon Look).
-  - Speaking bounce/sway para sa active speaker (**Marco**, **Carlo**, **Bea**) sa parehong HTML files.
-  - Rising coffee steam wisps sa parehong stalls, walking pink passerby (`index.html`), at moving boulevard car + hero walker (`PREVIEW_STUDIO.html`).
-  - Synchronized camera choreography at automatic Day → Golden Hour transition pagdating ng alas-syete ng gabi.
+- **Full 10-Scene Choreography & Character Animations (`index.html`, guided by `three_sisters_render_kit`)**:
+  - **10-scene deterministic engine** (`updateSceneAtTime(t)`) naka-align sa `audio/story_timeline.json` (`0.0s`–`121.97s`) na may **Scene Strip** buttons (`1 Intro`–`10 Reveal`) sa sidebar.
+  - **Strict active-speaker lip-sync** + natural blinking eyes (walang nose, Rule #25 Toon Look; hindi na bumubuka ang bibig ng iba kapag narrator ang nagsasalita).
+  - **Team Lead walk-in beat** (48.9s–64.9s): naglalakad mula kaliwa, humihinto sa mahabang pila ni Carlo, dumidiretso sa ALTA para bumili ng ₱120, at umaalis dala ang cup.
+  - **Closing-time meetup & Golden Hour** (64.9s+): nawawala ang queue, nag-go-Golden Hour ang sky/lights, at lumalapit sina Marco at Carlo sa gitna para mag-usap.
+  - **Rising coffee steam wisps**, walking pink passerby, speaking bounce/sway, at smooth camera choreography.
+- **HUD, Overlays & Subtitles (Three Sisters Preview Style)**:
+  - Top HUD pills sa loob ng 9:16 frame: `scene-pill` (`SCENE 1 · INTRO`–`SCENE 10 · REVEAL`) at `frame-pill` (`F0000 / 0.00s`).
+  - Timed graphic chips at title card: `₱55 / ₱120` price chips, `240 / 18 / 50-50` closing stats chips, at `PRICE ANCHORING` title badge.
+  - Bottom-anchored **Taglish subtitles** na kita agad mula frame 0 (`0.00s`) na may speaker pill (**MARCO**, **CARLO**, **BEA**) at ON/OFF toggle (`Subtitles (Taglish)`).
 - **Background SFX & BGM Mixing (Web Audio API)**:
   - May built-in procedural **lo-fi café chords (BGM)**, soft **city plaza ambience**, at timed **SFX cues** (`bell`, `ice`, `cash`, `coin`, `chime`, `reveal`) na may ON/OFF toggle (`BGM + City & Café SFX`).
-  - Gumagana kahit offline / `file://` nang walang extra audio files.
-- **Subtitles / Captions Overlay**:
-  - Bottom-anchored **Taglish subtitles** sa loob ng 9:16 phone frame na may speaker pill (**MARCO**, **CARLO**, **BEA**) at ON/OFF toggle (`Subtitles (Taglish)`).
+- **MP4 Render Kit (`render.py`, `RUN_ME.bat`, `?render=1`)**:
+  - May deterministic render hook (`window.__COFFEE_RENDER_FRAME__` / `window.__TOTAL_FRAMES__`) at `?render=1` full-frame 1080×1920 mode tulad ng `projects/three_sisters_render_kit/`.
 
 ## ⏳ Natitirang Optional Next Steps
-- [ ] **Final Offline MP4 Video Export**: Interactive 3D web preview pa lang ito (`index.html` & `PREVIEW_STUDIO.html`). Kung kailangan mo ng actual `.mp4` file para i-upload diretso sa TikTok/Reels/Shorts, pwede itong i-screen-record habang naka-**Play Story**, o i-render offline gamit ang machine na may `ffmpeg` + Playwright.
-- [ ] **Pre-mixed Standalone Audio Track (Optional)**: Pwede ring gumawa ng isang pre-mixed `.mp3`/`.wav` file gamit ang `audio/sound.py` at `audio/sfxlib.py` kung gusto mo ng custom recorded café SFX/music imbes na procedural Web Audio BGM.
+- [ ] **Run Final 1080×1920 60fps MP4 Export**: Patakbuhin ang `RUN_ME.bat` sa Windows machine na may Playwright + FFmpeg para makabuo ng `ALTA_Coffee_vs_55_Cart_1080x1920_60fps.mp4`.
+- [ ] **Pre-mixed Standalone Audio Track (Optional)**: Pwede ring gumawa ng isang pre-mixed `.mp3`/`.wav` file gamit ang `audio/sound.py` at `audio/sfxlib.py`.
 - [ ] **Rename Folder (Optional)**: Naka-`projects/taas_coffee_vs_55_cart/` pa rin ang folder path para hindi masira ang existing links/bookmarks; pwede itong i-rename later kung gusto mo.
