@@ -1,11 +1,16 @@
 {
   "project": "taas_coffee_vs_55_cart",
-  "title": "TAAS ₱120 vs ₱55 Coffee Cart",
+  "title": "ALTA COFFEE ₱120 vs Carlo ₱55 Cart",
   "aspectRatio": "9:16",
   "fov": 52,
   "toonStyle": true,
   "topHudPillBadge": false,
   "defaultMood": "day",
+  "audio": {
+    "narration": "audio/narration.mp3",
+    "timeline": "audio/story_timeline.json",
+    "durationSeconds": 121.97
+  },
   "cameras": {
     "ref": {
       "label": "Reference Match",
@@ -14,7 +19,7 @@
       "look": [0.25, 1.75, 0.0]
     },
     "taas": {
-      "label": "TAAS ₱120",
+      "label": "ALTA ₱120",
       "mood": "day",
       "pos": [0.85, 1.75, 4.35],
       "look": [2.05, 1.55, 0.15]
@@ -34,10 +39,10 @@
   },
   "characters": [
     { "id": "taas_customer", "role": "office_woman_back", "pos": [1.05, 0, 1.25], "facing": "back", "outfit": { "top": "#2196f3", "skirt": "#e2e8f0" } },
-    { "id": "taas_barista", "role": "barista", "pos": [2.35, 0, 0.1], "facing": "front_left", "outfit": { "top": "#7f1d1d", "apron": "#3b1d1d" } },
-    { "id": "migs_vendor", "role": "vendor_migs", "pos": [-1.25, 0, -1.55], "facing": "front", "outfit": { "top": "#facc15", "headband": "#dc2626" } },
+    { "id": "taas_barista", "label": "Marco (ALTA)", "role": "barista", "pos": [2.35, 0, 0.1], "facing": "front_left", "outfit": { "top": "#7f1d1d", "apron": "#3b1d1d" } },
+    { "id": "migs_vendor", "label": "Carlo (₱55)", "role": "vendor_carlo", "pos": [-1.25, 0, -1.55], "facing": "front", "outfit": { "top": "#facc15", "headband": "#dc2626" } },
     { "id": "worker_hardhat", "role": "engineer", "pos": [-3.0, 0, -0.55], "facing": "right", "outfit": { "vest": "#f97316", "hardhat": "#facc15" } },
-    { "id": "woman_green_cardigan", "role": "customer_green", "pos": [-2.35, 0, -0.55], "facing": "left", "outfit": { "top": "#65a30d", "glasses": true } },
+    { "id": "woman_green_cardigan", "label": "Bea (suki)", "role": "customer_green", "pos": [-2.35, 0, -0.55], "facing": "left", "outfit": { "top": "#65a30d", "glasses": true } },
     { "id": "woman_yellow", "role": "customer_yellow", "pos": [-2.12, 0, -0.82], "facing": "front_left", "outfit": { "top": "#eab308" } },
     { "id": "passerby_pink", "role": "passerby_pink", "pos": [-3.72, 0, -0.25], "facing": "right", "outfit": { "top": "#f9a8d4" } }
   ]

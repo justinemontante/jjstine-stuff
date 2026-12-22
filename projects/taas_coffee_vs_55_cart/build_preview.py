@@ -37,7 +37,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BGC Mayumi Tower — TAAS ₱120 vs ₱55 Coffee Cart (PREVIEW_STUDIO)</title>
+<title>BGC Mayumi Tower — ALTA COFFEE ₱120 vs ₱55 Cart (PREVIEW_STUDIO)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; width: 100%; background: #0b0f17; color: #e2e8f0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; overflow: hidden; }
@@ -71,6 +71,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .badge.gold { background: rgba(250,204,21,0.15); color: #facc15; }
   #loading-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: rgba(11,15,23,0.92); color: #facc15; font-size: 13px; font-weight: 700; z-index: 10; transition: opacity 0.3s ease; }
   #loading-ov.hidden { opacity: 0; pointer-events: none; }
+  .sub-overlay { position: absolute; left: 14px; right: 14px; bottom: 20px; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 6; transition: opacity 0.18s ease; }
+  .sub-overlay.hidden { opacity: 0; }
+  .sub-speaker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #facc15; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+  .sub-speaker.carlo { background: #38bdf8; color: #082f49; }
+  .sub-speaker.bea { background: #a3e635; color: #1a2e05; }
+  .sub-text { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); color: #f8fafc; font-size: 13.5px; font-weight: 700; line-height: 1.35; text-align: center; padding: 7px 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); text-shadow: 0 1px 2px rgba(0,0,0,0.7); max-width: 100%; }
   @media (max-width: 820px) {
     .studio { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
     .phone-frame { height: 56vh; }
@@ -85,6 +91,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div id="loading-ov">
         <div>Baking JJ Stine cast &amp; BGC plaza…</div>
         <div style="font-size:11px;color:#94a3b8;font-weight:500;">Rule #25 Toon Look • Real engine.js + roster.js</div>
+      </div>
+      <div class="sub-overlay hidden" id="sub-overlay">
+        <div class="sub-speaker" id="sub-speaker" style="display:none"></div>
+        <div class="sub-text" id="sub-text"></div>
       </div>
     </div>
     <div class="transport">
@@ -106,6 +116,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
 
     <div>
+      <div class="sec-lbl">Story Narration (Audio)</div>
+      <div class="card" style="display:flex;flex-direction:column;gap:7px;">
+        <audio id="narration-audio" src="audio/narration.mp3" preload="metadata"></audio>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-story" class="t-btn" style="flex:1;background:#22c55e;color:#052e16;border-color:#22c55e;">▶ Play Story</button>
+          <button id="btn-story-restart" class="t-btn" title="Restart story">↺</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;font-size:10.5px;color:#94a3b8;">
+          <span id="story-time" class="mono">0:00 / 2:02</span>
+          <input id="story-seek" type="range" min="0" max="100" value="0" style="flex:1;accent-color:#facc15;cursor:pointer;" />
+        </div>
+        <label class="toggle-row" style="padding:3px 0;border-bottom:none;">
+          <span>Subtitles (Taglish)</span>
+          <input type="checkbox" id="chk-subs" checked />
+        </label>
+        <label class="toggle-row" style="padding:3px 0;border-bottom:none;">
+          <span>BGM + City &amp; Café SFX</span>
+          <input type="checkbox" id="chk-sfx" checked />
+        </label>
+      </div>
+    </div>
+
+    <div>
       <div class="sec-lbl">Reference Camera Stops</div>
       <div class="shot-list">
         <button class="shot active" data-mode="dive">▶ One-Take Dive<span>Frames 001 → 100</span></button>
@@ -113,7 +146,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <button class="shot" data-frame="29">Mid-Dive f030<span>Canopy Align</span></button>
         <button class="shot" data-frame="54">Approach f055<span>Queue &amp; Walker</span></button>
         <button class="shot" data-frame="94">Street f095<span>Hero Bollards</span></button>
-        <button class="shot" data-preset="taas">TAAS ₱120<span>Right Kiosk</span></button>
+        <button class="shot" data-preset="taas">ALTA ₱120<span>Right Kiosk</span></button>
         <button class="shot" data-preset="cart55">₱55 Cart<span>Left Queue</span></button>
         <button class="shot" data-preset="side">Orbit Free<span>Drag / Zoom</span></button>
       </div>
@@ -138,9 +171,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="card">
       <div><span class="badge gold">12 Skill Cast</span><span class="badge">Rule #20 Embed</span><span class="badge">No Top Pill</span></div>
       <ul>
-        <li><b>TAAS Barista</b> → <code>barista</code> (holding coffee)</li>
-        <li><b>TAAS Buyer</b> → <code>youth_jomar</code> (walking off)</li>
-        <li><b>₱55 Vendor (Migs)</b> → <code>mang_danny</code> (bandana)</li>
+        <li><b>Marco (ALTA Barista)</b> → <code>barista</code> (holding coffee)</li>
+        <li><b>ALTA Buyer</b> → <code>youth_jomar</code> (team lead / rush)</li>
+        <li><b>Carlo (₱55 Vendor)</b> → <code>mang_danny</code> (bandana)</li>
         <li><b>Worker in queue</b> → <code>engineer</code> (hardhat)</li>
         <li><b>₱55 Queue (7)</b> → Pinoy Roster mix (<code>aling_marites</code>, <code>youth_claire</code>, <code>youth_paolo</code>, <code>youth_tricia</code>, <code>mang_tomas</code>, <code>aling_susan</code>, <code>youth_nicole</code>)</li>
         <li><b>Hero Walker (orange)</b> → <code>youth_kim</code> override</li>
@@ -734,6 +767,24 @@ rightTower.position.set(18.5, 19, -15);
 rightTower.castShadow = true; rightTower.receiveShadow = true;
 towerGroup.add(rightTower);
 
+// Extra surrounding BGC skyline towers (left, right, and deep background)
+for (const [bx, bz, bw, bh, bd, col, ry] of [
+  [-22, -14, 10, 32, 10, '#cbd5e1', 0.1],
+  [-20, 0, 9, 24, 9, '#93c5fd', 0.05],
+  [21, -2, 8.5, 22, 9, '#cbd5e1', -0.06],
+  [-8, -28, 12, 44, 11, '#7dd3fc', 0.06],
+  [8, -30, 12, 42, 11, '#bae6fd', -0.08],
+  [22, -26, 11, 36, 11, '#93c5fd', 0.12]
+]) {
+  const b = new THREE.Mesh(
+    new THREE.BoxGeometry(bw, bh, bd),
+    new THREE.MeshStandardMaterial({ map: glassCurtainTex, color: col, roughness: 0.25, metalness: 0.35 })
+  );
+  b.position.set(bx, bh / 2, bz);
+  b.rotation.y = ry;
+  towerGroup.add(b);
+}
+
 // Signature Olive-Gold / Bronze Entrance Canopy + Columns + 3D "MAYUMI TOWER" Sign!
 const canopyMat = new THREE.MeshStandardMaterial({ color: '#9a7e2c', roughness: 0.42, metalness: 0.48 });
 const canopy = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.38, 4.4), canopyMat);
@@ -1006,10 +1057,10 @@ const taasPlaqueTex = makeTex(512, 200, (ctx, w, h) => {
   ctx.fillStyle = '#f6d371';
   ctx.font = '800 84px Georgia, serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('TAAS', w / 2, h * 0.44);
+  ctx.fillText('ALTA', w / 2, h * 0.44);
   ctx.font = '700 20px system-ui, sans-serif';
   ctx.fillStyle = '#e5c158';
-  ctx.fillText('PREMIUM COFFEE BAR', w / 2, h * 0.78);
+  ctx.fillText('COFFEE BAR · BGC', w / 2, h * 0.78);
 }, 1, 1, false);
 const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 0.04), new THREE.MeshStandardMaterial({ map: taasPlaqueTex, roughness: 0.3 }));
 plaque.position.set(0, 0.54, 0.55); taas.add(plaque);
@@ -1243,8 +1294,10 @@ const CAM_LOOK_CURVE = new THREE.CatmullRomCurve3([
 ]);
 
 const PRESETS = {
+  ref: { pos: new THREE.Vector3(-0.25, 2.35, 11.05), look: new THREE.Vector3(-0.2, 2.45, -1.2) },
   taas: { pos: new THREE.Vector3(1.2, 1.78, 4.35), look: new THREE.Vector3(2.2, 1.62, -0.15) },
   cart55: { pos: new THREE.Vector3(-2.35, 1.68, 4.25), look: new THREE.Vector3(-2.35, 1.45, -0.2) },
+  golden: { pos: new THREE.Vector3(-0.25, 2.35, 11.05), look: new THREE.Vector3(-0.2, 2.45, -1.2) },
   side: { pos: new THREE.Vector3(7.4, 2.7, 7.2), look: new THREE.Vector3(-0.4, 1.6, -0.3) }
 };
 
@@ -1400,6 +1453,186 @@ syncReadout();
 document.getElementById('loading-ov').classList.add('hidden');
 window.__READY__ = true;
 
+// --- Rising Coffee Steam Wisps on both stalls ---
+const steamTex = makeTex(64, 64, (ctx, w, h) => {
+  const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, 28);
+  g.addColorStop(0, 'rgba(255,255,255,0.45)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+}, 1, 1, false);
+const steamPuffs = [];
+for (const [sx, sy, sz] of [[1.9, 1.38, 0.15], [-2.25, 1.24, 0.0]]) {
+  for (let i = 0; i < 4; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0.4, depthWrite: false }));
+    sp.position.set(sx, sy, sz); sp.scale.setScalar(0.18); scene.add(sp);
+    steamPuffs.push({ sp, bx: sx, by: sy, bz: sz, phase: i / 4, speed: 0.42 + i * 0.06 });
+  }
+}
+
+// --- Story Narration Timeline (synced to audio/narration.mp3) ---
+const STORY_SUBS = [{"t0": 0.0, "t1": 5.3, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Dalawang magkatabing iced coffee stall sa tapat ng isang busy na office building."}, {"t0": 5.6, "t1": 8.9, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Sa blue cart ni Carlo, ₱55 lang ang isang cup."}, {"t0": 9.1, "t1": 14.0, "speaker": "narrator", "cam": "taas", "mood": "day", "text": "Pero sa katabing stall na Alta Coffee, ₱120 ang benta ni Marco."}, {"t0": 14.3, "t1": 19.9, "speaker": "narrator", "cam": "taas", "mood": "day", "text": "Ang nakakapagtaka, kahit halos walang bumibili kay Marco, hindi niya binababaan ang presyo."}, {"t0": 20.1, "t1": 22.2, "speaker": "marco", "cam": "taas", "mood": "day", "sfx": "bell", "text": "“₱120 isang cup!”"}, {"t0": 22.5, "t1": 25.1, "speaker": "marco", "cam": "taas", "mood": "day", "text": "“Premium beans, walang pila, kuha agad!”"}, {"t0": 25.3, "t1": 29.4, "speaker": "carlo", "cam": "cart55", "mood": "day", "sfx": "ice", "text": "“₱55 lang dito, parehong malamig, parehong matapang!”"}, {"t0": 29.7, "t1": 35.5, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Araw-araw, abot-kanto ang pila kay Carlo, habang nilalangaw naman ang katabi niya."}, {"t0": 35.7, "t1": 39.5, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Kaya pagdating ng tanghali, hindi na nakatiis ang suking si Bea."}, {"t0": 39.7, "t1": 42.7, "speaker": "bea", "cam": "cart55", "mood": "day", "text": "“Carlo, tingnan mo 'yung katabi mo oh, nilalangaw na.”"}, {"t0": 42.8, "t1": 46.1, "speaker": "bea", "cam": "cart55", "mood": "day", "text": "“₱120 sa bangketa? Sinong bibili diyan?”"}, {"t0": 46.3, "t1": 48.6, "speaker": "carlo", "cam": "cart55", "mood": "day", "text": "“May bibili diyan, Bea, abangan mo.”"}, {"t0": 48.9, "t1": 51.8, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Saktong may dumaang team lead na nagmamadali sa meeting."}, {"t0": 52.0, "t1": 54.1, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Nakita niya ang haba ng pila kay Carlo,"}, {"t0": 54.2, "t1": 58.6, "speaker": "narrator", "cam": "taas", "mood": "day", "sfx": "cash", "text": "kaya dumiretso siya kay Marco at nagbayad agad ng ₱120."}, {"t0": 58.8, "t1": 64.6, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Pero kahit may iilang bumibili kay Marco, malayong-malayo pa rin ang benta niya."}, {"t0": 64.9, "t1": 69.0, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "chime", "text": "Pagdating ng alas-syete ng gabi, sabay nang nagsara ang dalawang pwesto."}, {"t0": 69.2, "t1": 71.0, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Pre, magkano total natin today?”"}, {"t0": 71.2, "t1": 74.6, "speaker": "carlo", "cam": "golden", "mood": "golden", "sfx": "coin", "text": "“240 cups sa'kin! Record high natin 'to!”"}, {"t0": 74.7, "t1": 78.1, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Nice! 18 cups naman sa'kin—mga ayaw pumila.”"}, {"t0": 78.3, "t1": 84.4, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Parehong timpla lang naman, nilagyan ko lang ng brown paper sleeve, benta na ng ₱120!”"}, {"t0": 84.6, "t1": 90.9, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "reveal", "text": "Doon malalaman kung bakit hindi nag-aalala si Marco kahit kakaunti ang customers niya."}, {"t0": 91.2, "t1": 97.6, "speaker": "narrator", "cam": "golden", "mood": "golden", "text": "Akala ng lahat magkalaban sila—pero magkaibigan at business partners pala sina Carlo at Marco."}, {"t0": 97.8, "t1": 102.6, "speaker": "narrator", "cam": "golden", "mood": "golden", "text": "Iisa lang ang espresso machine nila sa likod ng trapal, at 50-50 sila sa kita."}, {"t0": 102.8, "t1": 105.1, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "reveal", "text": "Ang diskarte nila? Price anchoring."}, {"t0": 105.3, "t1": 110.8, "speaker": "narrator", "cam": "cart55", "mood": "golden", "text": "Kung nag-solo si Carlo sa ₱55, iisipin ng tao na mahal ito para sa street coffee."}, {"t0": 111.0, "t1": 115.9, "speaker": "narrator", "cam": "ref", "mood": "golden", "text": "Pero dahil may ₱120 sa tabi niya, biglang naging sulit tingnan ang kape niya—"}, {"t0": 116.1, "t1": 122.0, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "bell", "text": "habang sinasalo naman ni Marco ang mga handang magbayad ng mas mahal para hindi pumila."}];
+const STORY_ENV = [5, 75, 83, 56, 26, 36, 20, 27, 41, 42, 11, 43, 29, 3, 41, 27, 18, 8, 18, 22, 10, 23, 27, 17, 23, 23, 50, 7, 20, 9, 19, 23, 21, 18, 18, 12, 10, 23, 16, 5, 51, 14, 18, 28, 22, 33, 23, 8, 15, 17, 14, 23, 6, 1, 0, 1, 46, 17, 29, 17, 40, 35, 22, 8, 58, 44, 15, 8, 1, 1, 28, 16, 18, 27, 50, 4, 42, 16, 14, 11, 40, 21, 14, 12, 25, 9, 29, 21, 0, 0, 0, 74, 52, 13, 23, 19, 41, 35, 16, 4, 55, 37, 27, 4, 44, 42, 19, 26, 30, 31, 7, 7, 3, 0, 5, 34, 50, 30, 25, 33, 50, 9, 51, 17, 13, 29, 42, 19, 24, 15, 22, 51, 23, 28, 27, 27, 17, 5, 21, 5, 0, 0, 0, 30, 32, 34, 64, 18, 27, 9, 25, 35, 35, 3, 0, 0, 41, 34, 15, 10, 31, 35, 12, 44, 41, 38, 23, 28, 24, 23, 39, 28, 30, 31, 21, 8, 16, 3, 0, 23, 28, 14, 32, 42, 15, 30, 33, 45, 34, 63, 31, 25, 12, 27, 37, 10, 39, 8, 0, 0, 6, 77, 36, 68, 30, 25, 8, 35, 75, 14, 11, 50, 54, 12, 28, 9, 33, 35, 5, 63, 69, 0, 0, 0, 4, 45, 31, 36, 21, 39, 34, 18, 7, 1, 7, 42, 47, 11, 24, 24, 100, 57, 1, 2, 37, 85, 60, 35, 70, 35, 4, 1, 0, 35, 30, 7, 18, 70, 68, 6, 77, 18, 12, 35, 25, 27, 17, 63, 50, 7, 0, 31, 38, 42, 26, 42, 44, 56, 44, 9, 0, 35, 36, 35, 91, 80, 17, 60, 59, 58, 71, 73, 10, 3, 0, 0, 0, 68, 52, 68, 43, 73, 28, 22, 14, 0, 42, 41, 55, 5, 21, 51, 16, 46, 40, 8, 30, 34, 21, 21, 28, 24, 19, 16, 2, 0, 35, 39, 37, 13, 11, 24, 15, 5, 24, 47, 48, 47, 22, 27, 23, 22, 18, 15, 14, 44, 7, 17, 14, 14, 13, 19, 19, 9, 0, 0, 1, 44, 47, 19, 14, 26, 21, 38, 31, 38, 29, 50, 41, 28, 8, 0, 13, 44, 18, 26, 31, 31, 22, 20, 20, 48, 14, 18, 12, 22, 37, 21, 20, 24, 25, 32, 24, 15, 2, 0, 0, 26, 57, 37, 59, 16, 0, 8, 18, 27, 28, 34, 27, 40, 42, 27, 30, 37, 22, 2, 0, 29, 73, 43, 46, 29, 45, 36, 38, 24, 4, 0, 25, 56, 29, 28, 23, 7, 55, 29, 17, 5, 73, 17, 17, 41, 71, 23, 31, 45, 21, 36, 5, 0, 13, 28, 16, 39, 27, 27, 32, 42, 41, 15, 4, 0, 6, 26, 21, 41, 31, 41, 36, 19, 57, 21, 54, 48, 51, 39, 9, 0, 13, 36, 31, 33, 36, 33, 9, 0, 0, 0, 5, 61, 35, 16, 34, 34, 19, 44, 31, 27, 14, 19, 27, 21, 20, 9, 27, 30, 23, 40, 27, 27, 29, 17, 25, 19, 5, 18, 7, 2, 0, 10, 37, 20, 13, 45, 31, 30, 20, 38, 45, 48, 28, 17, 17, 26, 23, 22, 10, 23, 11, 19, 4, 0, 19, 55, 31, 25, 27, 40, 46, 22, 18, 23, 36, 31, 51, 6, 27, 14, 27, 10, 23, 10, 28, 68, 37, 12, 26, 36, 16, 21, 19, 31, 43, 22, 23, 23, 17, 22, 30, 13, 9, 18, 6, 13, 4, 3, 0, 0, 14, 73, 42, 31, 30, 13, 25, 24, 12, 14, 21, 33, 24, 36, 34, 28, 22, 22, 27, 27, 20, 3, 10, 3, 0, 15, 32, 27, 26, 32, 22, 29, 34, 37, 48, 12, 31, 32, 22, 22, 36, 7, 23, 17, 15, 0, 28, 6, 34, 25, 14, 10, 17, 18, 23, 6, 22, 6, 0, 0, 0, 14, 35, 31, 24, 59, 38, 22, 38, 31, 33, 52, 27, 31, 30, 28, 34, 10, 0, 1, 9, 37, 45, 39, 30, 39, 27, 24, 14, 39, 39, 21, 22, 30, 37, 32, 12, 18, 10, 4, 14, 4, 0, 0, 12, 63, 45, 0, 0, 24, 17, 49, 21, 41, 44, 44, 39, 32, 25, 16, 24, 8, 2, 0, 35, 45, 38, 44, 17, 42, 6, 17, 93, 18, 20, 36, 59, 14, 61, 42, 28, 36, 16, 2, 10, 51, 32, 56, 40, 77, 33, 64, 14, 23, 18, 48, 46, 1, 6, 16, 41, 52, 39, 15, 9, 5, 0, 26, 45, 20, 27, 50, 27, 16, 28, 21, 52, 57, 25, 29, 9, 0, 11, 20, 31, 49, 41, 22, 32, 36, 29, 37, 5, 0, 10, 37, 45, 28, 12, 21, 11, 44, 41, 29, 28, 35, 13, 28, 30, 31, 18, 20, 16, 4, 0, 29, 71, 32, 59, 34, 43, 28, 27, 14, 64, 31, 43, 43, 23, 17, 6, 21, 23, 2, 4, 65, 57, 28, 36, 44, 29, 45, 29, 41, 55, 46, 35, 31, 9, 50, 83, 18, 17, 22, 7, 0, 0, 4, 51, 47, 45, 29, 42, 48, 54, 27, 24, 12, 19, 18, 13, 27, 37, 20, 40, 36, 26, 13, 6, 17, 24, 29, 30, 9, 3, 18, 15, 17, 23, 18, 18, 33, 27, 34, 26, 11, 25, 29, 17, 8, 11, 0, 18, 22, 8, 18, 30, 24, 30, 14, 40, 32, 9, 29, 12, 20, 27, 10, 11, 15, 6, 0, 0, 1, 30, 25, 23, 68, 58, 38, 28, 44, 51, 28, 0, 10, 39, 5, 41, 39, 31, 40, 11, 22, 27, 10, 0, 0, 60, 55, 40, 38, 5, 29, 23, 13, 23, 27, 37, 12, 12, 6, 53, 8, 22, 5, 34, 36, 15, 19, 8, 33, 20, 8, 20, 18, 5, 53, 37, 39, 24, 14, 18, 18, 5, 13, 14, 1, 0, 0, 27, 20, 18, 35, 51, 28, 24, 17, 5, 50, 28, 21, 23, 13, 26, 24, 19, 9, 30, 22, 33, 12, 26, 9, 18, 28, 21, 4, 0, 22, 19, 2, 31, 16, 14, 14, 27, 4, 18, 31, 32, 18, 21, 5, 16, 6, 26, 4, 0, 0, 18, 19, 22, 7, 64, 28, 28, 33, 58, 26, 0, 0, 26, 83, 45, 8, 16, 37, 13, 22, 11, 3, 2, 0, 0, 36, 36, 40, 10, 58, 49, 17, 12, 23, 55, 29, 20, 18, 11, 33, 13, 14, 40, 9, 31, 27, 6, 6, 4, 1, 6, 19, 17, 14, 19, 18, 23, 9, 40, 31, 21, 22, 23, 30, 27, 12, 14, 35, 10, 40, 18, 12, 8, 9, 20, 1, 30, 8, 13, 6, 0, 0, 66, 49, 31, 80, 41, 23, 34, 23, 45, 26, 26, 25, 45, 17, 44, 18, 9, 42, 10, 11, 11, 21, 20, 23, 29, 12, 0, 8, 29, 18, 48, 32, 18, 21, 11, 18, 23, 17, 11, 23, 27, 27, 22, 16, 8, 21, 18, 11, 1, 0, 0, 33, 64, 36, 13, 23, 40, 27, 30, 53, 26, 26, 27, 31, 49, 6, 33, 14, 27, 27, 23, 8, 36, 36, 19, 18, 23, 29, 28, 32, 9, 35, 47, 33, 8, 21, 20, 27, 14, 22, 30, 39, 18, 0, 41, 37, 32, 35, 21, 30, 17, 23, 11, 38, 30, 23, 20, 5, 0, 0];
+const STORY_ENV_HZ = 10;
+const STORY_DUR = 121.97;
+
+const narAudio = document.getElementById('narration-audio');
+const btnStory = document.getElementById('btn-story');
+const btnStoryRestart = document.getElementById('btn-story-restart');
+const storyTimeEl = document.getElementById('story-time');
+const storySeekEl = document.getElementById('story-seek');
+const chkSubs = document.getElementById('chk-subs');
+const chkSfx = document.getElementById('chk-sfx');
+const subOverlay = document.getElementById('sub-overlay');
+const subSpeaker = document.getElementById('sub-speaker');
+const subText = document.getElementById('sub-text');
+
+function fmtSec(s) {
+  if (!isFinite(s)) return '0:00';
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+}
+
+let audioCtx = null, bgmGain = null, bgmTimer = null, ambSource = null;
+function ensureAudioCtx() {
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      bgmGain = audioCtx.createGain();
+      bgmGain.gain.value = 0.09;
+      bgmGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (_) {}
+}
+function startBgm() {
+  if (!chkSfx.checked) return;
+  ensureAudioCtx();
+  if (!audioCtx) return;
+  try {
+    if (!ambSource) {
+      const len = audioCtx.sampleRate * 2;
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+      ambSource = audioCtx.createBufferSource();
+      ambSource.buffer = buf; ambSource.loop = true;
+      const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 340;
+      const g = audioCtx.createGain(); g.gain.value = 0.05;
+      ambSource.connect(lp); lp.connect(g); g.connect(bgmGain); ambSource.start();
+    }
+    if (!bgmTimer) {
+      const chords = [[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,246.94,293.66,349.23]];
+      let step = 0;
+      const hit = () => {
+        if (!audioCtx || !chkSfx.checked || narAudio.paused) return;
+        const now = audioCtx.currentTime;
+        chords[step % chords.length].forEach((f, i) => {
+          const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+          o.type = i % 2 === 0 ? 'sine' : 'triangle'; o.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.055, now + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+          o.connect(g); g.connect(bgmGain); o.start(now); o.stop(now + 2.5);
+        });
+        step++;
+      };
+      hit(); bgmTimer = setInterval(hit, 2600);
+    }
+    bgmGain.gain.setTargetAtTime(0.11, audioCtx.currentTime, 0.15);
+  } catch (_) {}
+}
+function pauseBgm() {
+  if (audioCtx && bgmGain) { try { bgmGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.12); } catch (_) {} }
+}
+function playSfx(kind) {
+  if (!chkSfx.checked) return;
+  ensureAudioCtx();
+  if (!audioCtx) return;
+  try {
+    const now = audioCtx.currentTime;
+    const tone = (f, st, d, v = 0.08, ty = 'sine') => {
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = ty; o.frequency.setValueAtTime(f, now + st);
+      g.gain.setValueAtTime(0.0001, now + st); g.gain.linearRampToValueAtTime(v, now + st + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + st + d);
+      o.connect(g); g.connect(audioCtx.destination); o.start(now + st); o.stop(now + st + d + 0.02);
+    };
+    if (kind === 'bell' || kind === 'chime') { tone(1046.5, 0, 0.45); tone(1318.5, 0.08, 0.55, 0.07); }
+    else if (kind === 'ice') { tone(2200, 0, 0.08, 0.04, 'triangle'); tone(2750, 0.09, 0.07, 0.035, 'triangle'); }
+    else if (kind === 'cash' || kind === 'coin') { tone(1568, 0, 0.18, 0.07); tone(2093, 0.09, 0.35, 0.08); }
+    else if (kind === 'reveal') { tone(261.63, 0, 0.9, 0.06, 'triangle'); tone(329.63, 0.05, 0.9, 0.05); tone(392, 0.1, 1.0, 0.05); }
+  } catch (_) {}
+}
+
+let lastSubIdx = -1, lastCueKey = '', activeSpeaker = 'narrator', envAmp = 0;
+function updateStory() {
+  const dur = (narAudio && isFinite(narAudio.duration) && narAudio.duration > 0) ? narAudio.duration : STORY_DUR;
+  const ct = narAudio ? narAudio.currentTime : 0;
+  storySeekEl.value = String(Math.round((ct / dur) * 100));
+  storyTimeEl.textContent = `${fmtSec(ct)} / ${fmtSec(dur)}`;
+  const ei = Math.min(STORY_ENV.length - 1, Math.max(0, Math.floor(ct * STORY_ENV_HZ)));
+  envAmp = (!narAudio.paused) ? (STORY_ENV[ei] / 100) : 0;
+
+  let sIdx = -1;
+  for (let i = 0; i < STORY_SUBS.length; i++) {
+    if (ct >= STORY_SUBS[i].t0 && ct <= STORY_SUBS[i].t1) { sIdx = i; break; }
+  }
+  if (chkSubs.checked && sIdx >= 0 && (!narAudio.paused || ct > 0.05)) {
+    const c = STORY_SUBS[sIdx];
+    activeSpeaker = c.speaker || 'narrator';
+    subOverlay.classList.remove('hidden');
+    subText.textContent = c.text;
+    if (c.speaker && c.speaker !== 'narrator') {
+      subSpeaker.style.display = 'inline-block';
+      subSpeaker.textContent = c.speaker.toUpperCase();
+      subSpeaker.className = 'sub-speaker ' + c.speaker;
+    } else { subSpeaker.style.display = 'none'; }
+    if (sIdx !== lastSubIdx && !narAudio.paused) {
+      lastSubIdx = sIdx;
+      const ck = `${c.cam}:${c.mood}`;
+      if (ck !== lastCueKey) {
+        lastCueKey = ck;
+        playing = false; freeOrbit = true; btnPlay.textContent = 'Play';
+        const p = PRESETS[c.cam] || PRESETS.ref;
+        presetAnim = { sp: camera.position.clone(), sl: controls.target.clone(), ep: p.pos.clone(), el: p.look.clone(), t: 0 };
+        const isGold = c.mood === 'golden';
+        document.getElementById('chk-golden').checked = isGold;
+        applyMood(isGold);
+      }
+      if (c.sfx) playSfx(c.sfx);
+    }
+  } else {
+    activeSpeaker = 'narrator';
+    subOverlay.classList.add('hidden');
+  }
+}
+
+btnStory.addEventListener('click', () => {
+  if (narAudio.paused) {
+    narAudio.play(); startBgm();
+    btnStory.textContent = '⏸ Pause Story'; btnStory.style.background = '#facc15';
+  } else {
+    narAudio.pause(); pauseBgm();
+    btnStory.textContent = '▶ Play Story'; btnStory.style.background = '#22c55e';
+  }
+});
+btnStoryRestart.addEventListener('click', () => {
+  narAudio.currentTime = 0; lastSubIdx = -1; lastCueKey = '';
+  narAudio.play(); startBgm();
+  btnStory.textContent = '⏸ Pause Story'; btnStory.style.background = '#facc15';
+});
+storySeekEl.addEventListener('input', () => {
+  const dur = (narAudio && isFinite(narAudio.duration) && narAudio.duration > 0) ? narAudio.duration : STORY_DUR;
+  narAudio.currentTime = (parseFloat(storySeekEl.value) / 100) * dur;
+  lastSubIdx = -1; lastCueKey = ''; updateStory();
+});
+chkSfx.addEventListener('change', () => {
+  if (chkSfx.checked && !narAudio.paused) startBgm(); else pauseBgm();
+});
+narAudio.addEventListener('loadedmetadata', updateStory);
+narAudio.addEventListener('ended', () => {
+  btnStory.textContent = '▶ Play Story'; btnStory.style.background = '#22c55e';
+  pauseBgm(); lastSubIdx = -1; lastCueKey = '';
+});
+
 const clock = new THREE.Clock();
 const DIVE_DURATION = 6.6; // ~6.6s smooth one-take dive matching 100 frames
 function animate() {
@@ -1407,6 +1640,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   skyUniforms.uTime.value = t;
+  updateStory();
 
   if (playing && !freeOrbit) {
     progress += (dt * speedMul) / DIVE_DURATION;
@@ -1421,14 +1655,23 @@ function animate() {
     if (presetAnim.t >= 1) presetAnim = null;
   }
 
-  // Gentle wind sway on verified trees
+  // Gentle wind sway on verified trees + rising coffee steam
   for (const tr of animatedTrees) tr.userData.update(t);
+  for (const p of steamPuffs) {
+    const u = (t * p.speed + p.phase) % 1;
+    p.sp.position.set(p.bx + Math.sin(t * 2 + p.phase * 6) * 0.07, p.by + u * 0.72, p.bz);
+    p.sp.scale.setScalar(0.14 + u * 0.28);
+    p.sp.material.opacity = (1 - u) * 0.4;
+  }
 
-  // Subtle living breathing sway + face camera slightly on billboards (anchored at feet y=0!)
+  // Breathing + speaking lip-sync bounce on active speaker (Marco / Carlo / Bea)
+  const spMap = { taas_barista: 'marco', migs_vendor: 'carlo', q2: 'bea' };
+  const isNarPlaying = narAudio && !narAudio.paused;
   for (const a of actorMeshes) {
-    const breath = 1.0 + Math.sin(t * 2.1 + a.phase) * 0.014;
-    a.mesh.scale.set(1.0, breath, 1.0);
-    // Keep crisp readable angle toward camera while preserving ground contact
+    const talking = isNarPlaying && spMap[a.cfg.id] === activeSpeaker;
+    const breath = 1.0 + Math.sin(t * (talking ? 12.0 : 2.1) + a.phase) * (talking ? 0.02 + envAmp * 0.045 : 0.014);
+    a.mesh.scale.set(talking ? 1.0 + envAmp * 0.02 : 1.0, breath, 1.0);
+    a.mesh.rotation.z = talking ? Math.sin(t * 7.5 + a.phase) * 0.045 * envAmp : 0;
     const dx = camera.position.x - a.mesh.position.x;
     const dz = camera.position.z - a.mesh.position.z;
     a.mesh.rotation.y = Math.atan2(dx, dz) * 0.38 + (a.cfg.rotY || 0) * 0.62;
