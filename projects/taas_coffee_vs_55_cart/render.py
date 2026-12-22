@@ -28,7 +28,7 @@ def start_server():
 
 def main():
     httpd, port = start_server()
-    url = f"http://127.0.0.1:{port}/index.html?render=1"
+    url = f"http://127.0.0.1:{port}/PREVIEW_STUDIO.html?render=1"
     print(f"Serving {ROOT} at {url}")
 
     with sync_playwright() as p:

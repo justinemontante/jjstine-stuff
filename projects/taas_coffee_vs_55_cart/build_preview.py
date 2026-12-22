@@ -4,23 +4,36 @@ embedding the real JJ Stine character engine (assets/studio_src/characters/*)
 and verified 3D tree modules (coconut_palm_classic.js, broadleaf_oak_tree.js).
 """
 from pathlib import Path
+import base64
 import re
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 CHAR_DIR = REPO / "assets" / "studio_src" / "characters"
 PROPS_DIR = REPO / "assets" / "props"
+AUDIO_PATH = HERE / "audio" / "narration.mp3"
 
 engine = (CHAR_DIR / "engine.js").read_text(encoding="utf-8")
 roster = (CHAR_DIR / "roster.js").read_text(encoding="utf-8")
 lipsync = (CHAR_DIR / "lipsync.js").read_text(encoding="utf-8")
 grips = (CHAR_DIR / "grips.js").read_text(encoding="utf-8")
 
+# Allow deterministic viseme selection ('M', 'EE', 'OH', 'AH') during offscreen sprite baking
+lipsync = lipsync.replace(
+    "const v = SEQ[step];",
+    "const v = window.__FORCE_VISEME__ || SEQ[step];"
+)
+
 drawing_code = (
     engine
     .replace("{{CHAR_ROSTER_BLOCK}}", roster.strip())
     .replace("{{CHAR_LIPSYNC_BLOCK}}", lipsync.strip())
 )
+
+audio_data_uri = ""
+if AUDIO_PATH.exists():
+    b64 = base64.b64encode(AUDIO_PATH.read_bytes()).decode("ascii")
+    audio_data_uri = f"data:audio/mpeg;base64,{b64}"
 
 # Read pure ES tree modules and expose them as local functions for inline use
 def wrap_prop_module(path: Path, fn_name: str) -> str:
@@ -37,11 +50,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
 <title>BGC Mayumi Tower — ALTA COFFEE ₱120 vs ₱55 Cart (PREVIEW_STUDIO)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; width: 100%; background: #0b0f17; color: #e2e8f0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; overflow: hidden; }
-  .studio { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+  .studio { display: grid; grid-template-columns: 1fr 320px; height: 100vh; width: 100vw; }
+  body.render-mode .studio { display: block; width: 1080px; height: 1920px; }
+  body.render-mode .stage-col { padding: 0; gap: 0; width: 1080px; height: 1920px; background: #1e293b; }
+  body.render-mode .phone-frame { width: 1080px; height: 1920px; border-radius: 0; box-shadow: none; }
+  body.render-mode .sidebar, body.render-mode .transport { display: none; }
   .stage-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; background: radial-gradient(circle at 50% 30%, #162033, #0b0f17 72%); min-width: 0; min-height: 0; }
   .phone-frame { height: calc(100vh - 82px); aspect-ratio: 9 / 16; max-width: 100%; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08); background: #1e293b; position: relative; }
   canvas#gl-canvas { display: block; width: 100% !important; height: 100% !important; }
@@ -53,30 +71,51 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; font-size: 11px; color: #cbd5e1; white-space: nowrap; }
   select.spd { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.14); border-radius: 7px; padding: 4px 6px; font-size: 11px; }
 
-  .sidebar { background: #121826; border-left: 1px solid rgba(255,255,255,0.08); padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .sidebar { background: #121826; border-left: 1px solid rgba(255,255,255,0.08); padding: 15px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
   .sb-title { font-size: 16px; font-weight: 800; color: #facc15; letter-spacing: 0.01em; }
-  .sb-sub { font-size: 12px; color: #94a3b8; line-height: 1.45; margin-top: 3px; }
-  .sec-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #38bdf8; margin-bottom: 7px; }
-  .shot-list { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  button.shot { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.11); border-radius: 9px; padding: 8px 9px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; transition: 0.14s ease; }
+  .sb-sub { font-size: 11.5px; color: #94a3b8; line-height: 1.42; margin-top: 3px; }
+  .sec-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #38bdf8; margin-bottom: 6px; }
+  .scene-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  button.s-btn { background: #1e293b; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.10); border-radius: 7px; padding: 5px 2px; font-size: 10.5px; font-weight: 700; cursor: pointer; transition: 0.14s ease; }
+  button.s-btn:hover { border-color: #38bdf8; background: #263449; }
+  button.s-btn.active { background: #facc15; color: #0f172a; border-color: #fde047; }
+  .shot-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button.shot { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.11); border-radius: 9px; padding: 7px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: left; transition: 0.14s ease; }
   button.shot:hover { border-color: #38bdf8; background: #263449; }
   button.shot.active { background: #facc15; color: #0f172a; border-color: #facc15; }
-  button.shot span { display: block; font-size: 10px; font-weight: 500; opacity: 0.72; margin-top: 1px; }
-  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #cbd5e1; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  button.shot span { display: block; font-size: 9.5px; font-weight: 500; opacity: 0.72; margin-top: 1px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #cbd5e1; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; }
   .toggle-row input { accent-color: #facc15; width: 15px; height: 15px; cursor: pointer; }
-  .card { background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 10px 11px; font-size: 11.5px; line-height: 1.48; color: #cbd5e1; }
+  .card { background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 9px 11px; font-size: 11px; line-height: 1.45; color: #cbd5e1; }
   .card ul { padding-left: 15px; margin-top: 5px; }
   .card li { margin-bottom: 3px; }
-  .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(56,189,248,0.15); color: #38bdf8; margin-right: 4px; margin-bottom: 3px; }
+  .badge { display: inline-block; font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(56,189,248,0.15); color: #38bdf8; margin-right: 4px; margin-bottom: 3px; }
   .badge.gold { background: rgba(250,204,21,0.15); color: #facc15; }
-  #loading-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: rgba(11,15,23,0.92); color: #facc15; font-size: 13px; font-weight: 700; z-index: 10; transition: opacity 0.3s ease; }
+  #loading-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: rgba(11,15,23,0.92); color: #facc15; font-size: 13px; font-weight: 700; z-index: 20; transition: opacity 0.3s ease; }
   #loading-ov.hidden { opacity: 0; pointer-events: none; }
-  .sub-overlay { position: absolute; left: 14px; right: 14px; bottom: 20px; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 6; transition: opacity 0.18s ease; }
+  .hud-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 7; }
+  .scene-pill { background: rgba(15, 23, 42, 0.80); color: #fde047; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.4px; border: 1px solid rgba(253, 224, 71, 0.42); backdrop-filter: blur(4px); }
+  .frame-pill { background: rgba(15, 23, 42, 0.72); color: #e2e8f0; font-size: 10px; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); }
+  .chip-row { position: absolute; top: 13%; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 7; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; width: 92%; justify-content: center; }
+  .chip-row.show { opacity: 1; }
+  .info-chip { background: rgba(15, 23, 42, 0.88); border: 2px solid #facc15; border-radius: 12px; padding: 7px 11px; text-align: center; min-width: 82px; box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
+  .info-chip.blue { border-color: #38bdf8; }
+  .info-chip.green { border-color: #a3e635; }
+  .info-chip .val { font-size: 16px; font-weight: 900; color: #fef08a; line-height: 1.1; }
+  .info-chip.blue .val { color: #7dd3fc; }
+  .info-chip.green .val { color: #bef264; }
+  .info-chip .lbl { font-size: 9px; font-weight: 800; color: #e2e8f0; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; }
+  .overlay-badge { position: absolute; left: 50%; transform: translateX(-50%); bottom: 20%; z-index: 7; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; width: 88%; }
+  .overlay-badge.show { opacity: 1; }
+  .title-card { background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(55, 48, 30, 0.94)); border: 2.5px solid #facc15; border-radius: 16px; padding: 12px 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.55); }
+  .title-card .main { font-size: 20px; font-weight: 900; color: #fde047; letter-spacing: 0.8px; line-height: 1.15; }
+  .title-card .sub { font-size: 12px; font-weight: 700; color: #f1f5f9; margin-top: 4px; }
+  .sub-overlay { position: absolute; left: 14px; right: 14px; bottom: 5.5%; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 8; transition: opacity 0.18s ease; }
   .sub-overlay.hidden { opacity: 0; }
-  .sub-speaker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #facc15; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+  .sub-speaker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; background: #facc15; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
   .sub-speaker.carlo { background: #38bdf8; color: #082f49; }
   .sub-speaker.bea { background: #a3e635; color: #1a2e05; }
-  .sub-text { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); color: #f8fafc; font-size: 13.5px; font-weight: 700; line-height: 1.35; text-align: center; padding: 7px 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); text-shadow: 0 1px 2px rgba(0,0,0,0.7); max-width: 100%; }
+  .sub-text { background: rgba(12, 16, 23, 0.84); backdrop-filter: blur(4px); color: #fffef8; font-size: 14.5px; font-weight: 800; line-height: 1.32; text-align: center; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); text-shadow: 0 2px 3px rgba(0,0,0,0.75); max-width: 96%; }
   @media (max-width: 820px) {
     .studio { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
     .phone-frame { height: 56vh; }
@@ -89,21 +128,41 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div class="stage-col">
     <div class="phone-frame" id="stage">
       <div id="loading-ov">
-        <div>Baking JJ Stine cast &amp; BGC plaza…</div>
-        <div style="font-size:11px;color:#94a3b8;font-weight:500;">Rule #25 Toon Look • Real engine.js + roster.js</div>
+        <div>Baking JJ Stine cast &amp; BGC Mayumi Tower…</div>
+        <div style="font-size:11px;color:#94a3b8;font-weight:500;">Rule #25 Toon Look • Embedded Narration Audio • Real engine.js</div>
       </div>
-      <div class="sub-overlay hidden" id="sub-overlay">
+      <div class="hud-top">
+        <span class="scene-pill" id="scene-pill">SCENE 1 · AERIAL DIVE</span>
+        <span class="frame-pill" id="frame-pill">F0000 / 0.00s</span>
+      </div>
+      <div class="chip-row" id="price-row">
+        <div class="info-chip blue"><div class="val">₱55</div><div class="lbl">Carlo Cart</div></div>
+        <div class="info-chip"><div class="val">₱120</div><div class="lbl">ALTA Bar</div></div>
+      </div>
+      <div class="chip-row" id="stats-row">
+        <div class="info-chip blue"><div class="val">240</div><div class="lbl">Carlo Cups</div></div>
+        <div class="info-chip"><div class="val">18</div><div class="lbl">ALTA Cups</div></div>
+        <div class="info-chip green"><div class="val">50 / 50</div><div class="lbl">Split</div></div>
+      </div>
+      <div class="overlay-badge" id="title-badge">
+        <div class="title-card">
+          <div class="main">PRICE ANCHORING</div>
+          <div class="sub">ALTA ₱120 vs Carlo ₱55</div>
+        </div>
+      </div>
+      <div class="sub-overlay" id="sub-overlay">
         <div class="sub-speaker" id="sub-speaker" style="display:none"></div>
-        <div class="sub-text" id="sub-text"></div>
+        <div class="sub-text" id="sub-text">Dalawang magkatabing iced coffee stall sa tapat ng isang busy na office building.</div>
       </div>
     </div>
     <div class="transport">
-      <button id="btn-play" class="t-btn primary">Pause</button>
-      <input id="scrub" type="range" min="0" max="100" step="0.2" value="0" />
-      <span id="frame-readout" class="mono">F001 / 100</span>
+      <button id="btn-play" class="t-btn primary">Play</button>
+      <input id="scrub" type="range" min="0" max="121.97" step="0.05" value="0" />
+      <span id="frame-readout" class="mono">0:00 / 2:02</span>
       <select id="sel-speed" class="spd" title="Playback speed">
         <option value="0.5">0.5×</option>
         <option value="1" selected>1×</option>
+        <option value="1.5">1.5×</option>
         <option value="2">2×</option>
       </select>
     </div>
@@ -111,21 +170,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   <aside class="sidebar">
     <div>
-      <div class="sb-title">Mayumi Tower · BGC 3D</div>
-      <div class="sb-sub">One-take aerial dive → street hero preview matching your 100-frame reference. Real JJ Stine characters (`engine.js` + `roster.js` + `grips.js`) &amp; verified tree props.</div>
+      <div class="sb-title">Mayumi Tower · ALTA vs ₱55</div>
+      <div class="sb-sub">Self-contained 9:16 3D preview studio with embedded audio, full 10-scene animation, real JJ Stine lip-sync, and exact aerial dive opening matching your 100-frame reference.</div>
     </div>
 
     <div>
-      <div class="sec-lbl">Story Narration (Audio)</div>
+      <div class="sec-lbl">Full Story Player (Embedded Audio)</div>
       <div class="card" style="display:flex;flex-direction:column;gap:7px;">
-        <audio id="narration-audio" src="audio/narration.mp3" preload="metadata"></audio>
+        <audio id="narration-audio" src="{{AUDIO_DATA_URI}}" preload="auto"></audio>
         <div style="display:flex;gap:6px;">
           <button id="btn-story" class="t-btn" style="flex:1;background:#22c55e;color:#052e16;border-color:#22c55e;">▶ Play Story</button>
           <button id="btn-story-restart" class="t-btn" title="Restart story">↺</button>
         </div>
         <div style="display:flex;align-items:center;gap:7px;font-size:10.5px;color:#94a3b8;">
           <span id="story-time" class="mono">0:00 / 2:02</span>
-          <input id="story-seek" type="range" min="0" max="100" value="0" style="flex:1;accent-color:#facc15;cursor:pointer;" />
+          <input id="story-seek" type="range" min="0" max="121.97" step="0.1" value="0" style="flex:1;accent-color:#facc15;cursor:pointer;" />
         </div>
         <label class="toggle-row" style="padding:3px 0;border-bottom:none;">
           <span>Subtitles (Taglish)</span>
@@ -135,20 +194,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <span>BGM + City &amp; Café SFX</span>
           <input type="checkbox" id="chk-sfx" checked />
         </label>
+        <div id="audio-status" style="font-size:10px;color:#86efac;">● Audio embedded offline-ready (121.97s)</div>
       </div>
+    </div>
+
+    <div>
+      <div class="sec-lbl">Story Scenes (1–10)</div>
+      <div class="scene-strip" id="scene-strip"></div>
     </div>
 
     <div>
       <div class="sec-lbl">Reference Camera Stops</div>
       <div class="shot-list">
-        <button class="shot active" data-mode="dive">▶ One-Take Dive<span>Frames 001 → 100</span></button>
+        <button class="shot active" data-mode="dive">▶ Aerial Dive<span>f001 → f100 (Intro)</span></button>
         <button class="shot" data-frame="0">Aerial f001<span>Isometric Plaza</span></button>
         <button class="shot" data-frame="29">Mid-Dive f030<span>Canopy Align</span></button>
-        <button class="shot" data-frame="54">Approach f055<span>Queue &amp; Walker</span></button>
         <button class="shot" data-frame="94">Street f095<span>Hero Bollards</span></button>
         <button class="shot" data-preset="taas">ALTA ₱120<span>Right Kiosk</span></button>
         <button class="shot" data-preset="cart55">₱55 Cart<span>Left Queue</span></button>
-        <button class="shot" data-preset="side">Orbit Free<span>Drag / Zoom</span></button>
       </div>
     </div>
 
@@ -169,19 +232,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
 
     <div class="card">
-      <div><span class="badge gold">12 Skill Cast</span><span class="badge">Rule #20 Embed</span><span class="badge">No Top Pill</span></div>
+      <div><span class="badge gold">12 Skill Cast</span><span class="badge">Embedded MP3</span><span class="badge">True Lip-Sync</span></div>
       <ul>
-        <li><b>Marco (ALTA Barista)</b> → <code>barista</code> (holding coffee)</li>
-        <li><b>ALTA Buyer</b> → <code>youth_jomar</code> (team lead / rush)</li>
-        <li><b>Carlo (₱55 Vendor)</b> → <code>mang_danny</code> (bandana)</li>
+        <li><b>Marco (ALTA Barista)</b> → <code>barista</code> (talking visemes)</li>
+        <li><b>Team Lead / Buyer</b> → <code>youth_jomar</code> (walks &amp; buys ₱120)</li>
+        <li><b>Carlo (₱55 Vendor)</b> → <code>mang_danny</code> (talking visemes)</li>
         <li><b>Worker in queue</b> → <code>engineer</code> (hardhat)</li>
-        <li><b>₱55 Queue (7)</b> → Pinoy Roster mix (<code>aling_marites</code>, <code>youth_claire</code>, <code>youth_paolo</code>, <code>youth_tricia</code>, <code>mang_tomas</code>, <code>aling_susan</code>, <code>youth_nicole</code>)</li>
-        <li><b>Hero Walker (orange)</b> → <code>youth_kim</code> override</li>
+        <li><b>Bea (Suki)</b> → <code>aling_marites</code> (turns &amp; talks)</li>
+        <li><b>Hero Walker (orange)</b> → <code>youth_kim</code> (2-frame stride)</li>
       </ul>
-    </div>
-
-    <div class="card">
-      <b>Controls:</b> Drag anywhere inside the 9:16 stage to orbit freely (auto-pauses dive). Scroll to zoom. Click <b>One-Take Dive</b> to resume the smooth continuous camera chain.
     </div>
   </aside>
 </div>
@@ -767,11 +826,9 @@ rightTower.position.set(18.5, 19, -15);
 rightTower.castShadow = true; rightTower.receiveShadow = true;
 towerGroup.add(rightTower);
 
-// Extra surrounding BGC skyline towers (left, right, and deep background)
+// Deep background BGC skyline towers (kept clear of cross-street pavilion & aerial dive sightline)
 for (const [bx, bz, bw, bh, bd, col, ry] of [
-  [-22, -14, 10, 32, 10, '#cbd5e1', 0.1],
-  [-20, 0, 9, 24, 9, '#93c5fd', 0.05],
-  [21, -2, 8.5, 22, 9, '#cbd5e1', -0.06],
+  [-24, -22, 11, 36, 10, '#cbd5e1', 0.08],
   [-8, -28, 12, 44, 11, '#7dd3fc', 0.06],
   [8, -30, 12, 42, 11, '#bae6fd', -0.08],
   [22, -26, 11, 36, 11, '#93c5fd', 0.12]
@@ -1142,6 +1199,7 @@ const normState = window.__NORM_STATE__;
 // Measure bottom opaque pixel once for true ground Y-snap (Rule #7 & #23)
 function bakeSkillCharacterTexture(cfg) {
   const prevAnim = normState.anim;
+  const prevForce = window.__FORCE_VISEME__;
   normState.character = cfg.charId;
   normState.pose = cfg.pose || 'front';
   normState.expr = cfg.expr || 'happy';
@@ -1153,6 +1211,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.legStyle = 'normal';
   normState.legScale = 1.0;
   normState.autoTalk = !!cfg.autoTalk;
+  window.__FORCE_VISEME__ = cfg.viseme || null;
   normState.showGloves = false;
   normState.gogglesDown = false;
   normState.zoom = 0.88;
@@ -1196,32 +1255,34 @@ function bakeSkillCharacterTexture(cfg) {
   const tex = new THREE.CanvasTexture(out);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  window.__FORCE_VISEME__ = prevForce;
   normState.anim = prevAnim;
   return { tex, aspect: 512 / 640 };
 }
 
 const CAST_CONFIGS = [
-  // Inside TAAS ₱120 stall (standing behind counter so head & shoulders clearly show above cream countertop!)
-  { id: 'taas_barista', charId: 'barista', x: 2.25, z: -0.92, h: 1.98, pose: 'front', turnDeg: -18, expr: 'happy', handGesture: 'cup_hold', heldProp: 'cup_coffee', handSide: 'right', rotY: -0.14 },
-  // Buyer walking away from TAAS ₱120 holding iced coffee (matches f095!)
-  { id: 'taas_buyer', charId: 'youth_jomar', x: 0.55, z: 0.85, h: 1.82, pose: 'side', flip: false, expr: 'proud', handGesture: 'cup_hold', heldProp: 'cup_coffee', rotY: 0.14 },
-  // Migs vendor behind ₱55 cart (head & shoulders peeking above counter under bunting!)
-  { id: 'migs_vendor', charId: 'mang_danny', x: -2.35, z: -0.92, h: 1.96, pose: 'front', expr: 'excited', handGesture: 'wave_open', rotY: 0.08 },
+  // Inside ALTA ₱120 stall (standing behind counter so head & shoulders clearly show above cream countertop!)
+  { id: 'taas_barista', charId: 'barista', x: 2.25, z: -0.92, h: 1.98, pose: 'front', turnDeg: -18, expr: 'happy', handGesture: 'cup_hold', heldProp: 'cup_coffee', handSide: 'right', rotY: -0.14, isSpeaker: true },
+  // Team Lead / ALTA Buyer (walks across plaza in Scene 8 to buy ₱120 coffee, carries cup!)
+  { id: 'taas_buyer', charId: 'youth_jomar', x: 0.55, z: 0.85, h: 1.82, pose: 'side', flip: false, expr: 'proud', handGesture: 'cup_hold', heldProp: 'cup_coffee', rotY: 0.14, isTeamLead: true },
+  // Carlo vendor behind ₱55 cart (head & shoulders peeking above counter under bunting!)
+  { id: 'migs_vendor', charId: 'mang_danny', x: -2.35, z: -0.92, h: 1.96, pose: 'front', expr: 'excited', handGesture: 'wave_open', rotY: 0.08, isSpeaker: true },
   // Construction worker in queue (engineer role w/ yellow hardhat + orange reflective vest!)
-  { id: 'worker', charId: 'engineer', x: -4.12, z: 1.25, h: 1.88, pose: 'side', expr: 'happy', turnDeg: 36, rotY: 0.12 },
+  { id: 'worker', charId: 'engineer', x: -4.12, z: 1.25, h: 1.88, pose: 'side', expr: 'happy', turnDeg: 36, rotY: 0.12, isQueue: true },
   // Long ₱55 queue curving from cart toward left foreground (matching f001–f100!)
-  { id: 'q1', charId: 'youth_paolo', x: -2.55, z: 0.82, h: 1.78, pose: 'back34', expr: 'happy', rotY: -0.1 },
-  { id: 'q2', charId: 'aling_marites', x: -2.98, z: 1.22, h: 1.74, pose: 'back34', expr: 'smirk', rotY: -0.12 },
-  { id: 'q3', charId: 'youth_claire', x: -3.42, z: 1.66, h: 1.76, pose: 'back34', expr: 'happy', rotY: -0.08 },
-  { id: 'q4', charId: 'youth_nicole', x: -3.86, z: 2.08, h: 1.74, pose: 'back34', expr: 'wink', rotY: -0.1 },
-  { id: 'q5', charId: 'mang_tomas', x: -4.65, z: 1.85, h: 1.84, pose: 'side', expr: 'deadpan', rotY: 0.16 },
-  { id: 'q6', charId: 'youth_tricia', x: -5.25, z: 2.28, h: 1.74, pose: 'side', expr: 'happy', rotY: 0.12 },
-  { id: 'q7', charId: 'aling_susan', x: -5.85, z: 2.75, h: 1.74, pose: 'side', expr: 'laugh', rotY: 0.1 },
+  { id: 'q1', charId: 'youth_paolo', x: -2.55, z: 0.82, h: 1.78, pose: 'back34', expr: 'happy', rotY: -0.1, isQueue: true },
+  { id: 'q2', charId: 'aling_marites', x: -2.98, z: 1.22, h: 1.74, pose: 'back34', expr: 'smirk', rotY: -0.12, isQueue: true, isBea: true },
+  { id: 'q3', charId: 'youth_claire', x: -3.42, z: 1.66, h: 1.76, pose: 'back34', expr: 'happy', rotY: -0.08, isQueue: true },
+  { id: 'q4', charId: 'youth_nicole', x: -3.86, z: 2.08, h: 1.74, pose: 'back34', expr: 'wink', rotY: -0.1, isQueue: true },
+  { id: 'q5', charId: 'mang_tomas', x: -4.65, z: 1.85, h: 1.84, pose: 'side', expr: 'deadpan', rotY: 0.16, isQueue: true },
+  { id: 'q6', charId: 'youth_tricia', x: -5.25, z: 2.28, h: 1.74, pose: 'side', expr: 'happy', rotY: 0.12, isQueue: true },
+  { id: 'q7', charId: 'aling_susan', x: -5.85, z: 2.75, h: 1.74, pose: 'side', expr: 'laugh', rotY: 0.1, isQueue: true },
   // Hero foreground walker approaching the ₱55 queue (iconic f048–f100 subject!)
   { id: 'hero_walker', charId: 'youth_kim', x: -1.4, z: 3.7, h: 1.80, pose: 'walk_back34_left', expr: 'happy', rotY: 0.04, isWalker: true }
 ];
 
 const actorMeshes = [];
+const actorById = {};
 const charGroup = new THREE.Group();
 scene.add(charGroup);
 
@@ -1234,18 +1295,44 @@ const shadowTex = makeTex(128, 128, (ctx, w, h) => {
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 }, 1, 1, false);
 
+function setActorTex(entry, tex) {
+  if (!entry || !tex || entry.curTex === tex) return;
+  entry.curTex = tex;
+  entry.mesh.material.map = tex;
+  entry.mesh.material.needsUpdate = true;
+  if (entry.mesh.customDepthMaterial) {
+    entry.mesh.customDepthMaterial.map = tex;
+    entry.mesh.customDepthMaterial.needsUpdate = true;
+  }
+}
+
+function setActorPos(entry, x, y, z, rotY) {
+  if (!entry) return;
+  entry.mesh.position.set(x, y, z);
+  if (typeof rotY === 'number') entry.mesh.rotation.y = rotY;
+  entry.sh.position.x = x + 0.12;
+  entry.sh.position.z = z - 0.08;
+}
+
+function setActorVisible(entry, vis) {
+  if (!entry) return;
+  entry.mesh.visible = vis;
+  entry.sh.visible = vis;
+}
+
 function rebuildAllCharacters() {
   while (charGroup.children.length) charGroup.remove(charGroup.children[0]);
   actorMeshes.length = 0;
+  for (const k of Object.keys(actorById)) delete actorById[k];
 
   for (let i = 0; i < CAST_CONFIGS.length; i++) {
     const cfg = CAST_CONFIGS[i];
-    const { tex, aspect } = bakeSkillCharacterTexture({ ...cfg, phase: i * 0.17 });
-    const geo = new THREE.PlaneGeometry(cfg.h * aspect, cfg.h);
+    const baseBake = bakeSkillCharacterTexture({ ...cfg, phase: i * 0.17 });
+    const geo = new THREE.PlaneGeometry(cfg.h * baseBake.aspect, cfg.h);
     // Anchor bottom of geometry at y = 0 (TRUE ground Y-snap!)
     geo.translate(0, cfg.h * 0.5, 0);
     const mat = new THREE.MeshStandardMaterial({
-      map: tex,
+      map: baseBake.tex,
       transparent: true,
       alphaTest: 0.18,
       side: THREE.DoubleSide,
@@ -1258,7 +1345,7 @@ function rebuildAllCharacters() {
     mesh.castShadow = true;
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking,
-      map: tex,
+      map: baseBake.tex,
       alphaTest: 0.45
     });
     charGroup.add(mesh);
@@ -1271,11 +1358,51 @@ function rebuildAllCharacters() {
     sh.position.set(cfg.x + 0.12, 0.014, cfg.z - 0.08);
     charGroup.add(sh);
 
-    actorMeshes.push({ mesh, sh, cfg, phase: i * 0.9 });
+    const entry = {
+      mesh, sh, cfg, phase: i * 0.9,
+      curTex: baseBake.tex,
+      baseTex: baseBake.tex,
+      talkTex: null,
+      walkTex: null
+    };
+
+    // Real JJ Stine viseme sprite sets for talking characters (strict active-speaker lip-sync!)
+    if (cfg.isSpeaker) {
+      entry.talkTex = {
+        closed: bakeSkillCharacterTexture({ ...cfg, phase: i * 0.17, autoTalk: true, viseme: 'M' }).tex,
+        mid: bakeSkillCharacterTexture({ ...cfg, phase: i * 0.17, autoTalk: true, viseme: 'EE' }).tex,
+        open: bakeSkillCharacterTexture({ ...cfg, phase: i * 0.17, autoTalk: true, viseme: 'AH' }).tex
+      };
+    }
+    if (cfg.isBea) {
+      // Front-facing talking sprite set when Bea turns to question Carlo in Scene 7!
+      const beaTalkCfg = { ...cfg, pose: 'front', expr: 'smirk', turnDeg: 18, phase: 0.2 };
+      entry.talkTex = {
+        closed: bakeSkillCharacterTexture({ ...beaTalkCfg, autoTalk: true, viseme: 'M' }).tex,
+        mid: bakeSkillCharacterTexture({ ...beaTalkCfg, autoTalk: true, viseme: 'EE' }).tex,
+        open: bakeSkillCharacterTexture({ ...beaTalkCfg, autoTalk: true, viseme: 'AH' }).tex
+      };
+    }
+    if (cfg.isWalker) {
+      entry.walkTex = [
+        baseBake.tex,
+        bakeSkillCharacterTexture({ ...cfg, phase: i * 0.17 + 0.42 }).tex
+      ];
+    }
+    if (cfg.isTeamLead) {
+      entry.walkTex = [
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', phase: 0.1 }).tex,
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', phase: 0.52 }).tex,
+        baseBake.tex // standing/holding coffee cup after buying ₱120!
+      ];
+    }
+
+    actorMeshes.push(entry);
+    actorById[cfg.id] = entry;
   }
 }
 
-// --- 11. Continuous One-Take Camera Choreography (matching frames 001 → 100!) ---
+// --- 11. Continuous One-Take Aerial Dive Curve (exact match to frames 001 → 100!) ---
 const CAM_POS_CURVE = new THREE.CatmullRomCurve3([
   new THREE.Vector3(-21.0, 35.0, 27.0), // f001: High diagonal aerial isometric over BGC intersection + crosswalk
   new THREE.Vector3(-12.5, 25.0, 22.0), // f020: Diving smoothly counter-clockwise
@@ -1301,51 +1428,23 @@ const PRESETS = {
   side: { pos: new THREE.Vector3(7.4, 2.7, 7.2), look: new THREE.Vector3(-0.4, 1.6, -0.3) }
 };
 
-let playing = true;
-let progress = 0; // 0..1 corresponding to frames 001..100
-let speedMul = 1.0;
-let freeOrbit = false;
-let presetAnim = null;
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function smoothstep(v) { v = clamp01(v); return v * v * (3 - 2 * v); }
 
-function applyDiveAt(u) {
-  u = Math.max(0, Math.min(1, u));
+function getDiveCamera(u) {
+  u = clamp01(u);
   const eased = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-  // Blend linear + slight ease for smooth aerial dive cadence matching the 100 frames
   const cu = u * 0.65 + eased * 0.35;
-  camera.position.copy(CAM_POS_CURVE.getPointAt(cu));
-  controls.target.copy(CAM_LOOK_CURVE.getPointAt(cu));
-  controls.update();
-  updateWorldAt(u);
-}
-
-function updateWorldAt(u) {
-  // Moving white car cruising along boulevard (visible f001–f045)
-  car.position.x = -12 + u * 34;
-  car.visible = document.getElementById('chk-car').checked;
-
-  // Hero walker walks from foreground right toward the ₱55 queue (matching f048–f100!)
-  const walkerEntry = actorMeshes.find((a) => a.cfg.isWalker);
-  if (walkerEntry) {
-    const wt = Math.max(0, Math.min(1, (u - 0.15) / 0.85));
-    const wx = -0.35 + wt * -2.25;
-    const wz = 4.65 + wt * -2.25;
-    walkerEntry.mesh.position.x = wx;
-    walkerEntry.mesh.position.z = wz;
-    walkerEntry.sh.position.x = wx + 0.12;
-    walkerEntry.sh.position.z = wz - 0.08;
-  }
-
-  // TAAS buyer subtly walks rightward carrying coffee
-  const buyerEntry = actorMeshes.find((a) => a.cfg.id === 'taas_buyer');
-  if (buyerEntry) {
-    const bx = 0.95 - u * 0.82;
-    buyerEntry.mesh.position.x = bx;
-    buyerEntry.sh.position.x = bx + 0.12;
-  }
+  return {
+    pos: CAM_POS_CURVE.getPointAt(cu),
+    look: CAM_LOOK_CURVE.getPointAt(cu)
+  };
 }
 
 // Mood switcher
+let curMoodGolden = false;
 function applyMood(golden) {
+  curMoodGolden = !!golden;
   if (golden) {
     skyUniforms.uTop.value.set('#314478');
     skyUniforms.uMid.value.set('#d97b52');
@@ -1354,7 +1453,7 @@ function applyMood(golden) {
     scene.fog.color.set('#e5b48c');
     sun.color.set('#ffb36b'); sun.intensity = 2.35;
     hemi.color.set('#ffd5a5'); hemi.groundColor.set('#6e5544'); hemi.intensity = 0.82;
-    stallGlow1.intensity = 3.0; stallGlow2.intensity = 3.0;
+    stallGlow1.intensity = 3.2; stallGlow2.intensity = 3.2;
   } else {
     skyUniforms.uTop.value.set('#2d72d9');
     skyUniforms.uMid.value.set('#7ec0f7');
@@ -1366,92 +1465,6 @@ function applyMood(golden) {
     stallGlow1.intensity = 1.5; stallGlow2.intensity = 1.5;
   }
 }
-
-// --- UI wiring ---
-const btnPlay = document.getElementById('btn-play');
-const scrub = document.getElementById('scrub');
-const readout = document.getElementById('frame-readout');
-const selSpeed = document.getElementById('sel-speed');
-const shotBtns = [...document.querySelectorAll('button.shot')];
-
-function setActiveBtn(el) {
-  shotBtns.forEach((b) => b.classList.toggle('active', b === el));
-}
-function syncReadout() {
-  const f = Math.min(100, Math.max(1, Math.round(progress * 99) + 1));
-  readout.textContent = `F${String(f).padStart(3, '0')} / 100`;
-  scrub.value = String((progress * 100).toFixed(1));
-}
-
-btnPlay.addEventListener('click', () => {
-  playing = !playing;
-  if (playing) { freeOrbit = false; presetAnim = null; setActiveBtn(shotBtns[0]); }
-  btnPlay.textContent = playing ? 'Pause' : 'Play';
-});
-
-scrub.addEventListener('input', () => {
-  playing = false; freeOrbit = false; presetAnim = null;
-  btnPlay.textContent = 'Play';
-  progress = parseFloat(scrub.value) / 100;
-  applyDiveAt(progress);
-  syncReadout();
-});
-
-selSpeed.addEventListener('change', () => { speedMul = parseFloat(selSpeed.value) || 1; });
-
-shotBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    setActiveBtn(btn);
-    if (btn.dataset.mode === 'dive') {
-      freeOrbit = false; presetAnim = null; playing = true;
-      btnPlay.textContent = 'Pause';
-      if (progress >= 0.99) progress = 0;
-    } else if (btn.dataset.frame !== undefined) {
-      freeOrbit = false; presetAnim = null; playing = false;
-      btnPlay.textContent = 'Play';
-      progress = parseInt(btn.dataset.frame, 10) / 99;
-      applyDiveAt(progress);
-      syncReadout();
-    } else if (btn.dataset.preset) {
-      const p = PRESETS[btn.dataset.preset];
-      playing = false; freeOrbit = true;
-      btnPlay.textContent = 'Play';
-      presetAnim = {
-        sp: camera.position.clone(), sl: controls.target.clone(),
-        ep: p.pos.clone(), el: p.look.clone(), t: 0
-      };
-    }
-  });
-});
-
-// Auto-yield to user orbit drag
-renderer.domElement.addEventListener('pointerdown', () => {
-  if (playing) { playing = false; freeOrbit = true; btnPlay.textContent = 'Play'; }
-  presetAnim = null;
-});
-
-document.getElementById('chk-golden').addEventListener('change', (e) => applyMood(e.target.checked));
-document.getElementById('chk-toon').addEventListener('change', (e) => {
-  window.__TOON_STYLE__ = e.target.checked;
-  rebuildAllCharacters();
-});
-document.getElementById('chk-car').addEventListener('change', () => updateWorldAt(progress));
-
-// Expose frame hook for Rule #22 automated QA inspection
-window.__SET_FRAME__ = (frameIdx) => {
-  playing = false; freeOrbit = false; presetAnim = null;
-  progress = Math.max(0, Math.min(99, frameIdx)) / 99;
-  applyDiveAt(progress);
-  syncReadout();
-  renderer.render(scene, camera);
-};
-
-// Initial bake & boot
-rebuildAllCharacters();
-applyDiveAt(0);
-syncReadout();
-document.getElementById('loading-ov').classList.add('hidden');
-window.__READY__ = true;
 
 // --- Rising Coffee Steam Wisps on both stalls ---
 const steamTex = makeTex(64, 64, (ctx, w, h) => {
@@ -1469,28 +1482,75 @@ for (const [sx, sy, sz] of [[1.9, 1.38, 0.15], [-2.25, 1.24, 0.0]]) {
   }
 }
 
-// --- Story Narration Timeline (synced to audio/narration.mp3) ---
-const STORY_SUBS = [{"t0": 0.0, "t1": 5.3, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Dalawang magkatabing iced coffee stall sa tapat ng isang busy na office building."}, {"t0": 5.6, "t1": 8.9, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Sa blue cart ni Carlo, ₱55 lang ang isang cup."}, {"t0": 9.1, "t1": 14.0, "speaker": "narrator", "cam": "taas", "mood": "day", "text": "Pero sa katabing stall na Alta Coffee, ₱120 ang benta ni Marco."}, {"t0": 14.3, "t1": 19.9, "speaker": "narrator", "cam": "taas", "mood": "day", "text": "Ang nakakapagtaka, kahit halos walang bumibili kay Marco, hindi niya binababaan ang presyo."}, {"t0": 20.1, "t1": 22.2, "speaker": "marco", "cam": "taas", "mood": "day", "sfx": "bell", "text": "“₱120 isang cup!”"}, {"t0": 22.5, "t1": 25.1, "speaker": "marco", "cam": "taas", "mood": "day", "text": "“Premium beans, walang pila, kuha agad!”"}, {"t0": 25.3, "t1": 29.4, "speaker": "carlo", "cam": "cart55", "mood": "day", "sfx": "ice", "text": "“₱55 lang dito, parehong malamig, parehong matapang!”"}, {"t0": 29.7, "t1": 35.5, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Araw-araw, abot-kanto ang pila kay Carlo, habang nilalangaw naman ang katabi niya."}, {"t0": 35.7, "t1": 39.5, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Kaya pagdating ng tanghali, hindi na nakatiis ang suking si Bea."}, {"t0": 39.7, "t1": 42.7, "speaker": "bea", "cam": "cart55", "mood": "day", "text": "“Carlo, tingnan mo 'yung katabi mo oh, nilalangaw na.”"}, {"t0": 42.8, "t1": 46.1, "speaker": "bea", "cam": "cart55", "mood": "day", "text": "“₱120 sa bangketa? Sinong bibili diyan?”"}, {"t0": 46.3, "t1": 48.6, "speaker": "carlo", "cam": "cart55", "mood": "day", "text": "“May bibili diyan, Bea, abangan mo.”"}, {"t0": 48.9, "t1": 51.8, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Saktong may dumaang team lead na nagmamadali sa meeting."}, {"t0": 52.0, "t1": 54.1, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Nakita niya ang haba ng pila kay Carlo,"}, {"t0": 54.2, "t1": 58.6, "speaker": "narrator", "cam": "taas", "mood": "day", "sfx": "cash", "text": "kaya dumiretso siya kay Marco at nagbayad agad ng ₱120."}, {"t0": 58.8, "t1": 64.6, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Pero kahit may iilang bumibili kay Marco, malayong-malayo pa rin ang benta niya."}, {"t0": 64.9, "t1": 69.0, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "chime", "text": "Pagdating ng alas-syete ng gabi, sabay nang nagsara ang dalawang pwesto."}, {"t0": 69.2, "t1": 71.0, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Pre, magkano total natin today?”"}, {"t0": 71.2, "t1": 74.6, "speaker": "carlo", "cam": "golden", "mood": "golden", "sfx": "coin", "text": "“240 cups sa'kin! Record high natin 'to!”"}, {"t0": 74.7, "t1": 78.1, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Nice! 18 cups naman sa'kin—mga ayaw pumila.”"}, {"t0": 78.3, "t1": 84.4, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Parehong timpla lang naman, nilagyan ko lang ng brown paper sleeve, benta na ng ₱120!”"}, {"t0": 84.6, "t1": 90.9, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "reveal", "text": "Doon malalaman kung bakit hindi nag-aalala si Marco kahit kakaunti ang customers niya."}, {"t0": 91.2, "t1": 97.6, "speaker": "narrator", "cam": "golden", "mood": "golden", "text": "Akala ng lahat magkalaban sila—pero magkaibigan at business partners pala sina Carlo at Marco."}, {"t0": 97.8, "t1": 102.6, "speaker": "narrator", "cam": "golden", "mood": "golden", "text": "Iisa lang ang espresso machine nila sa likod ng trapal, at 50-50 sila sa kita."}, {"t0": 102.8, "t1": 105.1, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "reveal", "text": "Ang diskarte nila? Price anchoring."}, {"t0": 105.3, "t1": 110.8, "speaker": "narrator", "cam": "cart55", "mood": "golden", "text": "Kung nag-solo si Carlo sa ₱55, iisipin ng tao na mahal ito para sa street coffee."}, {"t0": 111.0, "t1": 115.9, "speaker": "narrator", "cam": "ref", "mood": "golden", "text": "Pero dahil may ₱120 sa tabi niya, biglang naging sulit tingnan ang kape niya—"}, {"t0": 116.1, "t1": 122.0, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "bell", "text": "habang sinasalo naman ni Marco ang mga handang magbayad ng mas mahal para hindi pumila."}];
-const STORY_ENV = [5, 75, 83, 56, 26, 36, 20, 27, 41, 42, 11, 43, 29, 3, 41, 27, 18, 8, 18, 22, 10, 23, 27, 17, 23, 23, 50, 7, 20, 9, 19, 23, 21, 18, 18, 12, 10, 23, 16, 5, 51, 14, 18, 28, 22, 33, 23, 8, 15, 17, 14, 23, 6, 1, 0, 1, 46, 17, 29, 17, 40, 35, 22, 8, 58, 44, 15, 8, 1, 1, 28, 16, 18, 27, 50, 4, 42, 16, 14, 11, 40, 21, 14, 12, 25, 9, 29, 21, 0, 0, 0, 74, 52, 13, 23, 19, 41, 35, 16, 4, 55, 37, 27, 4, 44, 42, 19, 26, 30, 31, 7, 7, 3, 0, 5, 34, 50, 30, 25, 33, 50, 9, 51, 17, 13, 29, 42, 19, 24, 15, 22, 51, 23, 28, 27, 27, 17, 5, 21, 5, 0, 0, 0, 30, 32, 34, 64, 18, 27, 9, 25, 35, 35, 3, 0, 0, 41, 34, 15, 10, 31, 35, 12, 44, 41, 38, 23, 28, 24, 23, 39, 28, 30, 31, 21, 8, 16, 3, 0, 23, 28, 14, 32, 42, 15, 30, 33, 45, 34, 63, 31, 25, 12, 27, 37, 10, 39, 8, 0, 0, 6, 77, 36, 68, 30, 25, 8, 35, 75, 14, 11, 50, 54, 12, 28, 9, 33, 35, 5, 63, 69, 0, 0, 0, 4, 45, 31, 36, 21, 39, 34, 18, 7, 1, 7, 42, 47, 11, 24, 24, 100, 57, 1, 2, 37, 85, 60, 35, 70, 35, 4, 1, 0, 35, 30, 7, 18, 70, 68, 6, 77, 18, 12, 35, 25, 27, 17, 63, 50, 7, 0, 31, 38, 42, 26, 42, 44, 56, 44, 9, 0, 35, 36, 35, 91, 80, 17, 60, 59, 58, 71, 73, 10, 3, 0, 0, 0, 68, 52, 68, 43, 73, 28, 22, 14, 0, 42, 41, 55, 5, 21, 51, 16, 46, 40, 8, 30, 34, 21, 21, 28, 24, 19, 16, 2, 0, 35, 39, 37, 13, 11, 24, 15, 5, 24, 47, 48, 47, 22, 27, 23, 22, 18, 15, 14, 44, 7, 17, 14, 14, 13, 19, 19, 9, 0, 0, 1, 44, 47, 19, 14, 26, 21, 38, 31, 38, 29, 50, 41, 28, 8, 0, 13, 44, 18, 26, 31, 31, 22, 20, 20, 48, 14, 18, 12, 22, 37, 21, 20, 24, 25, 32, 24, 15, 2, 0, 0, 26, 57, 37, 59, 16, 0, 8, 18, 27, 28, 34, 27, 40, 42, 27, 30, 37, 22, 2, 0, 29, 73, 43, 46, 29, 45, 36, 38, 24, 4, 0, 25, 56, 29, 28, 23, 7, 55, 29, 17, 5, 73, 17, 17, 41, 71, 23, 31, 45, 21, 36, 5, 0, 13, 28, 16, 39, 27, 27, 32, 42, 41, 15, 4, 0, 6, 26, 21, 41, 31, 41, 36, 19, 57, 21, 54, 48, 51, 39, 9, 0, 13, 36, 31, 33, 36, 33, 9, 0, 0, 0, 5, 61, 35, 16, 34, 34, 19, 44, 31, 27, 14, 19, 27, 21, 20, 9, 27, 30, 23, 40, 27, 27, 29, 17, 25, 19, 5, 18, 7, 2, 0, 10, 37, 20, 13, 45, 31, 30, 20, 38, 45, 48, 28, 17, 17, 26, 23, 22, 10, 23, 11, 19, 4, 0, 19, 55, 31, 25, 27, 40, 46, 22, 18, 23, 36, 31, 51, 6, 27, 14, 27, 10, 23, 10, 28, 68, 37, 12, 26, 36, 16, 21, 19, 31, 43, 22, 23, 23, 17, 22, 30, 13, 9, 18, 6, 13, 4, 3, 0, 0, 14, 73, 42, 31, 30, 13, 25, 24, 12, 14, 21, 33, 24, 36, 34, 28, 22, 22, 27, 27, 20, 3, 10, 3, 0, 15, 32, 27, 26, 32, 22, 29, 34, 37, 48, 12, 31, 32, 22, 22, 36, 7, 23, 17, 15, 0, 28, 6, 34, 25, 14, 10, 17, 18, 23, 6, 22, 6, 0, 0, 0, 14, 35, 31, 24, 59, 38, 22, 38, 31, 33, 52, 27, 31, 30, 28, 34, 10, 0, 1, 9, 37, 45, 39, 30, 39, 27, 24, 14, 39, 39, 21, 22, 30, 37, 32, 12, 18, 10, 4, 14, 4, 0, 0, 12, 63, 45, 0, 0, 24, 17, 49, 21, 41, 44, 44, 39, 32, 25, 16, 24, 8, 2, 0, 35, 45, 38, 44, 17, 42, 6, 17, 93, 18, 20, 36, 59, 14, 61, 42, 28, 36, 16, 2, 10, 51, 32, 56, 40, 77, 33, 64, 14, 23, 18, 48, 46, 1, 6, 16, 41, 52, 39, 15, 9, 5, 0, 26, 45, 20, 27, 50, 27, 16, 28, 21, 52, 57, 25, 29, 9, 0, 11, 20, 31, 49, 41, 22, 32, 36, 29, 37, 5, 0, 10, 37, 45, 28, 12, 21, 11, 44, 41, 29, 28, 35, 13, 28, 30, 31, 18, 20, 16, 4, 0, 29, 71, 32, 59, 34, 43, 28, 27, 14, 64, 31, 43, 43, 23, 17, 6, 21, 23, 2, 4, 65, 57, 28, 36, 44, 29, 45, 29, 41, 55, 46, 35, 31, 9, 50, 83, 18, 17, 22, 7, 0, 0, 4, 51, 47, 45, 29, 42, 48, 54, 27, 24, 12, 19, 18, 13, 27, 37, 20, 40, 36, 26, 13, 6, 17, 24, 29, 30, 9, 3, 18, 15, 17, 23, 18, 18, 33, 27, 34, 26, 11, 25, 29, 17, 8, 11, 0, 18, 22, 8, 18, 30, 24, 30, 14, 40, 32, 9, 29, 12, 20, 27, 10, 11, 15, 6, 0, 0, 1, 30, 25, 23, 68, 58, 38, 28, 44, 51, 28, 0, 10, 39, 5, 41, 39, 31, 40, 11, 22, 27, 10, 0, 0, 60, 55, 40, 38, 5, 29, 23, 13, 23, 27, 37, 12, 12, 6, 53, 8, 22, 5, 34, 36, 15, 19, 8, 33, 20, 8, 20, 18, 5, 53, 37, 39, 24, 14, 18, 18, 5, 13, 14, 1, 0, 0, 27, 20, 18, 35, 51, 28, 24, 17, 5, 50, 28, 21, 23, 13, 26, 24, 19, 9, 30, 22, 33, 12, 26, 9, 18, 28, 21, 4, 0, 22, 19, 2, 31, 16, 14, 14, 27, 4, 18, 31, 32, 18, 21, 5, 16, 6, 26, 4, 0, 0, 18, 19, 22, 7, 64, 28, 28, 33, 58, 26, 0, 0, 26, 83, 45, 8, 16, 37, 13, 22, 11, 3, 2, 0, 0, 36, 36, 40, 10, 58, 49, 17, 12, 23, 55, 29, 20, 18, 11, 33, 13, 14, 40, 9, 31, 27, 6, 6, 4, 1, 6, 19, 17, 14, 19, 18, 23, 9, 40, 31, 21, 22, 23, 30, 27, 12, 14, 35, 10, 40, 18, 12, 8, 9, 20, 1, 30, 8, 13, 6, 0, 0, 66, 49, 31, 80, 41, 23, 34, 23, 45, 26, 26, 25, 45, 17, 44, 18, 9, 42, 10, 11, 11, 21, 20, 23, 29, 12, 0, 8, 29, 18, 48, 32, 18, 21, 11, 18, 23, 17, 11, 23, 27, 27, 22, 16, 8, 21, 18, 11, 1, 0, 0, 33, 64, 36, 13, 23, 40, 27, 30, 53, 26, 26, 27, 31, 49, 6, 33, 14, 27, 27, 23, 8, 36, 36, 19, 18, 23, 29, 28, 32, 9, 35, 47, 33, 8, 21, 20, 27, 14, 22, 30, 39, 18, 0, 41, 37, 32, 35, 21, 30, 17, 23, 11, 38, 30, 23, 20, 5, 0, 0];
+// --- Story Narration Timeline (synced to audio/narration.mp3 — embedded base64!) ---
+const STORY_SUBS = __STORY_SUBS_JSON__;
+const STORY_ENV = __STORY_ENV_JSON__;
 const STORY_ENV_HZ = 10;
 const STORY_DUR = 121.97;
+const RENDER_FPS = 60;
 
+const SCENES = [
+  { id: 1,  s: 0.0,  e: 5.6,   label: 'SCENE 1 · AERIAL DIVE', short: '1 Dive',    mood: 'day' },
+  { id: 2,  s: 5.6,  e: 9.1,   label: 'SCENE 2 · ₱55 CART',    short: '2 ₱55',     mood: 'day' },
+  { id: 3,  s: 9.1,  e: 20.1,  label: 'SCENE 3 · ALTA ₱120',   short: '3 ALTA',    mood: 'day' },
+  { id: 4,  s: 20.1, e: 25.3,  label: 'SCENE 4 · MARCO',       short: '4 Marco',   mood: 'day' },
+  { id: 5,  s: 25.3, e: 29.7,  label: 'SCENE 5 · CARLO',       short: '5 Carlo',   mood: 'day' },
+  { id: 6,  s: 29.7, e: 35.7,  label: 'SCENE 6 · QUEUE GAP',   short: '6 Queue',   mood: 'day' },
+  { id: 7,  s: 35.7, e: 48.9,  label: 'SCENE 7 · BEA ASKS',    short: '7 Bea',     mood: 'day' },
+  { id: 8,  s: 48.9, e: 64.9,  label: 'SCENE 8 · TEAM LEAD',   short: '8 Lead',    mood: 'day' },
+  { id: 9,  s: 64.9, e: 91.2,  label: 'SCENE 9 · CLOSING',     short: '9 Stats',   mood: 'golden' },
+  { id: 10, s: 91.2, e: 122.0, label: 'SCENE 10 · REVEAL',     short: '10 Reveal', mood: 'golden' }
+];
+
+function getSceneForTime(t) {
+  for (let i = 0; i < SCENES.length; i++) {
+    if (t >= SCENES[i].s && t < SCENES[i].e) return SCENES[i];
+  }
+  return SCENES[SCENES.length - 1];
+}
+
+// --- UI refs ---
 const narAudio = document.getElementById('narration-audio');
+const btnPlay = document.getElementById('btn-play');
 const btnStory = document.getElementById('btn-story');
 const btnStoryRestart = document.getElementById('btn-story-restart');
+const scrub = document.getElementById('scrub');
+const readout = document.getElementById('frame-readout');
+const selSpeed = document.getElementById('sel-speed');
 const storyTimeEl = document.getElementById('story-time');
 const storySeekEl = document.getElementById('story-seek');
 const chkSubs = document.getElementById('chk-subs');
 const chkSfx = document.getElementById('chk-sfx');
+const chkGolden = document.getElementById('chk-golden');
+const chkCar = document.getElementById('chk-car');
+const audioStatus = document.getElementById('audio-status');
+const scenePill = document.getElementById('scene-pill');
+const framePill = document.getElementById('frame-pill');
+const priceRow = document.getElementById('price-row');
+const statsRow = document.getElementById('stats-row');
+const titleBadge = document.getElementById('title-badge');
 const subOverlay = document.getElementById('sub-overlay');
 const subSpeaker = document.getElementById('sub-speaker');
 const subText = document.getElementById('sub-text');
+const shotBtns = [...document.querySelectorAll('button.shot')];
+const sceneStrip = document.getElementById('scene-strip');
+
+const sceneBtns = SCENES.map((sc) => {
+  const b = document.createElement('button');
+  b.className = 's-btn';
+  b.textContent = sc.short;
+  b.title = `${sc.label} (${sc.s.toFixed(1)}s)`;
+  b.addEventListener('click', () => seekStoryTo(sc.s + 0.02));
+  sceneStrip.appendChild(b);
+  return b;
+});
 
 function fmtSec(s) {
   if (!isFinite(s)) return '0:00';
   return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 }
 
+// --- Web Audio API Café BGM + City Ambience + Timed SFX ---
 let audioCtx = null, bgmGain = null, bgmTimer = null, ambSource = null;
 function ensureAudioCtx() {
   try {
@@ -1516,19 +1576,19 @@ function startBgm() {
       ambSource = audioCtx.createBufferSource();
       ambSource.buffer = buf; ambSource.loop = true;
       const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 340;
-      const g = audioCtx.createGain(); g.gain.value = 0.05;
+      const g = audioCtx.createGain(); g.gain.value = 0.045;
       ambSource.connect(lp); lp.connect(g); g.connect(bgmGain); ambSource.start();
     }
     if (!bgmTimer) {
       const chords = [[261.63,329.63,392,493.88],[220,261.63,329.63,392],[174.61,220,261.63,329.63],[196,246.94,293.66,349.23]];
       let step = 0;
       const hit = () => {
-        if (!audioCtx || !chkSfx.checked || narAudio.paused) return;
+        if (!audioCtx || !chkSfx.checked || !isPlayingStory) return;
         const now = audioCtx.currentTime;
         chords[step % chords.length].forEach((f, i) => {
           const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
           o.type = i % 2 === 0 ? 'sine' : 'triangle'; o.frequency.setValueAtTime(f, now);
-          g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.055, now + 0.08);
+          g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.045, now + 0.08);
           g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
           o.connect(g); g.connect(bgmGain); o.start(now); o.stop(now + 2.5);
         });
@@ -1536,7 +1596,7 @@ function startBgm() {
       };
       hit(); bgmTimer = setInterval(hit, 2600);
     }
-    bgmGain.gain.setTargetAtTime(0.11, audioCtx.currentTime, 0.15);
+    bgmGain.gain.setTargetAtTime(0.09, audioCtx.currentTime, 0.15);
   } catch (_) {}
 }
 function pauseBgm() {
@@ -1562,125 +1622,440 @@ function playSfx(kind) {
   } catch (_) {}
 }
 
-let lastSubIdx = -1, lastCueKey = '', activeSpeaker = 'narrator', envAmp = 0;
-function updateStory() {
-  const dur = (narAudio && isFinite(narAudio.duration) && narAudio.duration > 0) ? narAudio.duration : STORY_DUR;
-  const ct = narAudio ? narAudio.currentTime : 0;
-  storySeekEl.value = String(Math.round((ct / dur) * 100));
-  storyTimeEl.textContent = `${fmtSec(ct)} / ${fmtSec(dur)}`;
-  const ei = Math.min(STORY_ENV.length - 1, Math.max(0, Math.floor(ct * STORY_ENV_HZ)));
-  envAmp = (!narAudio.paused) ? (STORY_ENV[ei] / 100) : 0;
+// --- State ---
+const RENDER_MODE = new URLSearchParams(window.location.search).get('render') === '1';
+if (RENDER_MODE) {
+  document.body.classList.add('render-mode');
+  resize();
+}
 
+let isPlayingStory = false;
+let storyTime = 0; // master timeline in seconds (0..121.97)
+let speedMul = 1.0;
+let freeOrbit = false;
+let presetAnim = null;
+let lastSubIdx = -1;
+let curSceneId = -1;
+let audioOk = true;
+let goldenOverride = null;
+
+function setActiveShotBtn(el) {
+  shotBtns.forEach((b) => b.classList.toggle('active', b === el));
+}
+
+function updatePlayButtons() {
+  btnPlay.textContent = isPlayingStory ? 'Pause' : 'Play';
+  btnStory.textContent = isPlayingStory ? '⏸ Pause Story' : '▶ Play Story';
+  btnStory.style.background = isPlayingStory ? '#facc15' : '#22c55e';
+  btnStory.style.borderColor = isPlayingStory ? '#facc15' : '#22c55e';
+}
+
+function renderStoryAtTime(t, wallElapsed, allowSfx) {
+  t = Math.max(0, Math.min(STORY_DUR, t));
+  const frameIdx = Math.floor(t * RENDER_FPS);
+  const sc = getSceneForTime(t);
+  const localT = t - sc.s;
+  const scDur = Math.max(0.01, sc.e - sc.s);
+  const p = clamp01(localT / scDur);
+
+  // Transport & HUD readouts
+  scrub.value = String(t.toFixed(2));
+  storySeekEl.value = String(t.toFixed(2));
+  const fmtNow = `${fmtSec(t)} / ${fmtSec(STORY_DUR)}`;
+  readout.textContent = fmtNow;
+  storyTimeEl.textContent = fmtNow;
+  framePill.textContent = `F${String(frameIdx).padStart(4, '0')} / ${t.toFixed(2)}s`;
+
+  if (sc.id !== curSceneId) {
+    curSceneId = sc.id;
+    scenePill.textContent = sc.label;
+    sceneBtns.forEach((b, i) => b.classList.toggle('active', i === sc.id - 1));
+  }
+
+  // Lighting mood (follows scene automatically unless user manually toggled golden checkbox)
+  const wantGold = goldenOverride !== null ? goldenOverride : (sc.mood === 'golden');
+  if (wantGold !== curMoodGolden) {
+    applyMood(wantGold);
+    chkGolden.checked = wantGold;
+  }
+
+  // Timed overlay chips & title card (Three Sisters-style graphic beats)
+  priceRow.classList.toggle('show', (t >= 5.6 && t < 19.9) || (t >= 20.1 && t < 29.5));
+  statsRow.classList.toggle('show', t >= 71.2 && t < 86.0);
+  titleBadge.classList.toggle('show', t >= 102.5 && t < 116.5);
+
+  // Envelope amplitude for strict active-speaker lip-sync
+  const envIdx = Math.min(STORY_ENV.length - 1, Math.max(0, Math.floor(t * STORY_ENV_HZ)));
+  const activeAnim = isPlayingStory || RENDER_MODE;
+  const envAmp = activeAnim ? (STORY_ENV[envIdx] / 100) : 0;
+
+  // Subtitle lookup (visible from frame 0 like Three Sisters!)
   let sIdx = -1;
   for (let i = 0; i < STORY_SUBS.length; i++) {
-    if (ct >= STORY_SUBS[i].t0 && ct <= STORY_SUBS[i].t1) { sIdx = i; break; }
+    if (t >= STORY_SUBS[i].t0 && t <= STORY_SUBS[i].t1) { sIdx = i; break; }
   }
-  if (chkSubs.checked && sIdx >= 0 && (!narAudio.paused || ct > 0.05)) {
-    const c = STORY_SUBS[sIdx];
-    activeSpeaker = c.speaker || 'narrator';
+  const cue = sIdx >= 0 ? STORY_SUBS[sIdx] : (t < 0.6 ? STORY_SUBS[0] : null);
+  let activeSpeaker = 'narrator';
+  if (chkSubs.checked && cue) {
+    activeSpeaker = cue.speaker || 'narrator';
     subOverlay.classList.remove('hidden');
-    subText.textContent = c.text;
-    if (c.speaker && c.speaker !== 'narrator') {
+    subText.textContent = cue.text;
+    if (cue.speaker && cue.speaker !== 'narrator') {
       subSpeaker.style.display = 'inline-block';
-      subSpeaker.textContent = c.speaker.toUpperCase();
-      subSpeaker.className = 'sub-speaker ' + c.speaker;
-    } else { subSpeaker.style.display = 'none'; }
-    if (sIdx !== lastSubIdx && !narAudio.paused) {
+      subSpeaker.textContent = cue.speaker.toUpperCase();
+      subSpeaker.className = 'sub-speaker ' + cue.speaker;
+    } else {
+      subSpeaker.style.display = 'none';
+    }
+    if (allowSfx && sIdx >= 0 && sIdx !== lastSubIdx) {
       lastSubIdx = sIdx;
-      const ck = `${c.cam}:${c.mood}`;
-      if (ck !== lastCueKey) {
-        lastCueKey = ck;
-        playing = false; freeOrbit = true; btnPlay.textContent = 'Play';
-        const p = PRESETS[c.cam] || PRESETS.ref;
-        presetAnim = { sp: camera.position.clone(), sl: controls.target.clone(), ep: p.pos.clone(), el: p.look.clone(), t: 0 };
-        const isGold = c.mood === 'golden';
-        document.getElementById('chk-golden').checked = isGold;
-        applyMood(isGold);
-      }
-      if (c.sfx) playSfx(c.sfx);
+      if (cue.sfx) playSfx(cue.sfx);
     }
   } else {
-    activeSpeaker = 'narrator';
     subOverlay.classList.add('hidden');
+  }
+
+  // Animated boulevard car (drives across boulevard in intro dive AND loops gently during daytime!)
+  const carDrive = sc.id === 1 ? p : ((t * 0.14) % 1);
+  car.position.x = -14 + carDrive * 36;
+  car.visible = chkCar.checked;
+
+  // Trees sway + coffee steam wisps
+  const st = activeAnim ? t : wallElapsed;
+  for (const tr of animatedTrees) tr.userData.update(st);
+  for (const pf of steamPuffs) {
+    const u = (st * pf.speed + pf.phase) % 1;
+    pf.sp.position.set(pf.bx + Math.sin(st * 2 + pf.phase * 6) * 0.07, pf.by + u * 0.72, pf.bz);
+    pf.sp.scale.setScalar(0.14 + u * 0.28);
+    pf.sp.material.opacity = (1 - u) * 0.4;
+  }
+
+  // Character Choreography
+  const marco = actorById.taas_barista;
+  const carlo = actorById.migs_vendor;
+  const bea = actorById.q2;
+  const buyer = actorById.taas_buyer;
+  const walker = actorById.hero_walker;
+  const isClosing = t >= 64.9;
+
+  // Queue characters visible during day, disperse at closing time (64.9s+)
+  for (const a of actorMeshes) {
+    if (a.cfg.isQueue) setActorVisible(a, !isClosing);
+  }
+
+  // Hero walker (orange shirt) strides from foreground right toward ₱55 queue during intro dive (0..6.5s)
+  if (walker) {
+    const wt = clamp01((t - 0.8) / 4.8);
+    const wx = -0.35 + wt * -2.15;
+    const wz = 4.65 + wt * -2.15;
+    const bob = wt < 1 ? Math.abs(Math.sin(t * 7.8)) * 0.05 : 0;
+    setActorPos(walker, wx, bob, wz, 0.04);
+    if (walker.walkTex && wt < 1) {
+      setActorTex(walker, walker.walkTex[Math.floor(t * 5.2) % 2]);
+    } else {
+      setActorTex(walker, walker.baseTex);
+    }
+    setActorVisible(walker, !isClosing);
+  }
+
+  // Team Lead / ALTA Buyer (youth_jomar) choreography:
+  // During Scene 1–7: walks casually away from ALTA carrying iced coffee (matching f095!)
+  // During Scene 8 (48.9–64.9s): full story beat — walks in left → pauses at Carlo's long queue → strides to ALTA → buys ₱120 → walks right!
+  if (buyer) {
+    if (isClosing) {
+      setActorVisible(buyer, false);
+    } else if (t < 48.9) {
+      setActorVisible(buyer, true);
+      const u = clamp01(t / 5.6);
+      const bx = 0.95 - u * 0.82;
+      setActorPos(buyer, bx, 0, buyer.cfg.z, 0.14);
+      setActorTex(buyer, buyer.baseTex);
+      buyer.mesh.rotation.z = 0;
+    } else {
+      setActorVisible(buyer, true);
+      let bx = -5.6, bz = 2.6, walking = true, rot = 0.25, hasCup = false;
+      if (t < 52.0) {
+        const u = smoothstep((t - 48.9) / 3.1);
+        bx = -5.6 + u * 2.85;
+        bz = 2.6 - u * 0.7;
+      } else if (t < 54.2) {
+        bx = -2.75; bz = 1.9; walking = false; rot = 0.08;
+      } else if (t < 57.2) {
+        const u = smoothstep((t - 54.2) / 3.0);
+        bx = -2.75 + u * 4.55;
+        bz = 1.9 - u * 1.1;
+      } else if (t < 59.8) {
+        bx = 1.8; bz = 0.8; walking = false; rot = -0.25; hasCup = t > 58.0;
+      } else {
+        const u = smoothstep((t - 59.8) / 5.0);
+        bx = 1.8 + u * 4.4;
+        bz = 0.8 + u * 1.4;
+        hasCup = true;
+      }
+      const stride = walking ? Math.abs(Math.sin(t * 8.4)) * 0.06 : 0;
+      setActorPos(buyer, bx, stride, bz, rot);
+      buyer.mesh.rotation.z = walking ? Math.sin(t * 8.4) * 0.045 : 0;
+      if (buyer.walkTex) {
+        setActorTex(buyer, (walking && !hasCup) ? buyer.walkTex[Math.floor(t * 5.8) % 2] : buyer.walkTex[2]);
+      }
+    }
+  }
+
+  // Marco & Carlo positions (behind stalls during day; walk out to meet side-by-side at closing time!)
+  if (marco && carlo) {
+    if (isClosing) {
+      const join = smoothstep((t - 64.9) / 3.8);
+      const mx = marco.cfg.x + (0.72 - marco.cfg.x) * join;
+      const mz = marco.cfg.z + (1.45 - marco.cfg.z) * join;
+      const cx = carlo.cfg.x + (-0.72 - carlo.cfg.x) * join;
+      const cz = carlo.cfg.z + (1.45 - carlo.cfg.z) * join;
+      const wm = join < 0.98 ? Math.abs(Math.sin(t * 7.2)) * 0.045 : 0;
+      const wc = join < 0.98 ? Math.abs(Math.sin(t * 7.2 + 0.9)) * 0.045 : 0;
+      setActorPos(marco, mx, wm, mz, -0.22);
+      setActorPos(carlo, cx, wc, cz, 0.22);
+    } else {
+      setActorPos(marco, marco.cfg.x, 0, marco.cfg.z, marco.cfg.rotY);
+      setActorPos(carlo, carlo.cfg.x, 0, carlo.cfg.z, carlo.cfg.rotY);
+    }
+  }
+
+  // Strict active-speaker REAL JJ Stine lip-sync (closed / EE / AH visemes) + breathing + gentle sway
+  const spMap = { taas_barista: 'marco', migs_vendor: 'carlo', q2: 'bea' };
+  for (const a of actorMeshes) {
+    if (!a.mesh.visible) continue;
+    const role = spMap[a.cfg.id];
+    const talking = activeAnim && role && role === activeSpeaker && envAmp > 0.08;
+    const isBeaScene = a.cfg.isBea && t >= 35.7 && t < 48.9;
+
+    if (a.talkTex && (a.cfg.isSpeaker || isBeaScene)) {
+      if (talking) {
+        const beat = Math.sin(t * 17.5 + a.phase);
+        const key = (envAmp > 0.45 && beat > -0.1) ? 'open' : (beat > -0.45 ? 'mid' : 'closed');
+        setActorTex(a, a.talkTex[key]);
+      } else if (isBeaScene) {
+        setActorTex(a, a.talkTex.closed);
+      } else {
+        setActorTex(a, a.talkTex.closed);
+      }
+    } else if (a.cfg.isBea && !isBeaScene) {
+      setActorTex(a, a.baseTex);
+    }
+
+    const breath = 1.0 + Math.sin(st * (talking ? 12.0 : 2.1) + a.phase) * (talking ? 0.018 + envAmp * 0.04 : 0.012);
+    a.mesh.scale.set(talking ? 1.0 + envAmp * 0.018 : 1.0, breath, 1.0);
+    if (!a.cfg.isTeamLead) {
+      a.mesh.rotation.z = talking ? Math.sin(st * 7.5 + a.phase) * 0.042 * envAmp : 0;
+    }
+    const dx = camera.position.x - a.mesh.position.x;
+    const dz = camera.position.z - a.mesh.position.z;
+    a.mesh.rotation.y = Math.atan2(dx, dz) * 0.36 + (a.cfg.rotY || 0) * 0.64;
+  }
+
+  // Deterministic Camera Choreography (yields immediately when user drags to orbit!)
+  if (!freeOrbit || RENDER_MODE) {
+    let camPos, camLook;
+    if (sc.id === 1) {
+      // Exact One-Take Aerial Dive matching frames 001 → 100!
+      const dive = getDiveCamera(clamp01(t / 5.55));
+      camPos = dive.pos;
+      camLook = dive.look;
+    } else if (sc.id === 2 || sc.id === 5) {
+      camPos = new THREE.Vector3(-2.35 + Math.sin(p * 1.4) * 0.25, 1.72, 4.35 - p * 0.3);
+      camLook = new THREE.Vector3(-2.35, 1.45, -0.25);
+    } else if (sc.id === 3 || sc.id === 4) {
+      camPos = new THREE.Vector3(1.18 - Math.sin(p * 1.2) * 0.22, 1.78, 4.55 - p * 0.35);
+      camLook = new THREE.Vector3(2.22, 1.60, -0.2);
+    } else if (sc.id === 6) {
+      camPos = new THREE.Vector3(-0.7 + p * 1.2, 2.55, 10.6);
+      camLook = new THREE.Vector3(-0.25, 1.65, -0.5);
+    } else if (sc.id === 7) {
+      camPos = new THREE.Vector3(-2.65, 1.72, 4.55);
+      camLook = new THREE.Vector3(-2.58, 1.38, 0.35);
+    } else if (sc.id === 8) {
+      const fx = buyer ? buyer.mesh.position.x * 0.42 : 0;
+      camPos = new THREE.Vector3(fx, 2.15, 9.2 - Math.sin(p * Math.PI) * 1.2);
+      camLook = new THREE.Vector3(fx * 0.85, 1.48, 0.45);
+    } else if (sc.id === 9) {
+      camPos = new THREE.Vector3(0.0 + Math.sin(p * 1.4) * 0.35, 1.85, 6.25 - p * 0.35);
+      camLook = new THREE.Vector3(0.0, 1.42, 0.95);
+    } else {
+      camPos = new THREE.Vector3(-0.15, 2.0 + p * 0.65, 6.8 + p * 4.2);
+      camLook = new THREE.Vector3(-0.1, 1.85, -0.6);
+    }
+    camera.position.copy(camPos);
+    controls.target.copy(camLook);
+    controls.update();
   }
 }
 
-btnStory.addEventListener('click', () => {
-  if (narAudio.paused) {
-    narAudio.play(); startBgm();
-    btnStory.textContent = '⏸ Pause Story'; btnStory.style.background = '#facc15';
-  } else {
-    narAudio.pause(); pauseBgm();
-    btnStory.textContent = '▶ Play Story'; btnStory.style.background = '#22c55e';
+function startStoryPlayback(restart = false) {
+  freeOrbit = false;
+  presetAnim = null;
+  goldenOverride = null;
+  if (restart) {
+    storyTime = 0;
+    lastSubIdx = -1;
+    try { narAudio.currentTime = 0; } catch (_) {}
+  } else if (storyTime >= STORY_DUR - 0.1) {
+    storyTime = 0;
+    lastSubIdx = -1;
+    try { narAudio.currentTime = 0; } catch (_) {}
   }
-});
-btnStoryRestart.addEventListener('click', () => {
-  narAudio.currentTime = 0; lastSubIdx = -1; lastCueKey = '';
-  narAudio.play(); startBgm();
-  btnStory.textContent = '⏸ Pause Story'; btnStory.style.background = '#facc15';
-});
-storySeekEl.addEventListener('input', () => {
-  const dur = (narAudio && isFinite(narAudio.duration) && narAudio.duration > 0) ? narAudio.duration : STORY_DUR;
-  narAudio.currentTime = (parseFloat(storySeekEl.value) / 100) * dur;
-  lastSubIdx = -1; lastCueKey = ''; updateStory();
-});
-chkSfx.addEventListener('change', () => {
-  if (chkSfx.checked && !narAudio.paused) startBgm(); else pauseBgm();
-});
-narAudio.addEventListener('loadedmetadata', updateStory);
-narAudio.addEventListener('ended', () => {
-  btnStory.textContent = '▶ Play Story'; btnStory.style.background = '#22c55e';
-  pauseBgm(); lastSubIdx = -1; lastCueKey = '';
+  isPlayingStory = true;
+  updatePlayButtons();
+  setActiveShotBtn(shotBtns[0]);
+  startBgm();
+  if (narAudio && narAudio.src) {
+    try {
+      const pr = narAudio.play();
+      if (pr && typeof pr.catch === 'function') {
+        pr.then(() => {
+          audioOk = true;
+          audioStatus.textContent = '● Playing embedded narration audio';
+          audioStatus.style.color = '#86efac';
+        }).catch(() => {
+          audioOk = false;
+          audioStatus.textContent = '● Visual playback running (click again if browser muted audio)';
+          audioStatus.style.color = '#fde047';
+        });
+      }
+    } catch (_) {
+      audioOk = false;
+    }
+  }
+}
+
+function pauseStoryPlayback() {
+  isPlayingStory = false;
+  updatePlayButtons();
+  pauseBgm();
+  try { narAudio.pause(); } catch (_) {}
+}
+
+function seekStoryTo(sec) {
+  storyTime = Math.max(0, Math.min(STORY_DUR, sec));
+  freeOrbit = false;
+  presetAnim = null;
+  lastSubIdx = -1;
+  goldenOverride = null;
+  try { narAudio.currentTime = storyTime; } catch (_) {}
+  renderStoryAtTime(storyTime, storyTime, false);
+  renderer.render(scene, camera);
+}
+
+// --- Wire controls ---
+btnPlay.addEventListener('click', () => isPlayingStory ? pauseStoryPlayback() : startStoryPlayback(false));
+btnStory.addEventListener('click', () => isPlayingStory ? pauseStoryPlayback() : startStoryPlayback(false));
+btnStoryRestart.addEventListener('click', () => startStoryPlayback(true));
+
+scrub.addEventListener('input', () => seekStoryTo(parseFloat(scrub.value) || 0));
+storySeekEl.addEventListener('input', () => seekStoryTo(parseFloat(storySeekEl.value) || 0));
+selSpeed.addEventListener('change', () => {
+  speedMul = parseFloat(selSpeed.value) || 1;
+  try { narAudio.playbackRate = speedMul; } catch (_) {}
 });
 
+shotBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setActiveShotBtn(btn);
+    if (btn.dataset.mode === 'dive') {
+      seekStoryTo(0);
+      startStoryPlayback(true);
+    } else if (btn.dataset.frame !== undefined) {
+      pauseStoryPlayback();
+      const u = parseInt(btn.dataset.frame, 10) / 99;
+      seekStoryTo(u * 5.55);
+    } else if (btn.dataset.preset) {
+      pauseStoryPlayback();
+      freeOrbit = true;
+      const p = PRESETS[btn.dataset.preset];
+      presetAnim = {
+        sp: camera.position.clone(), sl: controls.target.clone(),
+        ep: p.pos.clone(), el: p.look.clone(), t: 0
+      };
+    }
+  });
+});
+
+renderer.domElement.addEventListener('pointerdown', () => {
+  freeOrbit = true;
+  presetAnim = null;
+});
+
+chkGolden.addEventListener('change', (e) => {
+  goldenOverride = e.target.checked;
+  applyMood(e.target.checked);
+});
+document.getElementById('chk-toon').addEventListener('change', (e) => {
+  window.__TOON_STYLE__ = e.target.checked;
+  rebuildAllCharacters();
+  renderStoryAtTime(storyTime, storyTime, false);
+});
+chkCar.addEventListener('change', () => renderStoryAtTime(storyTime, storyTime, false));
+chkSfx.addEventListener('change', () => {
+  if (chkSfx.checked && isPlayingStory) startBgm(); else pauseBgm();
+});
+narAudio.addEventListener('ended', () => {
+  pauseStoryPlayback();
+  storyTime = STORY_DUR;
+  renderStoryAtTime(storyTime, storyTime, false);
+});
+
+// Deterministic frame hooks for headless Chromium QA & MP4 export
+window.__COFFEE_RENDER_FRAME__ = (frameIdx) => {
+  freeOrbit = false; presetAnim = null; isPlayingStory = false;
+  storyTime = Math.max(0, Math.min(STORY_DUR, frameIdx / RENDER_FPS));
+  renderStoryAtTime(storyTime, storyTime, false);
+  renderer.render(scene, camera);
+  return true;
+};
+window.__TOTAL_FRAMES__ = Math.ceil(STORY_DUR * RENDER_FPS);
+window.__SET_FRAME__ = (frameIdx) => {
+  // Maps 0..99 directly across the 5.55s aerial dive opening (matching frames_100-moa4o3.zip!)
+  freeOrbit = false; presetAnim = null;
+  storyTime = (Math.max(0, Math.min(99, frameIdx)) / 99) * 5.55;
+  renderStoryAtTime(storyTime, storyTime, false);
+  renderer.render(scene, camera);
+};
+
+// Initial bake & boot at EXACT frame 001 (high diagonal BGC Mayumi Tower aerial view!)
+rebuildAllCharacters();
+renderStoryAtTime(0, 0, false);
+renderer.render(scene, camera);
+document.getElementById('loading-ov').classList.add('hidden');
+window.__READY__ = true;
+
 const clock = new THREE.Clock();
-const DIVE_DURATION = 6.6; // ~6.6s smooth one-take dive matching 100 frames
 function animate() {
+  if (RENDER_MODE) return;
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   skyUniforms.uTime.value = t;
-  updateStory();
 
-  if (playing && !freeOrbit) {
-    progress += (dt * speedMul) / DIVE_DURATION;
-    if (progress > 1) progress = 0;
-    applyDiveAt(progress);
-    syncReadout();
-  } else if (presetAnim) {
-    presetAnim.t = Math.min(1, presetAnim.t + dt * 1.45);
-    const e = presetAnim.t < 0.5 ? 4 * presetAnim.t ** 3 : 1 - Math.pow(-2 * presetAnim.t + 2, 3) / 2;
-    camera.position.lerpVectors(presetAnim.sp, presetAnim.ep, e);
-    controls.target.lerpVectors(presetAnim.sl, presetAnim.el, e);
-    if (presetAnim.t >= 1) presetAnim = null;
-  }
-
-  // Gentle wind sway on verified trees + rising coffee steam
-  for (const tr of animatedTrees) tr.userData.update(t);
-  for (const p of steamPuffs) {
-    const u = (t * p.speed + p.phase) % 1;
-    p.sp.position.set(p.bx + Math.sin(t * 2 + p.phase * 6) * 0.07, p.by + u * 0.72, p.bz);
-    p.sp.scale.setScalar(0.14 + u * 0.28);
-    p.sp.material.opacity = (1 - u) * 0.4;
-  }
-
-  // Breathing + speaking lip-sync bounce on active speaker (Marco / Carlo / Bea)
-  const spMap = { taas_barista: 'marco', migs_vendor: 'carlo', q2: 'bea' };
-  const isNarPlaying = narAudio && !narAudio.paused;
-  for (const a of actorMeshes) {
-    const talking = isNarPlaying && spMap[a.cfg.id] === activeSpeaker;
-    const breath = 1.0 + Math.sin(t * (talking ? 12.0 : 2.1) + a.phase) * (talking ? 0.02 + envAmp * 0.045 : 0.014);
-    a.mesh.scale.set(talking ? 1.0 + envAmp * 0.02 : 1.0, breath, 1.0);
-    a.mesh.rotation.z = talking ? Math.sin(t * 7.5 + a.phase) * 0.045 * envAmp : 0;
-    const dx = camera.position.x - a.mesh.position.x;
-    const dz = camera.position.z - a.mesh.position.z;
-    a.mesh.rotation.y = Math.atan2(dx, dz) * 0.38 + (a.cfg.rotY || 0) * 0.62;
+  if (isPlayingStory) {
+    if (audioOk && narAudio && !narAudio.paused && isFinite(narAudio.currentTime)) {
+      storyTime = narAudio.currentTime;
+    } else {
+      storyTime = Math.min(STORY_DUR, storyTime + dt * speedMul);
+      if (storyTime >= STORY_DUR) pauseStoryPlayback();
+    }
+    renderStoryAtTime(storyTime, t, true);
+  } else {
+    if (presetAnim) {
+      presetAnim.t = Math.min(1, presetAnim.t + dt * 1.45);
+      const e = presetAnim.t < 0.5 ? 4 * presetAnim.t ** 3 : 1 - Math.pow(-2 * presetAnim.t + 2, 3) / 2;
+      camera.position.lerpVectors(presetAnim.sp, presetAnim.ep, e);
+      controls.target.lerpVectors(presetAnim.sl, presetAnim.el, e);
+      if (presetAnim.t >= 1) presetAnim = null;
+    }
+    renderStoryAtTime(storyTime, t, false);
   }
 
   controls.update();
   renderer.render(scene, camera);
 }
-animate();
+if (!RENDER_MODE) animate();
 </script>
 </body>
 </html>
@@ -1692,6 +2067,7 @@ out_html = (
     .replace("{{GRIPS_CODE}}", grips.strip())
     .replace("{{PALM_CODE}}", palm_code)
     .replace("{{OAK_CODE}}", oak_code)
+    .replace("{{AUDIO_DATA_URI}}", audio_data_uri)
 )
 
 out_path = HERE / "PREVIEW_STUDIO.html"
