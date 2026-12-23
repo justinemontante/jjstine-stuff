@@ -9605,18 +9605,18 @@ scene.add(passCup, passBill);
 
 // --- 11. Continuous One-Take Aerial Dive Curve (exact match to frames 001 → 100!) ---
 const CAM_POS_CURVE = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-21.0, 35.0, 27.0), // f001: High diagonal aerial isometric over BGC intersection + crosswalk
-  new THREE.Vector3(-12.5, 25.0, 22.0), // f020: Diving smoothly counter-clockwise
-  new THREE.Vector3(-5.8, 14.5, 17.8),  // f035: Aligning squarely with Mayumi Tower canopy
-  new THREE.Vector3(-2.1, 6.9, 13.6),   // f055: Approaching queue & hero walker
-  new THREE.Vector3(-0.65, 3.05, 11.4), // f075: Dropping toward yellow tactile bollards
-  new THREE.Vector3(-0.25, 2.35, 11.05) // f100: Street-level hero shot framing BOTH full stalls, queue, bollards & Mayumi Tower!
+  new THREE.Vector3(13.8, 28.5, 16.5),  // f001: Reference-style high diagonal aerial over road + plaza
+  new THREE.Vector3(8.8, 21.0, 15.0),   // f020: Keeping the tall Mayumi Tower facade on frame
+  new THREE.Vector3(4.2, 14.5, 13.8),   // f035: Aligning the two stalls and queue below
+  new THREE.Vector3(1.0, 6.4, 11.8),    // f055: Beginning the walk-in dive toward the plaza
+  new THREE.Vector3(-0.4, 3.0, 11.4),   // f075: Dropping toward yellow tactile bollards
+  new THREE.Vector3(-0.25, 2.35, 11.05) // f100: Street-level hero shot framing both stalls, queue, bollards & tower
 ]);
 const CAM_LOOK_CURVE = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-4.2, 0.0, 3.0),
-  new THREE.Vector3(-2.2, 0.6, 1.5),
-  new THREE.Vector3(-1.0, 1.2, 0.4),
-  new THREE.Vector3(-0.7, 1.65, -0.35),
+  new THREE.Vector3(-3.0, -0.35, -1.6),
+  new THREE.Vector3(-2.4, 0.12, -1.3),
+  new THREE.Vector3(-1.6, 1.0, -0.8),
+  new THREE.Vector3(-0.8, 1.55, -0.35),
   new THREE.Vector3(-0.35, 2.35, -0.9),
   new THREE.Vector3(-0.2, 2.85, -1.2)
 ]);
@@ -10133,6 +10133,11 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   }
 
   // Deterministic Camera Choreography (yields immediately when user drags to orbit!)
+  const wantedFov = sc.id === 1 ? 66 : 58;
+  if (Math.abs(camera.fov - wantedFov) > 0.01) {
+    camera.fov = wantedFov;
+    camera.updateProjectionMatrix();
+  }
   if (!freeOrbit || RENDER_MODE) {
     let camPos, camLook;
     if (sc.id === 1) {
