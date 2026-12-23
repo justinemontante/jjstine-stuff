@@ -31,7 +31,8 @@ const state = {
   character: 'sergeant',
   bodyBuild: 'payat',
   legStyle: 'long',
-  legScale: 1.75
+  legScale: 1.75,
+  refShoes: false
 };
 
 {{CHAR_ROSTER_BLOCK}}
@@ -1328,12 +1329,65 @@ function drawBareFoot(x, y, dir = 1, angleDeg = 0) {
   ctx.restore();
 }
 
+// Reference-video style: small dark rounded shoe on a thin black stick leg (state.refShoes = true)
+function drawReferenceShoe(x, y, dir = 1, angleDeg = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const a = ((angleDeg % 360) + 360) % 360;
+  const shoe = '#22242b';
+  const shoeMid = '#191b21';
+  const sole = '#101116';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  if (a >= 120) {
+    // Back: rounded heel cup + flat sole
+    ctx.fillStyle = shoeMid;
+    ctx.beginPath(); ctx.ellipse(-2, 11, 16, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = sole;
+    ctx.beginPath(); ctx.ellipse(-2, 18, 15, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (a >= 55) {
+    // Side / 3-4: low rounded sneaker-slipper pointing forward
+    ctx.fillStyle = shoe;
+    ctx.beginPath();
+    ctx.moveTo(-17, 3);
+    ctx.quadraticCurveTo(-18, -5, -7, -6);
+    ctx.lineTo(7, -6);
+    ctx.quadraticCurveTo(23, -5, 27, 7);
+    ctx.quadraticCurveTo(29, 15, 19, 17);
+    ctx.lineTo(-12, 17);
+    ctx.quadraticCurveTo(-19, 15, -17, 3);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = shoeMid;
+    ctx.beginPath(); ctx.ellipse(-6, 1, 9, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = sole; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-14, 17); ctx.lineTo(21, 17); ctx.stroke();
+  } else {
+    // Front: small rounded dark shoe
+    ctx.fillStyle = shoe;
+    ctx.beginPath(); ctx.ellipse(1, 10, 16.5, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = shoeMid;
+    ctx.beginPath(); ctx.ellipse(1, 7, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = sole;
+    ctx.beginPath(); ctx.ellipse(1, 18, 15, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawReplaceFoot(x, y, dir = 1, angleDeg = 0) {
+  if (state.refShoes) return drawReferenceShoe(x, y, dir, angleDeg);
+  if (state.barefoot) return drawBareFoot(x, y, dir, angleDeg);
+}
+
 function drawBoot(x, y, dir = 1, rotDeg = 0, view = 'side') {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rotDeg * Math.PI / 180);
 
-  if (state.barefoot) { ctx.restore(); drawBareFoot(x, y, dir, view === 'front' ? 0 : 90); return; }
+  if (state.refShoes || state.barefoot) { ctx.restore(); drawReplaceFoot(x, y, dir, view === 'front' ? 0 : 90); return; }
 
   if (view === 'front') {
     // Consistent Front-Facing combat boot (top -31, bottom +21, width ~48, outline 7.5)
@@ -4773,7 +4827,7 @@ function drawBootAngle(x, y, dir = 1, rotDeg = 0, angleDeg = 0, liftAmt = 0, sca
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  if (state.barefoot) { ctx.restore(); drawBareFoot(x, y, dir, a); return; }
+  if (state.refShoes || state.barefoot) { ctx.restore(); drawReplaceFoot(x, y, dir, a); return; }
 
   if (a < 90) {
     // Smooth 0° (Front) -> 45° (3/4 Front) -> 90° (Side) — matches front & side boot height/width exactly!
@@ -4899,7 +4953,7 @@ function drawBackBoot(x, y, liftAmt = 0, scale = 1.0) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  if (state.barefoot) { ctx.restore(); drawBareFoot(x, y, 1, 180); return; }
+  if (state.refShoes || state.barefoot) { ctx.restore(); drawReplaceFoot(x, y, 1, 180); return; }
 
   const bg = ctx.createLinearGradient(-22, -31, 22, 18);
   const _bt = getBootStops();
@@ -4945,7 +4999,7 @@ function drawKneelSoleBoot(x, y, tiltDeg = 0, scale = 1.0) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  if (state.barefoot) { ctx.restore(); drawBareFoot(x, y, 1, 0); return; }
+  if (state.refShoes || state.barefoot) { ctx.restore(); drawReplaceFoot(x, y, 1, 0); return; }
 
   // Warm brown leather boot heel/upper wrap peeking cleanly behind the sole rim
   const _bt = getBootStops();
