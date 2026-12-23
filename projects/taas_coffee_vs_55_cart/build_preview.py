@@ -1138,6 +1138,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.legStyle = 'long';
   normState.legScale = cfg.legScale || 1.32;
   normState.refShoes = true;
+  normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;
   normState.autoTalk = !!cfg.autoTalk;
   window.__FORCE_VISEME__ = cfg.viseme || null;
   normState.showGloves = false;
@@ -1185,6 +1186,7 @@ function bakeSkillCharacterTexture(cfg) {
   tex.anisotropy = renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1;
   window.__FORCE_VISEME__ = prevForce;
   normState.anim = prevAnim;
+  normState.bakePhase = null;
   return { tex, aspect: 512 / 640 };
 }
 
@@ -1313,16 +1315,24 @@ function rebuildAllCharacters() {
     }
     if (cfg.isWalker) {
       entry.walkTex = [
-        baseBake.tex,
-        bakeSkillCharacterTexture({ ...cfg, phase: i * 0.17 + 0.42 }).tex
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_back34_left', heldProp: 'none', handGesture: 'none', walkPhase: 0.0 }).tex,
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_back34_left', heldProp: 'none', handGesture: 'none', walkPhase: 0.5 }).tex
       ];
+      entry.walkStandTex = bakeSkillCharacterTexture({ ...cfg, pose: 'back34_left', heldProp: 'none', handGesture: 'none', walkPhase: null }).tex;
     }
     if (cfg.isTeamLead) {
       entry.walkTex = [
-        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', phase: 0.1 }).tex,
-        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', phase: 0.52 }).tex,
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: 0.0 }).tex,
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: 0.25 }).tex,
         baseBake.tex, // holding the cup: only after the handover
-        bakeSkillCharacterTexture({ ...cfg, heldProp: 'none', handGesture: 'none', phase: 0.1 }).tex // standing, empty-handed
+        bakeSkillCharacterTexture({ ...cfg, heldProp: 'none', handGesture: 'none', walkPhase: null }).tex // standing, empty-handed
+      ];
+    }
+    if (cfg.isQueue) {
+      const qWalkPose = cfg.pose === 'side' ? 'walk_side' : 'walk_back34_right';
+      entry.walkTex = [
+        bakeSkillCharacterTexture({ ...cfg, pose: qWalkPose, heldProp: 'none', handGesture: 'none', walkPhase: 0.0 }).tex,
+        bakeSkillCharacterTexture({ ...cfg, pose: qWalkPose, heldProp: 'none', handGesture: 'none', walkPhase: cfg.pose === 'side' ? 0.25 : 0.5 }).tex
       ];
     }
 
@@ -1742,7 +1752,9 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const moving = wt < 1;
     const bob = Math.abs(Math.sin(st * 7.8)) * (moving ? 0.05 : 0.018);
     setActorPos(walker, wx, bob, wz, 0.04);
-    if (walker.walkTex) setActorTex(walker, walker.walkTex[Math.floor(st * 5.2) % 2]);
+    if (walker.walkTex) {
+      setActorTex(walker, moving ? walker.walkTex[Math.floor(st * 6.2) % 2] : (walker.walkStandTex || walker.baseTex));
+    }
     setActorVisible(walker, !isClosing);
   }
 
@@ -1804,6 +1816,9 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const c = (((st - i * 0.35) % 4) + 4) % 4;
     const step = c < 0.8 ? Math.sin((c / 0.8) * Math.PI) : 0;
     setActorPos(a, a.cfg.x + step * 0.12, Math.abs(Math.sin(c * 12)) * 0.03 * step, a.cfg.z - step * 0.1);
+    if (a.walkTex) {
+      setActorTex(a, step > 0.12 ? a.walkTex[Math.floor(c * 3) % 2] : a.baseTex);
+    }
   });
 
   // Marco & Carlo positions (behind stalls during day; walk out to meet side-by-side at closing time!)

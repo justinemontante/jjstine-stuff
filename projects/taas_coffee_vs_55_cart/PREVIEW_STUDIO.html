@@ -207,7 +207,8 @@ const state = {
   bodyBuild: 'payat',
   legStyle: 'long',
   legScale: 1.75,
-  refShoes: false
+  refShoes: false,
+  bakePhase: null
 };
 
 const BODY_PRESETS = {
@@ -6192,6 +6193,7 @@ function render(now) {
   }
   drawBackdrop(t);
 
+  const bakeP = (typeof state.bakePhase === 'number' && Number.isFinite(state.bakePhase)) ? state.bakePhase : null;
   const animOn = state.anim;
   const expr = state.expr === 'auto'
     ? (state.pose === 'pull' ? 'strain' : state.pose === 'wave' ? 'smirk' : 'smirk')
@@ -6522,7 +6524,7 @@ function render(now) {
     // Calm upper body (no frantic left-right torso snapping), synced contra-motion arms,
     // locked parallel foot tracks (one straight-away direction), and high visible marching knee/boot lifts!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase * 0.58; // steady calm marching tempo
+    const sp = (bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase) * 0.58;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.sin(sp));
     const liftR = Math.max(0, Math.sin(sp + Math.PI));
@@ -6581,7 +6583,7 @@ function render(now) {
     // Natural wider hip stance (no pinched knees!), depth-sorted legs, diagonal 3/4-back boots pointing right,
     // and subtle 3/4 back-right head turn matching the walking direction!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * (wc.bob * 0.90) + wc.crouchY;
@@ -6649,7 +6651,7 @@ function render(now) {
     // 3/4 Back Walk — LEFT (Kunyari papuntang kaliwa diagonally away!):
     // Exact mirror of walk_back34_right: wider natural hip stance, depth-sorted legs, diagonal 3/4-back boots!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * (wc.bob * 0.90) + wc.crouchY;
@@ -6770,7 +6772,7 @@ function render(now) {
   } else if (state.pose === 'walk_fwd') {
     // Improved Forward Walk (Pauna): heel-to-toe foot lift, per-foot ground shadows, crisp knee bend!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * wc.bob + wc.crouchY;
@@ -6803,7 +6805,7 @@ function render(now) {
   } else if (state.pose === 'walk_back') {
     // Walk Backward (Paatras): smooth curved alternating contra-motion arms + clean back-facing boots!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * (wc.bob * 0.92) + wc.crouchY;
@@ -6854,7 +6856,7 @@ function render(now) {
   } else if (state.pose === 'walk_side') {
     // Side Walk BOTH directions (Right -> smooth turn -> Left -> smooth turn) synced smoothly to Walk / Step Style!
     const wc = getWalkCfg();
-    const cyc = _sideWalkPhase % 8.4;
+    const cyc = bakeP != null ? bakeP * 8.4 : (_sideWalkPhase % 8.4);
     const goingLeft = cyc >= 4.2;
     const localU = (cyc % 4.2) / 4.2;
     const turnFade = Math.min(1, Math.min(localU / 0.14, (1 - localU) / 0.14));
@@ -9384,6 +9386,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.legStyle = 'long';
   normState.legScale = cfg.legScale || 1.32;
   normState.refShoes = true;
+  normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;
   normState.autoTalk = !!cfg.autoTalk;
   window.__FORCE_VISEME__ = cfg.viseme || null;
   normState.showGloves = false;
@@ -9431,6 +9434,7 @@ function bakeSkillCharacterTexture(cfg) {
   tex.anisotropy = renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1;
   window.__FORCE_VISEME__ = prevForce;
   normState.anim = prevAnim;
+  normState.bakePhase = null;
   return { tex, aspect: 512 / 640 };
 }
 
@@ -9559,16 +9563,24 @@ function rebuildAllCharacters() {
     }
     if (cfg.isWalker) {
       entry.walkTex = [
-        baseBake.tex,
-        bakeSkillCharacterTexture({ ...cfg, phase: i * 0.17 + 0.42 }).tex
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_back34_left', heldProp: 'none', handGesture: 'none', walkPhase: 0.0 }).tex,
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_back34_left', heldProp: 'none', handGesture: 'none', walkPhase: 0.5 }).tex
       ];
+      entry.walkStandTex = bakeSkillCharacterTexture({ ...cfg, pose: 'back34_left', heldProp: 'none', handGesture: 'none', walkPhase: null }).tex;
     }
     if (cfg.isTeamLead) {
       entry.walkTex = [
-        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', phase: 0.1 }).tex,
-        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', phase: 0.52 }).tex,
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: 0.0 }).tex,
+        bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: 0.25 }).tex,
         baseBake.tex, // holding the cup: only after the handover
-        bakeSkillCharacterTexture({ ...cfg, heldProp: 'none', handGesture: 'none', phase: 0.1 }).tex // standing, empty-handed
+        bakeSkillCharacterTexture({ ...cfg, heldProp: 'none', handGesture: 'none', walkPhase: null }).tex // standing, empty-handed
+      ];
+    }
+    if (cfg.isQueue) {
+      const qWalkPose = cfg.pose === 'side' ? 'walk_side' : 'walk_back34_right';
+      entry.walkTex = [
+        bakeSkillCharacterTexture({ ...cfg, pose: qWalkPose, heldProp: 'none', handGesture: 'none', walkPhase: 0.0 }).tex,
+        bakeSkillCharacterTexture({ ...cfg, pose: qWalkPose, heldProp: 'none', handGesture: 'none', walkPhase: cfg.pose === 'side' ? 0.25 : 0.5 }).tex
       ];
     }
 
@@ -9988,7 +10000,9 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const moving = wt < 1;
     const bob = Math.abs(Math.sin(st * 7.8)) * (moving ? 0.05 : 0.018);
     setActorPos(walker, wx, bob, wz, 0.04);
-    if (walker.walkTex) setActorTex(walker, walker.walkTex[Math.floor(st * 5.2) % 2]);
+    if (walker.walkTex) {
+      setActorTex(walker, moving ? walker.walkTex[Math.floor(st * 6.2) % 2] : (walker.walkStandTex || walker.baseTex));
+    }
     setActorVisible(walker, !isClosing);
   }
 
@@ -10050,6 +10064,9 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const c = (((st - i * 0.35) % 4) + 4) % 4;
     const step = c < 0.8 ? Math.sin((c / 0.8) * Math.PI) : 0;
     setActorPos(a, a.cfg.x + step * 0.12, Math.abs(Math.sin(c * 12)) * 0.03 * step, a.cfg.z - step * 0.1);
+    if (a.walkTex) {
+      setActorTex(a, step > 0.12 ? a.walkTex[Math.floor(c * 3) % 2] : a.baseTex);
+    }
   });
 
   // Marco & Carlo positions (behind stalls during day; walk out to meet side-by-side at closing time!)

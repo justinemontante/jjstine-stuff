@@ -32,7 +32,8 @@ const state = {
   bodyBuild: 'payat',
   legStyle: 'long',
   legScale: 1.75,
-  refShoes: false
+  refShoes: false,
+  bakePhase: null
 };
 
 {{CHAR_ROSTER_BLOCK}}
@@ -5864,6 +5865,7 @@ function render(now) {
   }
   drawBackdrop(t);
 
+  const bakeP = (typeof state.bakePhase === 'number' && Number.isFinite(state.bakePhase)) ? state.bakePhase : null;
   const animOn = state.anim;
   const expr = state.expr === 'auto'
     ? (state.pose === 'pull' ? 'strain' : state.pose === 'wave' ? 'smirk' : 'smirk')
@@ -6194,7 +6196,7 @@ function render(now) {
     // Calm upper body (no frantic left-right torso snapping), synced contra-motion arms,
     // locked parallel foot tracks (one straight-away direction), and high visible marching knee/boot lifts!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase * 0.58; // steady calm marching tempo
+    const sp = (bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase) * 0.58;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.sin(sp));
     const liftR = Math.max(0, Math.sin(sp + Math.PI));
@@ -6253,7 +6255,7 @@ function render(now) {
     // Natural wider hip stance (no pinched knees!), depth-sorted legs, diagonal 3/4-back boots pointing right,
     // and subtle 3/4 back-right head turn matching the walking direction!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * (wc.bob * 0.90) + wc.crouchY;
@@ -6321,7 +6323,7 @@ function render(now) {
     // 3/4 Back Walk — LEFT (Kunyari papuntang kaliwa diagonally away!):
     // Exact mirror of walk_back34_right: wider natural hip stance, depth-sorted legs, diagonal 3/4-back boots!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * (wc.bob * 0.90) + wc.crouchY;
@@ -6442,7 +6444,7 @@ function render(now) {
   } else if (state.pose === 'walk_fwd') {
     // Improved Forward Walk (Pauna): heel-to-toe foot lift, per-foot ground shadows, crisp knee bend!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * wc.bob + wc.crouchY;
@@ -6475,7 +6477,7 @@ function render(now) {
   } else if (state.pose === 'walk_back') {
     // Walk Backward (Paatras): smooth curved alternating contra-motion arms + clean back-facing boots!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * (wc.bob * 0.92) + wc.crouchY;
@@ -6526,7 +6528,7 @@ function render(now) {
   } else if (state.pose === 'walk_side') {
     // Side Walk BOTH directions (Right -> smooth turn -> Left -> smooth turn) synced smoothly to Walk / Step Style!
     const wc = getWalkCfg();
-    const cyc = _sideWalkPhase % 8.4;
+    const cyc = bakeP != null ? bakeP * 8.4 : (_sideWalkPhase % 8.4);
     const goingLeft = cyc >= 4.2;
     const localU = (cyc % 4.2) / 4.2;
     const turnFade = Math.min(1, Math.min(localU / 0.14, (1 - localU) / 0.14));
