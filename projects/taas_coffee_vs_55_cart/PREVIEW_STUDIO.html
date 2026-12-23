@@ -9642,19 +9642,15 @@ function drawThreeSistersSub(cue, tSec) {
   if (!cue) return;
   const subAge = Math.max(0, tSec - cue.t0);
   const subPop = subAge < 0.14 ? (0.86 + subEaseBack(subAge / 0.14) * 0.14) : 1.0;
-  const all = [];
-  for (const sg of parseSubSegments(cue.text)) for (const w of sg.text.split(/\s+/)) if (w) all.push({ text: w.toUpperCase(), hi: sg.hi });
-  const total = all.reduce((a, w) => a + w.text.length + 2, 0);
-  let at = cue.t0, cur = all[all.length - 1];
-  for (const w of all) { at += (cue.t1 - cue.t0) * (w.text.length + 2) / total; if (tSec < at) { cur = w; break; } }
-  const words = [cur];
-  subCtx.save();
-  subCtx.font = '900 92px "Arial Black", Impact, sans-serif';
+  const segs = parseSubSegments(cue.text);
+  const words = [];
+  for (const sg of segs) for (const w of sg.text.split(/(\s+)/)) if (w) words.push({ text: w, hi: sg.hi });
+  subCtx.font = '800 37px "Arial Black", Impact, sans-serif';
   subCtx.textBaseline = 'middle';
   subCtx.textAlign = 'left';
   subCtx.lineJoin = 'round';
   subCtx.miterLimit = 2;
-  const maxW = 880, lh = 110, lines = [[]];
+  const maxW = 880, lh = 48, lines = [[]];
   let lineW = 0;
   for (const wd of words) {
     const ww = subCtx.measureText(wd.text).width;
@@ -9666,16 +9662,17 @@ function drawThreeSistersSub(cue, tSec) {
       lineW += ww;
     }
   }
-  const centerY = 1280 + lines.length * lh / 2;
+  const centerY = 1585 + lines.length * lh / 2;
+  subCtx.save();
   subCtx.translate(540, centerY);
   subCtx.scale(subPop, subPop);
   subCtx.translate(-540, -centerY);
   lines.forEach((ln, li) => {
     const lw = ln.reduce((a, w) => a + subCtx.measureText(w.text).width, 0);
     let cx = 540 - lw / 2;
-    const cy = 1280 + li * lh + lh / 2;
+    const cy = 1585 + li * lh + lh / 2;
     subCtx.strokeStyle = '#12101a';
-    subCtx.lineWidth = 16;
+    subCtx.lineWidth = 10;
     subCtx.shadowColor = 'rgba(0,0,0,0.72)';
     subCtx.shadowBlur = 12;
     subCtx.shadowOffsetY = 4;
