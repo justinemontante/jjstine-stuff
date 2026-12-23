@@ -242,16 +242,26 @@ const THREE = window.THREE;
 {{PALM_CODE}}
 {{OAK_CODE}}
 
-// --- Renderer & Stage ---
+// --- Renderer & Stage (graceful fallback kung walang WebGL: controls stay alive) ---
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
-renderer.domElement.id = 'gl-canvas';
-stage.appendChild(renderer.domElement);
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.domElement.id = 'gl-canvas';
+  stage.appendChild(renderer.domElement);
+} catch (glErr) {
+  console.warn('WebGL unavailable; running UI-only fallback.', glErr);
+  const note = document.createElement('div');
+  note.style.cssText = 'position:absolute;inset:auto 10% 18% 10%;padding:10px 14px;border-radius:10px;background:rgba(15,23,42,0.86);color:#fde047;font:13px system-ui,sans-serif;text-align:center;z-index:9;';
+  note.textContent = 'Hindi supported ang WebGL sa browser na ito — playable controls at subtitles pa rin.';
+  stage.appendChild(note);
+}
+const glOK = () => !!renderer;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#cfe4f9', 36, 98);
@@ -267,7 +277,7 @@ controls.maxDistance = 68;
 function resize() {
   const w = Math.max(1, stage.clientWidth);
   const h = Math.max(1, stage.clientHeight);
-  renderer.setSize(w, h, false);
+  if (renderer) renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -374,7 +384,7 @@ function makeTex(w, h, drawFn, rx = 1, ry = 1, wrap = true) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(rx, ry);
   }
-  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  t.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
   return t;
 }
 
@@ -1125,8 +1135,8 @@ function bakeSkillCharacterTexture(cfg) {
   normState.handGesture = cfg.handGesture || 'none';
   normState.heldProp = cfg.heldProp || 'none';
   normState.handSide = cfg.handSide || 'right';
-  normState.legStyle = 'normal';
-  normState.legScale = 1.0;
+  normState.legStyle = 'long';
+  normState.legScale = cfg.legScale || 1.32;
   normState.autoTalk = !!cfg.autoTalk;
   window.__FORCE_VISEME__ = cfg.viseme || null;
   normState.showGloves = false;
@@ -1171,7 +1181,7 @@ function bakeSkillCharacterTexture(cfg) {
 
   const tex = new THREE.CanvasTexture(out);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  tex.anisotropy = renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1;
   window.__FORCE_VISEME__ = prevForce;
   normState.anim = prevAnim;
   return { tex, aspect: 512 / 640 };
@@ -1693,13 +1703,15 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     drawThreeSistersSub(null, t);
   }
 
+  // Wall-clock time drives idle life even before Play (trees, steam, car loop, breathing)
+  const st = activeAnim ? t : wallElapsed;
+
   // Animated boulevard car (drives across boulevard in intro dive AND loops gently during daytime!)
-  const carDrive = sc.id === 1 ? p : ((t * 0.14) % 1);
+  const carDrive = sc.id === 1 ? p : ((st * 0.14) % 1);
   car.position.x = -14 + carDrive * 36;
   car.visible = chkCar.checked;
 
   // Trees sway + coffee steam wisps
-  const st = activeAnim ? t : wallElapsed;
   for (const tr of animatedTrees) tr.userData.update(st);
   for (const pf of steamPuffs) {
     const u = (st * pf.speed + pf.phase) % 1;
@@ -1726,13 +1738,10 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const wt = clamp01((t - 0.8) / 4.8);
     const wx = -0.35 + wt * -2.15;
     const wz = 4.65 + wt * -2.15;
-    const bob = wt < 1 ? Math.abs(Math.sin(t * 7.8)) * 0.05 : 0;
+    const moving = wt < 1;
+    const bob = Math.abs(Math.sin(st * 7.8)) * (moving ? 0.05 : 0.018);
     setActorPos(walker, wx, bob, wz, 0.04);
-    if (walker.walkTex && wt < 1) {
-      setActorTex(walker, walker.walkTex[Math.floor(t * 5.2) % 2]);
-    } else {
-      setActorTex(walker, walker.baseTex);
-    }
+    if (walker.walkTex) setActorTex(walker, walker.walkTex[Math.floor(st * 5.2) % 2]);
     setActorVisible(walker, !isClosing);
   }
 
@@ -1770,11 +1779,11 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
         bz = 0.45 + u * 1.75;
         hasCup = true;
       }
-      const stride = walking ? Math.abs(Math.sin(t * 8.4)) * 0.06 : 0;
+      const stride = walking ? Math.abs(Math.sin(t * 8.4)) * 0.06 : Math.abs(Math.sin(st * 2.4)) * 0.012;
       setActorPos(buyer, bx, stride, bz, rot);
-      buyer.mesh.rotation.z = walking ? Math.sin(t * 8.4) * 0.045 : 0;
+      buyer.mesh.rotation.z = walking ? Math.sin(t * 8.4) * 0.045 : Math.sin(st * 1.8) * 0.012;
       if (buyer.walkTex) {
-        setActorTex(buyer, hasCup ? buyer.walkTex[2] : walking ? buyer.walkTex[Math.floor(t * 5.8) % 2] : buyer.walkTex[3]);
+        setActorTex(buyer, hasCup ? buyer.walkTex[2] : walking ? buyer.walkTex[Math.floor(st * 5.8) % 2] : buyer.walkTex[3]);
       }
     }
   }
@@ -1791,7 +1800,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
 
   // Queue inches forward one person at a time
   actorMeshes.filter((a) => a.cfg.isQueue).forEach((a, i) => {
-    const c = (((t - i * 0.35) % 4) + 4) % 4;
+    const c = (((st - i * 0.35) % 4) + 4) % 4;
     const step = c < 0.8 ? Math.sin((c / 0.8) * Math.PI) : 0;
     setActorPos(a, a.cfg.x + step * 0.12, Math.abs(Math.sin(c * 12)) * 0.03 * step, a.cfg.z - step * 0.1);
   });
@@ -1836,10 +1845,11 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       setActorTex(a, a.baseTex);
     }
 
-    const breath = 1.0 + Math.sin(st * (talking ? 12.0 : 2.1) + a.phase) * (talking ? 0.018 + envAmp * 0.04 : 0.012);
+    const idleSway = Math.sin(st * 1.7 + a.phase) * 0.012;
+    const breath = 1.0 + Math.sin(st * (talking ? 12.0 : 2.1) + a.phase) * (talking ? 0.018 + envAmp * 0.04 : 0.022);
     a.mesh.scale.set(talking ? 1.0 + envAmp * 0.018 : 1.0, breath, 1.0);
     if (!a.cfg.isTeamLead) {
-      a.mesh.rotation.z = talking ? Math.sin(st * 7.5 + a.phase) * 0.042 * envAmp : 0;
+      a.mesh.rotation.z = talking ? Math.sin(st * 7.5 + a.phase) * 0.042 * envAmp : idleSway;
     }
     const dx = camera.position.x - a.mesh.position.x;
     const dz = camera.position.z - a.mesh.position.z;
@@ -1945,7 +1955,7 @@ function seekStoryTo(sec) {
   goldenOverride = null;
   try { narAudio.currentTime = storyTime; } catch (_) {}
   renderStoryAtTime(storyTime, storyTime, false);
-  renderer.render(scene, camera);
+  if (renderer) renderer.render(scene, camera);
 }
 
 // --- Wire controls ---
@@ -1970,7 +1980,7 @@ document.querySelectorAll('.spd-btn').forEach((b) => {
   });
 });
 
-renderer.domElement.addEventListener('pointerdown', () => {
+if (renderer) renderer.domElement.addEventListener('pointerdown', () => {
   freeOrbit = true;
   presetAnim = null;
 });
@@ -1985,7 +1995,7 @@ window.__COFFEE_RENDER_FRAME__ = (frameIdx) => {
   freeOrbit = false; presetAnim = null; isPlayingStory = false;
   storyTime = Math.max(0, Math.min(STORY_DUR, frameIdx / RENDER_FPS));
   renderStoryAtTime(storyTime, storyTime, false);
-  renderer.render(scene, camera);
+  if (renderer) renderer.render(scene, camera);
   return true;
 };
 window.__TOTAL_FRAMES__ = Math.ceil(STORY_DUR * RENDER_FPS);
@@ -1994,13 +2004,13 @@ window.__SET_FRAME__ = (frameIdx) => {
   freeOrbit = false; presetAnim = null;
   storyTime = (Math.max(0, Math.min(99, frameIdx)) / 99) * 5.55;
   renderStoryAtTime(storyTime, storyTime, false);
-  renderer.render(scene, camera);
+  if (renderer) renderer.render(scene, camera);
 };
 
 // Initial bake & boot at EXACT frame 001 (high diagonal BGC Mayumi Tower aerial view!)
 rebuildAllCharacters();
 renderStoryAtTime(0, 0, false);
-renderer.render(scene, camera);
+if (renderer) renderer.render(scene, camera);
 document.getElementById('loading-ov').classList.add('hidden');
 window.__READY__ = true;
 
@@ -2032,7 +2042,7 @@ function animate() {
   }
 
   controls.update();
-  renderer.render(scene, camera);
+  if (renderer) renderer.render(scene, camera);
 }
 if (!RENDER_MODE) animate();
 </script>
