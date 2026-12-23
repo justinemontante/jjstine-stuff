@@ -1138,6 +1138,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.legStyle = 'long';
   normState.legScale = cfg.legScale || 1.32;
   normState.refShoes = true;
+  normState.walkStyle = 'brisk';
   normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;
   normState.autoTalk = !!cfg.autoTalk;
   window.__FORCE_VISEME__ = cfg.viseme || null;
@@ -1815,7 +1816,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   actorMeshes.filter((a) => a.cfg.isQueue).forEach((a, i) => {
     const c = (((st - i * 0.35) % 4) + 4) % 4;
     const step = c < 0.8 ? Math.sin((c / 0.8) * Math.PI) : 0;
-    setActorPos(a, a.cfg.x + step * 0.12, Math.abs(Math.sin(c * 12)) * 0.03 * step, a.cfg.z - step * 0.1);
+    setActorPos(a, a.cfg.x + step * 0.22, Math.abs(Math.sin(c * 12)) * 0.045 * step, a.cfg.z - step * 0.18);
     if (a.walkTex) {
       setActorTex(a, step > 0.12 ? a.walkTex[Math.floor(c * 3) % 2] : a.baseTex);
     }
