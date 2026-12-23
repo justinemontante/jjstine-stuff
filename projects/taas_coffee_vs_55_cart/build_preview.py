@@ -108,12 +108,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .title-card { background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(55, 48, 30, 0.94)); border: 2.5px solid #facc15; border-radius: 16px; padding: 12px 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.55); }
   .title-card .main { font-size: 20px; font-weight: 900; color: #fde047; letter-spacing: 0.8px; line-height: 1.15; }
   .title-card .sub { font-size: 12px; font-weight: 700; color: #f1f5f9; margin-top: 4px; }
-  .sub-overlay { position: absolute; left: 14px; right: 14px; bottom: 5.5%; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 8; transition: opacity 0.18s ease; }
-  .sub-overlay.hidden { opacity: 0; }
-  .sub-speaker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; background: #facc15; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
-  .sub-speaker.carlo { background: #38bdf8; color: #082f49; }
-  .sub-speaker.bea { background: #a3e635; color: #1a2e05; }
-  .sub-text { background: rgba(12, 16, 23, 0.84); backdrop-filter: blur(4px); color: #fffef8; font-size: 14.5px; font-weight: 800; line-height: 1.32; text-align: center; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); text-shadow: 0 2px 3px rgba(0,0,0,0.75); max-width: 96%; }
+  #sub-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
 </style>
 </head>
 <body>
@@ -143,10 +138,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div class="sub">ALTA ₱120 vs Carlo ₱55</div>
         </div>
       </div>
-      <div class="sub-overlay" id="sub-overlay">
-        <div class="sub-speaker" id="sub-speaker" style="display:none"></div>
-        <div class="sub-text" id="sub-text">Dalawang magkatabing iced coffee stall sa tapat ng isang busy na office building.</div>
-      </div>
+      <canvas id="sub-canvas" width="1080" height="1920"></canvas>
     </div>
     <div class="transport">
       <div class="t-row">
@@ -1455,9 +1447,65 @@ const framePill = document.getElementById('frame-pill');
 const priceRow = document.getElementById('price-row');
 const statsRow = document.getElementById('stats-row');
 const titleBadge = document.getElementById('title-badge');
-const subOverlay = document.getElementById('sub-overlay');
-const subSpeaker = document.getElementById('sub-speaker');
-const subText = document.getElementById('sub-text');
+const subCanvas = document.getElementById('sub-canvas');
+const subCtx = subCanvas.getContext('2d');
+const subEaseBack = (t) => { const c = Math.max(0, Math.min(1, t)); const s = 1.70158; return 1 + (s + 1) * Math.pow(c - 1, 3) + s * Math.pow(c - 1, 2); };
+function parseSubSegments(html) {
+  const out = []; const re = /<span class="hi">(.*?)<\/span>/g; let last = 0, m;
+  while ((m = re.exec(html)) !== null) {
+    if (m.index > last) out.push({ text: html.slice(last, m.index), hi: false });
+    out.push({ text: m[1], hi: true });
+    last = re.lastIndex;
+  }
+  if (last < html.length) out.push({ text: html.slice(last), hi: false });
+  return out;
+}
+function drawThreeSistersSub(cue, tSec) {
+  subCtx.clearRect(0, 0, 1080, 1920);
+  if (!cue) return;
+  const subAge = Math.max(0, tSec - cue.t0);
+  const subPop = subAge < 0.14 ? (0.86 + subEaseBack(subAge / 0.14) * 0.14) : 1.0;
+  const segs = parseSubSegments(cue.text);
+  const words = [];
+  for (const sg of segs) for (const w of sg.text.split(/(\s+)/)) if (w) words.push({ text: w, hi: sg.hi });
+  subCtx.save();
+  subCtx.font = '800 37px "Arial Black", Impact, sans-serif';
+  subCtx.textBaseline = 'middle';
+  subCtx.textAlign = 'left';
+  subCtx.lineJoin = 'round';
+  subCtx.miterLimit = 2;
+  const maxW = 880, lh = 48, lines = [[]];
+  let lineW = 0;
+  for (const wd of words) {
+    const ww = subCtx.measureText(wd.text).width;
+    if (lineW + ww > maxW && wd.text.trim() !== '' && lines[lines.length - 1].length > 0) {
+      lines.push([wd]);
+      lineW = ww;
+    } else {
+      lines[lines.length - 1].push(wd);
+      lineW += ww;
+    }
+  }
+  const centerY = 1585 + lines.length * lh / 2;
+  subCtx.translate(540, centerY);
+  subCtx.scale(subPop, subPop);
+  subCtx.translate(-540, -centerY);
+  lines.forEach((ln, li) => {
+    const lw = ln.reduce((a, w) => a + subCtx.measureText(w.text).width, 0);
+    let cx = 540 - lw / 2;
+    const cy = 1585 + li * lh + lh / 2;
+    subCtx.strokeStyle = '#12101a';
+    subCtx.lineWidth = 10;
+    subCtx.shadowColor = 'rgba(0,0,0,0.72)';
+    subCtx.shadowBlur = 12;
+    subCtx.shadowOffsetY = 4;
+    for (const w of ln) { subCtx.strokeText(w.text, cx, cy); cx += subCtx.measureText(w.text).width; }
+    subCtx.shadowColor = 'transparent';
+    cx = 540 - lw / 2;
+    for (const w of ln) { subCtx.fillStyle = w.hi ? '#ffe03b' : '#ffffff'; subCtx.fillText(w.text, cx, cy); cx += subCtx.measureText(w.text).width; }
+  });
+  subCtx.restore();
+}
 const shotBtns = [];
 const shotsEl = document.getElementById('shots');
 const sceneBtns = SCENES.map((sc) => {
@@ -1619,21 +1667,13 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   let activeSpeaker = 'narrator';
   if (chkSubs.checked && cue) {
     activeSpeaker = cue.speaker || 'narrator';
-    subOverlay.classList.remove('hidden');
-    subText.textContent = cue.text;
-    if (cue.speaker && cue.speaker !== 'narrator') {
-      subSpeaker.style.display = 'inline-block';
-      subSpeaker.textContent = cue.speaker.toUpperCase();
-      subSpeaker.className = 'sub-speaker ' + cue.speaker;
-    } else {
-      subSpeaker.style.display = 'none';
-    }
+    drawThreeSistersSub(cue, t);
     if (allowSfx && sIdx >= 0 && sIdx !== lastSubIdx) {
       lastSubIdx = sIdx;
       if (cue.sfx) playSfx(cue.sfx);
     }
   } else {
-    subOverlay.classList.add('hidden');
+    drawThreeSistersSub(null, t);
   }
 
   // Animated boulevard car (drives across boulevard in intro dive AND loops gently during daytime!)

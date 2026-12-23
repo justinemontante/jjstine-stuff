@@ -10,7 +10,7 @@
       "speaker": "narrator",
       "cam": "ref",
       "mood": "day",
-      "text": "Dalawang magkatabing iced coffee stall sa tapat ng isang busy na office building."
+      "text": "Dalawang magkatabing <span class=\"hi\">iced coffee stall</span> sa tapat ng isang busy na office building."
     },
     {
       "t0": 5.6,
@@ -18,7 +18,7 @@
       "speaker": "narrator",
       "cam": "cart55",
       "mood": "day",
-      "text": "Sa blue cart ni Carlo, ₱55 lang ang isang cup."
+      "text": "Sa blue cart ni <span class=\"hi\">Carlo</span>, <span class=\"hi\">₱55 lang</span> ang isang cup."
     },
     {
       "t0": 9.1,
@@ -26,7 +26,7 @@
       "speaker": "narrator",
       "cam": "taas",
       "mood": "day",
-      "text": "Pero sa katabing stall na Alta Coffee, ₱120 ang benta ni Marco."
+      "text": "Pero sa katabing stall na <span class=\"hi\">Alta Coffee</span>, <span class=\"hi\">₱120</span> ang benta ni Marco."
     },
     {
       "t0": 14.3,
@@ -34,7 +34,7 @@
       "speaker": "narrator",
       "cam": "taas",
       "mood": "day",
-      "text": "Ang nakakapagtaka, kahit halos walang bumibili kay Marco, hindi niya binababaan ang presyo."
+      "text": "Ang nakakapagtaka, kahit halos <span class=\"hi\">walang bumibili</span> kay Marco, hindi niya binababaan ang presyo."
     },
     {
       "t0": 20.1,
@@ -43,7 +43,7 @@
       "cam": "taas",
       "mood": "day",
       "sfx": "bell",
-      "text": "“₱120 isang cup!”"
+      "text": "“<span class=\"hi\">₱120</span> isang cup!”"
     },
     {
       "t0": 22.5,
@@ -51,7 +51,7 @@
       "speaker": "marco",
       "cam": "taas",
       "mood": "day",
-      "text": "“Premium beans, walang pila, kuha agad!”"
+      "text": "“<span class=\"hi\">Premium beans</span>, walang pila, kuha agad!”"
     },
     {
       "t0": 25.3,
@@ -60,7 +60,7 @@
       "cam": "cart55",
       "mood": "day",
       "sfx": "ice",
-      "text": "“₱55 lang dito, parehong malamig, parehong matapang!”"
+      "text": "“<span class=\"hi\">₱55 lang</span> dito, parehong malamig, parehong matapang!”"
     },
     {
       "t0": 29.7,
@@ -68,7 +68,7 @@
       "speaker": "narrator",
       "cam": "ref",
       "mood": "day",
-      "text": "Araw-araw, abot-kanto ang pila kay Carlo, habang nilalangaw naman ang katabi niya."
+      "text": "Araw-araw, <span class=\"hi\">abot-kanto ang pila</span> kay Carlo, habang <span class=\"hi\">nilalangaw</span> naman ang katabi niya."
     },
     {
       "t0": 35.7,
@@ -76,7 +76,7 @@
       "speaker": "narrator",
       "cam": "cart55",
       "mood": "day",
-      "text": "Kaya pagdating ng tanghali, hindi na nakatiis ang suking si Bea."
+      "text": "Kaya pagdating ng tanghali, hindi na nakatiis ang suking si <span class=\"hi\">Bea</span>."
     },
     {
       "t0": 39.7,
@@ -84,7 +84,7 @@
       "speaker": "bea",
       "cam": "cart55",
       "mood": "day",
-      "text": "“Carlo, tingnan mo 'yung katabi mo oh, nilalangaw na.”"
+      "text": "“Carlo, tingnan mo 'yung katabi mo oh, <span class=\"hi\">nilalangaw na</span>.”"
     },
     {
       "t0": 42.8,
@@ -92,7 +92,7 @@
       "speaker": "bea",
       "cam": "cart55",
       "mood": "day",
-      "text": "“₱120 sa bangketa? Sinong bibili diyan?”"
+      "text": "“<span class=\"hi\">₱120 sa bangketa?</span> Sinong bibili diyan?”"
     },
     {
       "t0": 46.3,
@@ -100,7 +100,7 @@
       "speaker": "carlo",
       "cam": "cart55",
       "mood": "day",
-      "text": "“May bibili diyan, Bea, abangan mo.”"
+      "text": "“<span class=\"hi\">May bibili diyan</span>, Bea, abangan mo.”"
     },
     {
       "t0": 48.9,
@@ -108,7 +108,7 @@
       "speaker": "narrator",
       "cam": "ref",
       "mood": "day",
-      "text": "Saktong may dumaang team lead na nagmamadali sa meeting."
+      "text": "Saktong may dumaang <span class=\"hi\">team lead</span> na nagmamadali sa meeting."
     },
     {
       "t0": 52.0,
@@ -116,7 +116,7 @@
       "speaker": "narrator",
       "cam": "cart55",
       "mood": "day",
-      "text": "Nakita niya ang haba ng pila kay Carlo,"
+      "text": "Nakita niya ang <span class=\"hi\">haba ng pila</span> kay Carlo,"
     },
     {
       "t0": 54.2,
@@ -125,7 +125,7 @@
       "cam": "taas",
       "mood": "day",
       "sfx": "cash",
-      "text": "kaya dumiretso siya kay Marco at nagbayad agad ng ₱120."
+      "text": "kaya dumiretso siya kay Marco at <span class=\"hi\">nagbayad agad ng ₱120</span>."
     },
     {
       "t0": 58.8,
@@ -133,7 +133,7 @@
       "speaker": "narrator",
       "cam": "ref",
       "mood": "day",
-      "text": "Pero kahit may iilang bumibili kay Marco, malayong-malayo pa rin ang benta niya."
+      "text": "Pero kahit may iilang bumibili kay Marco, <span class=\"hi\">malayong-malayo pa rin</span> ang benta niya."
     },
     {
       "t0": 64.9,
@@ -142,7 +142,7 @@
       "cam": "golden",
       "mood": "golden",
       "sfx": "chime",
-      "text": "Pagdating ng alas-syete ng gabi, sabay nang nagsara ang dalawang pwesto."
+      "text": "Pagdating ng <span class=\"hi\">alas-syete ng gabi</span>, sabay nang nagsara ang dalawang pwesto."
     },
     {
       "t0": 69.2,
@@ -150,7 +150,7 @@
       "speaker": "marco",
       "cam": "golden",
       "mood": "golden",
-      "text": "“Pre, magkano total natin today?”"
+      "text": "“Pre, magkano <span class=\"hi\">total natin today</span>?”"
     },
     {
       "t0": 71.2,
@@ -159,7 +159,7 @@
       "cam": "golden",
       "mood": "golden",
       "sfx": "coin",
-      "text": "“240 cups sa'kin! Record high natin 'to!”"
+      "text": "“<span class=\"hi\">240 cups</span> sa'kin! <span class=\"hi\">Record high</span> natin 'to!”"
     },
     {
       "t0": 74.7,
@@ -167,7 +167,7 @@
       "speaker": "marco",
       "cam": "golden",
       "mood": "golden",
-      "text": "“Nice! 18 cups naman sa'kin—mga ayaw pumila.”"
+      "text": "“Nice! <span class=\"hi\">18 cups</span> naman sa'kin—mga ayaw pumila.”"
     },
     {
       "t0": 78.3,
@@ -175,7 +175,7 @@
       "speaker": "marco",
       "cam": "golden",
       "mood": "golden",
-      "text": "“Parehong timpla lang naman, nilagyan ko lang ng brown paper sleeve, benta na ng ₱120!”"
+      "text": "“<span class=\"hi\">Parehong timpla lang naman</span>, nilagyan ko lang ng brown paper sleeve, benta na ng <span class=\"hi\">₱120</span>!”"
     },
     {
       "t0": 84.6,
@@ -184,7 +184,7 @@
       "cam": "golden",
       "mood": "golden",
       "sfx": "reveal",
-      "text": "Doon malalaman kung bakit hindi nag-aalala si Marco kahit kakaunti ang customers niya."
+      "text": "Doon malalaman kung bakit <span class=\"hi\">hindi nag-aalala</span> si Marco kahit kakaunti ang customers niya."
     },
     {
       "t0": 91.2,
@@ -192,7 +192,7 @@
       "speaker": "narrator",
       "cam": "golden",
       "mood": "golden",
-      "text": "Akala ng lahat magkalaban sila—pero magkaibigan at business partners pala sina Carlo at Marco."
+      "text": "Akala ng lahat magkalaban sila—pero <span class=\"hi\">magkaibigan at business partners</span> pala sina Carlo at Marco."
     },
     {
       "t0": 97.8,
@@ -200,7 +200,7 @@
       "speaker": "narrator",
       "cam": "golden",
       "mood": "golden",
-      "text": "Iisa lang ang espresso machine nila sa likod ng trapal, at 50-50 sila sa kita."
+      "text": "<span class=\"hi\">Iisa lang ang espresso machine</span> nila sa likod ng trapal, at <span class=\"hi\">50-50</span> sila sa kita."
     },
     {
       "t0": 102.8,
@@ -209,7 +209,7 @@
       "cam": "golden",
       "mood": "golden",
       "sfx": "reveal",
-      "text": "Ang diskarte nila? Price anchoring."
+      "text": "Ang diskarte nila? <span class=\"hi\">PRICE ANCHORING</span>."
     },
     {
       "t0": 105.3,
@@ -217,7 +217,7 @@
       "speaker": "narrator",
       "cam": "cart55",
       "mood": "golden",
-      "text": "Kung nag-solo si Carlo sa ₱55, iisipin ng tao na mahal ito para sa street coffee."
+      "text": "Kung nag-solo si Carlo sa ₱55, iisipin ng tao na <span class=\"hi\">mahal ito</span> para sa street coffee."
     },
     {
       "t0": 111.0,
@@ -225,7 +225,7 @@
       "speaker": "narrator",
       "cam": "ref",
       "mood": "golden",
-      "text": "Pero dahil may ₱120 sa tabi niya, biglang naging sulit tingnan ang kape niya—"
+      "text": "Pero dahil may <span class=\"hi\">₱120 sa tabi niya</span>, biglang naging <span class=\"hi\">sulit tingnan</span> ang kape niya—"
     },
     {
       "t0": 116.1,
@@ -234,7 +234,7 @@
       "cam": "golden",
       "mood": "golden",
       "sfx": "bell",
-      "text": "habang sinasalo naman ni Marco ang mga handang magbayad ng mas mahal para hindi pumila."
+      "text": "habang sinasalo naman ni Marco ang mga handang magbayad ng <span class=\"hi\">mas mahal para hindi pumila</span>."
     }
   ],
   "envelope": [

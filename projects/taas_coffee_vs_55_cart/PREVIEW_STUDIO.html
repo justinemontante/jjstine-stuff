@@ -53,12 +53,7 @@
   .title-card { background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(55, 48, 30, 0.94)); border: 2.5px solid #facc15; border-radius: 16px; padding: 12px 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.55); }
   .title-card .main { font-size: 20px; font-weight: 900; color: #fde047; letter-spacing: 0.8px; line-height: 1.15; }
   .title-card .sub { font-size: 12px; font-weight: 700; color: #f1f5f9; margin-top: 4px; }
-  .sub-overlay { position: absolute; left: 14px; right: 14px; bottom: 5.5%; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 8; transition: opacity 0.18s ease; }
-  .sub-overlay.hidden { opacity: 0; }
-  .sub-speaker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; background: #facc15; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
-  .sub-speaker.carlo { background: #38bdf8; color: #082f49; }
-  .sub-speaker.bea { background: #a3e635; color: #1a2e05; }
-  .sub-text { background: rgba(12, 16, 23, 0.84); backdrop-filter: blur(4px); color: #fffef8; font-size: 14.5px; font-weight: 800; line-height: 1.32; text-align: center; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); text-shadow: 0 2px 3px rgba(0,0,0,0.75); max-width: 96%; }
+  #sub-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
 </style>
 </head>
 <body>
@@ -88,10 +83,7 @@
           <div class="sub">ALTA ₱120 vs Carlo ₱55</div>
         </div>
       </div>
-      <div class="sub-overlay" id="sub-overlay">
-        <div class="sub-speaker" id="sub-speaker" style="display:none"></div>
-        <div class="sub-text" id="sub-text">Dalawang magkatabing iced coffee stall sa tapat ng isang busy na office building.</div>
-      </div>
+      <canvas id="sub-canvas" width="1080" height="1920"></canvas>
     </div>
     <div class="transport">
       <div class="t-row">
@@ -9567,7 +9559,7 @@ for (const [sx, sy, sz] of [[1.9, 1.38, 0.15], [-2.25, 1.24, 0.0]]) {
 }
 
 // --- Story Narration Timeline (synced to audio/narration.mp3 — embedded base64!) ---
-const STORY_SUBS = [{"t0": 0.0, "t1": 5.3, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Dalawang magkatabing iced coffee stall sa tapat ng isang busy na office building."}, {"t0": 5.6, "t1": 8.9, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Sa blue cart ni Carlo, ₱55 lang ang isang cup."}, {"t0": 9.1, "t1": 14.0, "speaker": "narrator", "cam": "taas", "mood": "day", "text": "Pero sa katabing stall na Alta Coffee, ₱120 ang benta ni Marco."}, {"t0": 14.3, "t1": 19.9, "speaker": "narrator", "cam": "taas", "mood": "day", "text": "Ang nakakapagtaka, kahit halos walang bumibili kay Marco, hindi niya binababaan ang presyo."}, {"t0": 20.1, "t1": 22.2, "speaker": "marco", "cam": "taas", "mood": "day", "sfx": "bell", "text": "“₱120 isang cup!”"}, {"t0": 22.5, "t1": 25.1, "speaker": "marco", "cam": "taas", "mood": "day", "text": "“Premium beans, walang pila, kuha agad!”"}, {"t0": 25.3, "t1": 29.4, "speaker": "carlo", "cam": "cart55", "mood": "day", "sfx": "ice", "text": "“₱55 lang dito, parehong malamig, parehong matapang!”"}, {"t0": 29.7, "t1": 35.5, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Araw-araw, abot-kanto ang pila kay Carlo, habang nilalangaw naman ang katabi niya."}, {"t0": 35.7, "t1": 39.5, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Kaya pagdating ng tanghali, hindi na nakatiis ang suking si Bea."}, {"t0": 39.7, "t1": 42.7, "speaker": "bea", "cam": "cart55", "mood": "day", "text": "“Carlo, tingnan mo 'yung katabi mo oh, nilalangaw na.”"}, {"t0": 42.8, "t1": 46.1, "speaker": "bea", "cam": "cart55", "mood": "day", "text": "“₱120 sa bangketa? Sinong bibili diyan?”"}, {"t0": 46.3, "t1": 48.6, "speaker": "carlo", "cam": "cart55", "mood": "day", "text": "“May bibili diyan, Bea, abangan mo.”"}, {"t0": 48.9, "t1": 51.8, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Saktong may dumaang team lead na nagmamadali sa meeting."}, {"t0": 52.0, "t1": 54.1, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Nakita niya ang haba ng pila kay Carlo,"}, {"t0": 54.2, "t1": 58.6, "speaker": "narrator", "cam": "taas", "mood": "day", "sfx": "cash", "text": "kaya dumiretso siya kay Marco at nagbayad agad ng ₱120."}, {"t0": 58.8, "t1": 64.6, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Pero kahit may iilang bumibili kay Marco, malayong-malayo pa rin ang benta niya."}, {"t0": 64.9, "t1": 69.0, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "chime", "text": "Pagdating ng alas-syete ng gabi, sabay nang nagsara ang dalawang pwesto."}, {"t0": 69.2, "t1": 71.0, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Pre, magkano total natin today?”"}, {"t0": 71.2, "t1": 74.6, "speaker": "carlo", "cam": "golden", "mood": "golden", "sfx": "coin", "text": "“240 cups sa'kin! Record high natin 'to!”"}, {"t0": 74.7, "t1": 78.1, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Nice! 18 cups naman sa'kin—mga ayaw pumila.”"}, {"t0": 78.3, "t1": 84.4, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Parehong timpla lang naman, nilagyan ko lang ng brown paper sleeve, benta na ng ₱120!”"}, {"t0": 84.6, "t1": 90.9, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "reveal", "text": "Doon malalaman kung bakit hindi nag-aalala si Marco kahit kakaunti ang customers niya."}, {"t0": 91.2, "t1": 97.6, "speaker": "narrator", "cam": "golden", "mood": "golden", "text": "Akala ng lahat magkalaban sila—pero magkaibigan at business partners pala sina Carlo at Marco."}, {"t0": 97.8, "t1": 102.6, "speaker": "narrator", "cam": "golden", "mood": "golden", "text": "Iisa lang ang espresso machine nila sa likod ng trapal, at 50-50 sila sa kita."}, {"t0": 102.8, "t1": 105.1, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "reveal", "text": "Ang diskarte nila? Price anchoring."}, {"t0": 105.3, "t1": 110.8, "speaker": "narrator", "cam": "cart55", "mood": "golden", "text": "Kung nag-solo si Carlo sa ₱55, iisipin ng tao na mahal ito para sa street coffee."}, {"t0": 111.0, "t1": 115.9, "speaker": "narrator", "cam": "ref", "mood": "golden", "text": "Pero dahil may ₱120 sa tabi niya, biglang naging sulit tingnan ang kape niya—"}, {"t0": 116.1, "t1": 122.0, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "bell", "text": "habang sinasalo naman ni Marco ang mga handang magbayad ng mas mahal para hindi pumila."}];
+const STORY_SUBS = [{"t0": 0.0, "t1": 5.3, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Dalawang magkatabing <span class=\"hi\">iced coffee stall</span> sa tapat ng isang busy na office building."}, {"t0": 5.6, "t1": 8.9, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Sa blue cart ni <span class=\"hi\">Carlo</span>, <span class=\"hi\">₱55 lang</span> ang isang cup."}, {"t0": 9.1, "t1": 14.0, "speaker": "narrator", "cam": "taas", "mood": "day", "text": "Pero sa katabing stall na <span class=\"hi\">Alta Coffee</span>, <span class=\"hi\">₱120</span> ang benta ni Marco."}, {"t0": 14.3, "t1": 19.9, "speaker": "narrator", "cam": "taas", "mood": "day", "text": "Ang nakakapagtaka, kahit halos <span class=\"hi\">walang bumibili</span> kay Marco, hindi niya binababaan ang presyo."}, {"t0": 20.1, "t1": 22.2, "speaker": "marco", "cam": "taas", "mood": "day", "sfx": "bell", "text": "“<span class=\"hi\">₱120</span> isang cup!”"}, {"t0": 22.5, "t1": 25.1, "speaker": "marco", "cam": "taas", "mood": "day", "text": "“<span class=\"hi\">Premium beans</span>, walang pila, kuha agad!”"}, {"t0": 25.3, "t1": 29.4, "speaker": "carlo", "cam": "cart55", "mood": "day", "sfx": "ice", "text": "“<span class=\"hi\">₱55 lang</span> dito, parehong malamig, parehong matapang!”"}, {"t0": 29.7, "t1": 35.5, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Araw-araw, <span class=\"hi\">abot-kanto ang pila</span> kay Carlo, habang <span class=\"hi\">nilalangaw</span> naman ang katabi niya."}, {"t0": 35.7, "t1": 39.5, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Kaya pagdating ng tanghali, hindi na nakatiis ang suking si <span class=\"hi\">Bea</span>."}, {"t0": 39.7, "t1": 42.7, "speaker": "bea", "cam": "cart55", "mood": "day", "text": "“Carlo, tingnan mo 'yung katabi mo oh, <span class=\"hi\">nilalangaw na</span>.”"}, {"t0": 42.8, "t1": 46.1, "speaker": "bea", "cam": "cart55", "mood": "day", "text": "“<span class=\"hi\">₱120 sa bangketa?</span> Sinong bibili diyan?”"}, {"t0": 46.3, "t1": 48.6, "speaker": "carlo", "cam": "cart55", "mood": "day", "text": "“<span class=\"hi\">May bibili diyan</span>, Bea, abangan mo.”"}, {"t0": 48.9, "t1": 51.8, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Saktong may dumaang <span class=\"hi\">team lead</span> na nagmamadali sa meeting."}, {"t0": 52.0, "t1": 54.1, "speaker": "narrator", "cam": "cart55", "mood": "day", "text": "Nakita niya ang <span class=\"hi\">haba ng pila</span> kay Carlo,"}, {"t0": 54.2, "t1": 58.6, "speaker": "narrator", "cam": "taas", "mood": "day", "sfx": "cash", "text": "kaya dumiretso siya kay Marco at <span class=\"hi\">nagbayad agad ng ₱120</span>."}, {"t0": 58.8, "t1": 64.6, "speaker": "narrator", "cam": "ref", "mood": "day", "text": "Pero kahit may iilang bumibili kay Marco, <span class=\"hi\">malayong-malayo pa rin</span> ang benta niya."}, {"t0": 64.9, "t1": 69.0, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "chime", "text": "Pagdating ng <span class=\"hi\">alas-syete ng gabi</span>, sabay nang nagsara ang dalawang pwesto."}, {"t0": 69.2, "t1": 71.0, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Pre, magkano <span class=\"hi\">total natin today</span>?”"}, {"t0": 71.2, "t1": 74.6, "speaker": "carlo", "cam": "golden", "mood": "golden", "sfx": "coin", "text": "“<span class=\"hi\">240 cups</span> sa'kin! <span class=\"hi\">Record high</span> natin 'to!”"}, {"t0": 74.7, "t1": 78.1, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“Nice! <span class=\"hi\">18 cups</span> naman sa'kin—mga ayaw pumila.”"}, {"t0": 78.3, "t1": 84.4, "speaker": "marco", "cam": "golden", "mood": "golden", "text": "“<span class=\"hi\">Parehong timpla lang naman</span>, nilagyan ko lang ng brown paper sleeve, benta na ng <span class=\"hi\">₱120</span>!”"}, {"t0": 84.6, "t1": 90.9, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "reveal", "text": "Doon malalaman kung bakit <span class=\"hi\">hindi nag-aalala</span> si Marco kahit kakaunti ang customers niya."}, {"t0": 91.2, "t1": 97.6, "speaker": "narrator", "cam": "golden", "mood": "golden", "text": "Akala ng lahat magkalaban sila—pero <span class=\"hi\">magkaibigan at business partners</span> pala sina Carlo at Marco."}, {"t0": 97.8, "t1": 102.6, "speaker": "narrator", "cam": "golden", "mood": "golden", "text": "<span class=\"hi\">Iisa lang ang espresso machine</span> nila sa likod ng trapal, at <span class=\"hi\">50-50</span> sila sa kita."}, {"t0": 102.8, "t1": 105.1, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "reveal", "text": "Ang diskarte nila? <span class=\"hi\">PRICE ANCHORING</span>."}, {"t0": 105.3, "t1": 110.8, "speaker": "narrator", "cam": "cart55", "mood": "golden", "text": "Kung nag-solo si Carlo sa ₱55, iisipin ng tao na <span class=\"hi\">mahal ito</span> para sa street coffee."}, {"t0": 111.0, "t1": 115.9, "speaker": "narrator", "cam": "ref", "mood": "golden", "text": "Pero dahil may <span class=\"hi\">₱120 sa tabi niya</span>, biglang naging <span class=\"hi\">sulit tingnan</span> ang kape niya—"}, {"t0": 116.1, "t1": 122.0, "speaker": "narrator", "cam": "golden", "mood": "golden", "sfx": "bell", "text": "habang sinasalo naman ni Marco ang mga handang magbayad ng <span class=\"hi\">mas mahal para hindi pumila</span>."}];
 const STORY_ENV = [5, 75, 83, 56, 26, 36, 20, 27, 41, 42, 11, 43, 29, 3, 41, 27, 18, 8, 18, 22, 10, 23, 27, 17, 23, 23, 50, 7, 20, 9, 19, 23, 21, 18, 18, 12, 10, 23, 16, 5, 51, 14, 18, 28, 22, 33, 23, 8, 15, 17, 14, 23, 6, 1, 0, 1, 46, 17, 29, 17, 40, 35, 22, 8, 58, 44, 15, 8, 1, 1, 28, 16, 18, 27, 50, 4, 42, 16, 14, 11, 40, 21, 14, 12, 25, 9, 29, 21, 0, 0, 0, 74, 52, 13, 23, 19, 41, 35, 16, 4, 55, 37, 27, 4, 44, 42, 19, 26, 30, 31, 7, 7, 3, 0, 5, 34, 50, 30, 25, 33, 50, 9, 51, 17, 13, 29, 42, 19, 24, 15, 22, 51, 23, 28, 27, 27, 17, 5, 21, 5, 0, 0, 0, 30, 32, 34, 64, 18, 27, 9, 25, 35, 35, 3, 0, 0, 41, 34, 15, 10, 31, 35, 12, 44, 41, 38, 23, 28, 24, 23, 39, 28, 30, 31, 21, 8, 16, 3, 0, 23, 28, 14, 32, 42, 15, 30, 33, 45, 34, 63, 31, 25, 12, 27, 37, 10, 39, 8, 0, 0, 6, 77, 36, 68, 30, 25, 8, 35, 75, 14, 11, 50, 54, 12, 28, 9, 33, 35, 5, 63, 69, 0, 0, 0, 4, 45, 31, 36, 21, 39, 34, 18, 7, 1, 7, 42, 47, 11, 24, 24, 100, 57, 1, 2, 37, 85, 60, 35, 70, 35, 4, 1, 0, 35, 30, 7, 18, 70, 68, 6, 77, 18, 12, 35, 25, 27, 17, 63, 50, 7, 0, 31, 38, 42, 26, 42, 44, 56, 44, 9, 0, 35, 36, 35, 91, 80, 17, 60, 59, 58, 71, 73, 10, 3, 0, 0, 0, 68, 52, 68, 43, 73, 28, 22, 14, 0, 42, 41, 55, 5, 21, 51, 16, 46, 40, 8, 30, 34, 21, 21, 28, 24, 19, 16, 2, 0, 35, 39, 37, 13, 11, 24, 15, 5, 24, 47, 48, 47, 22, 27, 23, 22, 18, 15, 14, 44, 7, 17, 14, 14, 13, 19, 19, 9, 0, 0, 1, 44, 47, 19, 14, 26, 21, 38, 31, 38, 29, 50, 41, 28, 8, 0, 13, 44, 18, 26, 31, 31, 22, 20, 20, 48, 14, 18, 12, 22, 37, 21, 20, 24, 25, 32, 24, 15, 2, 0, 0, 26, 57, 37, 59, 16, 0, 8, 18, 27, 28, 34, 27, 40, 42, 27, 30, 37, 22, 2, 0, 29, 73, 43, 46, 29, 45, 36, 38, 24, 4, 0, 25, 56, 29, 28, 23, 7, 55, 29, 17, 5, 73, 17, 17, 41, 71, 23, 31, 45, 21, 36, 5, 0, 13, 28, 16, 39, 27, 27, 32, 42, 41, 15, 4, 0, 6, 26, 21, 41, 31, 41, 36, 19, 57, 21, 54, 48, 51, 39, 9, 0, 13, 36, 31, 33, 36, 33, 9, 0, 0, 0, 5, 61, 35, 16, 34, 34, 19, 44, 31, 27, 14, 19, 27, 21, 20, 9, 27, 30, 23, 40, 27, 27, 29, 17, 25, 19, 5, 18, 7, 2, 0, 10, 37, 20, 13, 45, 31, 30, 20, 38, 45, 48, 28, 17, 17, 26, 23, 22, 10, 23, 11, 19, 4, 0, 19, 55, 31, 25, 27, 40, 46, 22, 18, 23, 36, 31, 51, 6, 27, 14, 27, 10, 23, 10, 28, 68, 37, 12, 26, 36, 16, 21, 19, 31, 43, 22, 23, 23, 17, 22, 30, 13, 9, 18, 6, 13, 4, 3, 0, 0, 14, 73, 42, 31, 30, 13, 25, 24, 12, 14, 21, 33, 24, 36, 34, 28, 22, 22, 27, 27, 20, 3, 10, 3, 0, 15, 32, 27, 26, 32, 22, 29, 34, 37, 48, 12, 31, 32, 22, 22, 36, 7, 23, 17, 15, 0, 28, 6, 34, 25, 14, 10, 17, 18, 23, 6, 22, 6, 0, 0, 0, 14, 35, 31, 24, 59, 38, 22, 38, 31, 33, 52, 27, 31, 30, 28, 34, 10, 0, 1, 9, 37, 45, 39, 30, 39, 27, 24, 14, 39, 39, 21, 22, 30, 37, 32, 12, 18, 10, 4, 14, 4, 0, 0, 12, 63, 45, 0, 0, 24, 17, 49, 21, 41, 44, 44, 39, 32, 25, 16, 24, 8, 2, 0, 35, 45, 38, 44, 17, 42, 6, 17, 93, 18, 20, 36, 59, 14, 61, 42, 28, 36, 16, 2, 10, 51, 32, 56, 40, 77, 33, 64, 14, 23, 18, 48, 46, 1, 6, 16, 41, 52, 39, 15, 9, 5, 0, 26, 45, 20, 27, 50, 27, 16, 28, 21, 52, 57, 25, 29, 9, 0, 11, 20, 31, 49, 41, 22, 32, 36, 29, 37, 5, 0, 10, 37, 45, 28, 12, 21, 11, 44, 41, 29, 28, 35, 13, 28, 30, 31, 18, 20, 16, 4, 0, 29, 71, 32, 59, 34, 43, 28, 27, 14, 64, 31, 43, 43, 23, 17, 6, 21, 23, 2, 4, 65, 57, 28, 36, 44, 29, 45, 29, 41, 55, 46, 35, 31, 9, 50, 83, 18, 17, 22, 7, 0, 0, 4, 51, 47, 45, 29, 42, 48, 54, 27, 24, 12, 19, 18, 13, 27, 37, 20, 40, 36, 26, 13, 6, 17, 24, 29, 30, 9, 3, 18, 15, 17, 23, 18, 18, 33, 27, 34, 26, 11, 25, 29, 17, 8, 11, 0, 18, 22, 8, 18, 30, 24, 30, 14, 40, 32, 9, 29, 12, 20, 27, 10, 11, 15, 6, 0, 0, 1, 30, 25, 23, 68, 58, 38, 28, 44, 51, 28, 0, 10, 39, 5, 41, 39, 31, 40, 11, 22, 27, 10, 0, 0, 60, 55, 40, 38, 5, 29, 23, 13, 23, 27, 37, 12, 12, 6, 53, 8, 22, 5, 34, 36, 15, 19, 8, 33, 20, 8, 20, 18, 5, 53, 37, 39, 24, 14, 18, 18, 5, 13, 14, 1, 0, 0, 27, 20, 18, 35, 51, 28, 24, 17, 5, 50, 28, 21, 23, 13, 26, 24, 19, 9, 30, 22, 33, 12, 26, 9, 18, 28, 21, 4, 0, 22, 19, 2, 31, 16, 14, 14, 27, 4, 18, 31, 32, 18, 21, 5, 16, 6, 26, 4, 0, 0, 18, 19, 22, 7, 64, 28, 28, 33, 58, 26, 0, 0, 26, 83, 45, 8, 16, 37, 13, 22, 11, 3, 2, 0, 0, 36, 36, 40, 10, 58, 49, 17, 12, 23, 55, 29, 20, 18, 11, 33, 13, 14, 40, 9, 31, 27, 6, 6, 4, 1, 6, 19, 17, 14, 19, 18, 23, 9, 40, 31, 21, 22, 23, 30, 27, 12, 14, 35, 10, 40, 18, 12, 8, 9, 20, 1, 30, 8, 13, 6, 0, 0, 66, 49, 31, 80, 41, 23, 34, 23, 45, 26, 26, 25, 45, 17, 44, 18, 9, 42, 10, 11, 11, 21, 20, 23, 29, 12, 0, 8, 29, 18, 48, 32, 18, 21, 11, 18, 23, 17, 11, 23, 27, 27, 22, 16, 8, 21, 18, 11, 1, 0, 0, 33, 64, 36, 13, 23, 40, 27, 30, 53, 26, 26, 27, 31, 49, 6, 33, 14, 27, 27, 23, 8, 36, 36, 19, 18, 23, 29, 28, 32, 9, 35, 47, 33, 8, 21, 20, 27, 14, 22, 30, 39, 18, 0, 41, 37, 32, 35, 21, 30, 17, 23, 11, 38, 30, 23, 20, 5, 0, 0];
 const STORY_ENV_HZ = 10;
 const STORY_DUR = 121.97;
@@ -9615,9 +9607,65 @@ const framePill = document.getElementById('frame-pill');
 const priceRow = document.getElementById('price-row');
 const statsRow = document.getElementById('stats-row');
 const titleBadge = document.getElementById('title-badge');
-const subOverlay = document.getElementById('sub-overlay');
-const subSpeaker = document.getElementById('sub-speaker');
-const subText = document.getElementById('sub-text');
+const subCanvas = document.getElementById('sub-canvas');
+const subCtx = subCanvas.getContext('2d');
+const subEaseBack = (t) => { const c = Math.max(0, Math.min(1, t)); const s = 1.70158; return 1 + (s + 1) * Math.pow(c - 1, 3) + s * Math.pow(c - 1, 2); };
+function parseSubSegments(html) {
+  const out = []; const re = /<span class="hi">(.*?)<\/span>/g; let last = 0, m;
+  while ((m = re.exec(html)) !== null) {
+    if (m.index > last) out.push({ text: html.slice(last, m.index), hi: false });
+    out.push({ text: m[1], hi: true });
+    last = re.lastIndex;
+  }
+  if (last < html.length) out.push({ text: html.slice(last), hi: false });
+  return out;
+}
+function drawThreeSistersSub(cue, tSec) {
+  subCtx.clearRect(0, 0, 1080, 1920);
+  if (!cue) return;
+  const subAge = Math.max(0, tSec - cue.t0);
+  const subPop = subAge < 0.14 ? (0.86 + subEaseBack(subAge / 0.14) * 0.14) : 1.0;
+  const segs = parseSubSegments(cue.text);
+  const words = [];
+  for (const sg of segs) for (const w of sg.text.split(/(\s+)/)) if (w) words.push({ text: w, hi: sg.hi });
+  subCtx.save();
+  subCtx.font = '800 37px "Arial Black", Impact, sans-serif';
+  subCtx.textBaseline = 'middle';
+  subCtx.textAlign = 'left';
+  subCtx.lineJoin = 'round';
+  subCtx.miterLimit = 2;
+  const maxW = 880, lh = 48, lines = [[]];
+  let lineW = 0;
+  for (const wd of words) {
+    const ww = subCtx.measureText(wd.text).width;
+    if (lineW + ww > maxW && wd.text.trim() !== '' && lines[lines.length - 1].length > 0) {
+      lines.push([wd]);
+      lineW = ww;
+    } else {
+      lines[lines.length - 1].push(wd);
+      lineW += ww;
+    }
+  }
+  const centerY = 1585 + lines.length * lh / 2;
+  subCtx.translate(540, centerY);
+  subCtx.scale(subPop, subPop);
+  subCtx.translate(-540, -centerY);
+  lines.forEach((ln, li) => {
+    const lw = ln.reduce((a, w) => a + subCtx.measureText(w.text).width, 0);
+    let cx = 540 - lw / 2;
+    const cy = 1585 + li * lh + lh / 2;
+    subCtx.strokeStyle = '#12101a';
+    subCtx.lineWidth = 10;
+    subCtx.shadowColor = 'rgba(0,0,0,0.72)';
+    subCtx.shadowBlur = 12;
+    subCtx.shadowOffsetY = 4;
+    for (const w of ln) { subCtx.strokeText(w.text, cx, cy); cx += subCtx.measureText(w.text).width; }
+    subCtx.shadowColor = 'transparent';
+    cx = 540 - lw / 2;
+    for (const w of ln) { subCtx.fillStyle = w.hi ? '#ffe03b' : '#ffffff'; subCtx.fillText(w.text, cx, cy); cx += subCtx.measureText(w.text).width; }
+  });
+  subCtx.restore();
+}
 const shotBtns = [];
 const shotsEl = document.getElementById('shots');
 const sceneBtns = SCENES.map((sc) => {
@@ -9779,21 +9827,13 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   let activeSpeaker = 'narrator';
   if (chkSubs.checked && cue) {
     activeSpeaker = cue.speaker || 'narrator';
-    subOverlay.classList.remove('hidden');
-    subText.textContent = cue.text;
-    if (cue.speaker && cue.speaker !== 'narrator') {
-      subSpeaker.style.display = 'inline-block';
-      subSpeaker.textContent = cue.speaker.toUpperCase();
-      subSpeaker.className = 'sub-speaker ' + cue.speaker;
-    } else {
-      subSpeaker.style.display = 'none';
-    }
+    drawThreeSistersSub(cue, t);
     if (allowSfx && sIdx >= 0 && sIdx !== lastSubIdx) {
       lastSubIdx = sIdx;
       if (cue.sfx) playSfx(cue.sfx);
     }
   } else {
-    subOverlay.classList.add('hidden');
+    drawThreeSistersSub(null, t);
   }
 
   // Animated boulevard car (drives across boulevard in intro dive AND loops gently during daytime!)
