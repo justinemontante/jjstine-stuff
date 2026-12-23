@@ -1137,6 +1137,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.handSide = cfg.handSide || 'right';
   normState.legStyle = 'long';
   normState.legScale = cfg.legScale || 1.32;
+  normState.barefoot = true;
   normState.autoTalk = !!cfg.autoTalk;
   window.__FORCE_VISEME__ = cfg.viseme || null;
   normState.showGloves = false;

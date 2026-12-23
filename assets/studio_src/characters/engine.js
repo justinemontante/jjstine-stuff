@@ -1304,10 +1304,36 @@ function drawCurvedLimb(x0, y0, cx, cy, x1, y1, width, rimOffset = -1) {
   ctx.restore();
 }
 
+// Barefoot replacement (state.barefoot = true): warm skin foot with small toe hints, same ground contact
+function drawBareFoot(x, y, dir = 1, angleDeg = 0) {
+  const skin = getSkinStops();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const frontish = angleDeg < 90;
+  ctx.fillStyle = skin[0];
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  if (frontish) {
+    ctx.beginPath(); ctx.ellipse(3, 12, 19, 10.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = skin[2];
+    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(7 + i * 8, 20, 3.1, 0, Math.PI * 2); ctx.fill(); }
+  } else {
+    ctx.beginPath(); ctx.ellipse(8, 13, 24, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = skin[2];
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(22 + i * 4.4, 20, 2.7, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+}
+
 function drawBoot(x, y, dir = 1, rotDeg = 0, view = 'side') {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rotDeg * Math.PI / 180);
+
+  if (state.barefoot) { ctx.restore(); drawBareFoot(x, y, dir, view === 'front' ? 0 : 90); return; }
 
   if (view === 'front') {
     // Consistent Front-Facing combat boot (top -31, bottom +21, width ~48, outline 7.5)
@@ -4747,6 +4773,8 @@ function drawBootAngle(x, y, dir = 1, rotDeg = 0, angleDeg = 0, liftAmt = 0, sca
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  if (state.barefoot) { ctx.restore(); drawBareFoot(x, y, dir, a); return; }
+
   if (a < 90) {
     // Smooth 0° (Front) -> 45° (3/4 Front) -> 90° (Side) — matches front & side boot height/width exactly!
     const k = a / 90;
@@ -4871,6 +4899,8 @@ function drawBackBoot(x, y, liftAmt = 0, scale = 1.0) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  if (state.barefoot) { ctx.restore(); drawBareFoot(x, y, 1, 180); return; }
+
   const bg = ctx.createLinearGradient(-22, -31, 22, 18);
   const _bt = getBootStops();
   bg.addColorStop(0.0, _bt[0]); bg.addColorStop(0.6, _bt[1]); bg.addColorStop(1.0, _bt[2]);
@@ -4914,6 +4944,8 @@ function drawKneelSoleBoot(x, y, tiltDeg = 0, scale = 1.0) {
   ctx.scale(scale, scale);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+
+  if (state.barefoot) { ctx.restore(); drawBareFoot(x, y, 1, 0); return; }
 
   // Warm brown leather boot heel/upper wrap peeking cleanly behind the sole rim
   const _bt = getBootStops();
