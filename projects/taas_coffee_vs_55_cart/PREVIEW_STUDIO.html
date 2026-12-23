@@ -9616,7 +9616,7 @@ const chkSubs = { checked: true };
 const chkSfx = { checked: true };
 const chkGolden = { checked: true };
 const chkCar = { checked: true };
-const audioStatus = { textContent: '' };
+const audioStatus = { textContent: '', style: {} };
 const scenePill = document.getElementById('scene-pill');
 const framePill = document.getElementById('frame-pill');
 const priceRow = document.getElementById('price-row');
@@ -9735,10 +9735,8 @@ function setActiveShotBtn(el) {
 }
 
 function updatePlayButtons() {
-  btnPlay.textContent = isPlayingStory ? 'Pause' : 'Play';
-  btnStory.textContent = isPlayingStory ? '⏸ Pause Story' : '▶ Play Story';
-  btnStory.style.background = isPlayingStory ? '#facc15' : '#22c55e';
-  btnStory.style.borderColor = isPlayingStory ? '#facc15' : '#22c55e';
+  btnPlay.textContent = isPlayingStory ? '⏸ Pause' : '▶ Play';
+  btnPlay.classList.toggle('active', isPlayingStory);
 }
 
 function renderStoryAtTime(t, wallElapsed, allowSfx) {
@@ -9750,11 +9748,10 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   const p = clamp01(localT / scDur);
 
   // Transport & HUD readouts
-  scrub.value = String(t.toFixed(2));
-  storySeekEl.value = String(t.toFixed(2));
-  const fmtNow = `${fmtSec(t)} / ${fmtSec(STORY_DUR)}`;
-  readout.textContent = fmtNow;
-  storyTimeEl.textContent = fmtNow;
+  const fIdx = Math.min(3659, Math.max(0, Math.round(t * 30)));
+  scrub.value = String(fIdx);
+  if (timeReadout) timeReadout.textContent = `${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')} / 2:02.0`;
+  readout.textContent = `f ${fIdx} / 3659`;
   framePill.textContent = `F${String(frameIdx).padStart(4, '0')} / ${t.toFixed(2)}s`;
 
   if (sc.id !== curSceneId) {
@@ -10036,55 +10033,29 @@ function seekStoryTo(sec) {
 
 // --- Wire controls ---
 btnPlay.addEventListener('click', () => isPlayingStory ? pauseStoryPlayback() : startStoryPlayback(false));
-btnStory.addEventListener('click', () => isPlayingStory ? pauseStoryPlayback() : startStoryPlayback(false));
-btnStoryRestart.addEventListener('click', () => startStoryPlayback(true));
+if (btnMute) {
+  btnMute.addEventListener('click', () => {
+    const muted = !narAudio.muted;
+    narAudio.muted = muted;
+    chkSfx.checked = !muted;
+    if (muted) pauseBgm(); else if (isPlayingStory) startBgm();
+    btnMute.textContent = muted ? '🔇 Muted' : '🔊 Sound';
+    btnMute.classList.toggle('active', muted);
+  });
+}
 
-scrub.addEventListener('input', () => seekStoryTo(parseFloat(scrub.value) || 0));
-storySeekEl.addEventListener('input', () => seekStoryTo(parseFloat(storySeekEl.value) || 0));
-selSpeed.addEventListener('change', () => {
-  speedMul = parseFloat(selSpeed.value) || 1;
-  try { narAudio.playbackRate = speedMul; } catch (_) {}
-});
-
-shotBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    setActiveShotBtn(btn);
-    if (btn.dataset.mode === 'dive') {
-      seekStoryTo(0);
-      startStoryPlayback(true);
-    } else if (btn.dataset.frame !== undefined) {
-      pauseStoryPlayback();
-      const u = parseInt(btn.dataset.frame, 10) / 99;
-      seekStoryTo(u * 5.55);
-    } else if (btn.dataset.preset) {
-      pauseStoryPlayback();
-      freeOrbit = true;
-      const p = PRESETS[btn.dataset.preset];
-      presetAnim = {
-        sp: camera.position.clone(), sl: controls.target.clone(),
-        ep: p.pos.clone(), el: p.look.clone(), t: 0
-      };
-    }
+scrub.addEventListener('input', () => seekStoryTo((parseFloat(scrub.value) || 0) / 30));
+document.querySelectorAll('.spd-btn').forEach((b) => {
+  b.addEventListener('click', () => {
+    speedMul = parseFloat(b.dataset.spd) || 1;
+    try { narAudio.playbackRate = speedMul; } catch (_) {}
+    document.querySelectorAll('.spd-btn').forEach((x) => x.classList.toggle('active', x === b));
   });
 });
 
 renderer.domElement.addEventListener('pointerdown', () => {
   freeOrbit = true;
   presetAnim = null;
-});
-
-chkGolden.addEventListener('change', (e) => {
-  goldenOverride = e.target.checked;
-  applyMood(e.target.checked);
-});
-document.getElementById('chk-toon').addEventListener('change', (e) => {
-  window.__TOON_STYLE__ = e.target.checked;
-  rebuildAllCharacters();
-  renderStoryAtTime(storyTime, storyTime, false);
-});
-chkCar.addEventListener('change', () => renderStoryAtTime(storyTime, storyTime, false));
-chkSfx.addEventListener('change', () => {
-  if (chkSfx.checked && isPlayingStory) startBgm(); else pauseBgm();
 });
 narAudio.addEventListener('ended', () => {
   pauseStoryPlayback();
