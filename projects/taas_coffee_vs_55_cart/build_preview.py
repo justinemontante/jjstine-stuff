@@ -5,6 +5,7 @@ and verified 3D tree modules (coconut_palm_classic.js, broadleaf_oak_tree.js).
 """
 from pathlib import Path
 import base64
+import json
 import re
 
 HERE = Path(__file__).resolve().parent
@@ -12,6 +13,7 @@ REPO = HERE.parent.parent
 CHAR_DIR = REPO / "assets" / "studio_src" / "characters"
 PROPS_DIR = REPO / "assets" / "props"
 AUDIO_PATH = HERE / "audio" / "narration.mp3"
+TIMELINE_PATH = HERE / "audio" / "story_timeline.json"
 
 engine = (CHAR_DIR / "engine.js").read_text(encoding="utf-8")
 roster = (CHAR_DIR / "roster.js").read_text(encoding="utf-8")
@@ -34,6 +36,12 @@ audio_data_uri = ""
 if AUDIO_PATH.exists():
     b64 = base64.b64encode(AUDIO_PATH.read_bytes()).decode("ascii")
     audio_data_uri = f"data:audio/mpeg;base64,{b64}"
+
+timeline_data = {"subtitles": [], "envelope": [0], "envelopeHz": 10, "duration": 121.97}
+if TIMELINE_PATH.exists():
+    timeline_data = json.loads(TIMELINE_PATH.read_text(encoding="utf-8"))
+story_subs_json = json.dumps(timeline_data.get("subtitles", []), ensure_ascii=False)
+story_env_json = json.dumps(timeline_data.get("envelope", [0]))
 
 # Read pure ES tree modules and expose them as local functions for inline use
 def wrap_prop_module(path: Path, fn_name: str) -> str:
@@ -233,17 +241,9 @@ window.__TOON_RIG__ = { Pen: function() {}, romanFront: function() {} };
 {{GRIPS_CODE}}
 </script>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+<script>{{THREE_BUNDLE_JS}}</script>
+<script>
+const THREE = window.THREE;
 
 // Verified repo tree modules (Rule #17)
 {{PALM_CODE}}
@@ -264,7 +264,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#cfe4f9', 36, 98);
 
 const camera = new THREE.PerspectiveCamera(58, 9 / 16, 0.15, 190);
-const controls = new OrbitControls(camera, renderer.domElement);
+const controls = { target: new THREE.Vector3(0, 1.5, 0), enableDamping: true, dampingFactor: 0.08, maxPolarAngle: Math.PI * 0.49, minDistance: 3, maxDistance: 80, update() {} };
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.maxPolarAngle = Math.PI * 0.495;
@@ -1963,6 +1963,9 @@ out_html = (
     .replace("{{PALM_CODE}}", palm_code)
     .replace("{{OAK_CODE}}", oak_code)
     .replace("{{AUDIO_DATA_URI}}", audio_data_uri)
+    .replace("{{THREE_BUNDLE_JS}}", (Path(__file__).resolve().parents[1] / "three_sisters_anim" / "web" / "three_bundle.js").read_text(encoding="utf-8"))
+    .replace("__STORY_SUBS_JSON__", story_subs_json)
+    .replace("__STORY_ENV_JSON__", story_env_json)
 )
 
 out_path = HERE / "PREVIEW_STUDIO.html"
