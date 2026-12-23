@@ -164,7 +164,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="sb-sub">BGC Mayumi Tower · 122.0s · 10 Continuous 3D Shots · JJ Stine Rig · Embedded Narration Audio</div>
     <div id="shots"></div>
     <div class="kit-note">
-      <b>AMD Radeon GPU Render:</b> Patakbuhin ang <code>RUN_ME.bat</code> sa <code>taas_coffee_vs_55_cart/</code> para mag-render ng final MP4!
+      <b>AMD Radeon GPU Render:</b> Patakbuhin ang <code>RUN_ME.bat</code> sa <code>taas_coffee_vs_55_cart/</code> para mag-render ng final MP4!<br>
+      <b>Controls:</b> I-drag para umikot, mag-wheel/pinch para zoom, at i-tap ang character para mag-focus close-up.
     </div>
   </div>
 </div>
@@ -1563,6 +1564,14 @@ function fmtSec(s) {
 
 // --- Web Audio API Café BGM + City Ambience + Timed SFX ---
 let audioCtx = null, bgmGain = null, bgmTimer = null, ambSource = null;
+let lastStepSfx = 0;
+function stepSfx(active) {
+  if (!active || !chkSfx.checked) return;
+  const now = performance.now() / 1000;
+  if (now - lastStepSfx < 0.34) return;
+  lastStepSfx = now;
+  playSfx('step');
+}
 function ensureAudioCtx() {
   try {
     if (!audioCtx) {
@@ -1630,6 +1639,8 @@ function playSfx(kind) {
     else if (kind === 'ice') { tone(2200, 0, 0.08, 0.04, 'triangle'); tone(2750, 0.09, 0.07, 0.035, 'triangle'); }
     else if (kind === 'cash' || kind === 'coin') { tone(1568, 0, 0.18, 0.07); tone(2093, 0.09, 0.35, 0.08); }
     else if (kind === 'reveal') { tone(261.63, 0, 0.9, 0.06, 'triangle'); tone(329.63, 0.05, 0.9, 0.05); tone(392, 0.1, 1.0, 0.05); }
+    else if (kind === 'step') { tone(108, 0, 0.075, 0.032, 'sine'); tone(74, 0.018, 0.055, 0.018, 'triangle'); }
+    else if (kind === 'pop') { tone(520, 0, 0.05, 0.022, 'square'); tone(760, 0.035, 0.04, 0.015, 'square'); }
   } catch (_) {}
 }
 
@@ -1756,6 +1767,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     if (walker.walkTex) {
       setActorTex(walker, moving ? walker.walkTex[Math.floor(st * 6.2) % 2] : (walker.walkStandTex || walker.baseTex));
     }
+    stepSfx(moving);
     setActorVisible(walker, !isClosing);
   }
 
@@ -1799,6 +1811,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       if (buyer.walkTex) {
         setActorTex(buyer, hasCup ? buyer.walkTex[2] : walking ? buyer.walkTex[Math.floor(st * 5.8) % 2] : buyer.walkTex[3]);
       }
+      stepSfx(walking && !hasCup);
     }
   }
 
@@ -1820,6 +1833,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     if (a.walkTex) {
       setActorTex(a, step > 0.12 ? a.walkTex[Math.floor(c * 3) % 2] : a.baseTex);
     }
+    stepSfx(step > 0.12);
   });
 
   // Marco & Carlo positions (behind stalls during day; walk out to meet side-by-side at closing time!)
@@ -1881,22 +1895,28 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       const dive = getDiveCamera(clamp01(t / 5.55));
       camPos = dive.pos;
       camLook = dive.look;
-    } else if (sc.id === 2 || sc.id === 5) {
+    } else if (sc.id === 2) {
       camPos = new THREE.Vector3(-0.95 + Math.sin(p * 1.4) * 0.15, 1.9, 4.75 - p * 0.3);
       camLook = new THREE.Vector3(-2.2, 1.65, -0.6);
-    } else if (sc.id === 3 || sc.id === 4) {
+    } else if (sc.id === 3) {
       camPos = new THREE.Vector3(1.3 - Math.sin(p * 1.2) * 0.2, 1.9, 6.3 - p * 0.35);
       camLook = new THREE.Vector3(2.2, 1.95, -0.2);
+    } else if (sc.id === 4) {
+      camPos = new THREE.Vector3(1.82, 1.55, 2.82);
+      camLook = new THREE.Vector3(2.24, 1.52, -0.18);
+    } else if (sc.id === 5) {
+      camPos = new THREE.Vector3(-2.86, 1.48, 2.86);
+      camLook = new THREE.Vector3(-2.36, 1.36, -0.12);
     } else if (sc.id === 6) {
-      camPos = new THREE.Vector3(-0.7 + p * 1.2, 2.55, 10.6);
-      camLook = new THREE.Vector3(-0.25, 1.65, -0.5);
+      camPos = new THREE.Vector3(-2.15, 1.78, 4.65);
+      camLook = new THREE.Vector3(-3.38, 1.28, 1.68);
     } else if (sc.id === 7) {
-      camPos = new THREE.Vector3(-2.65, 1.72, 4.55);
-      camLook = new THREE.Vector3(-2.58, 1.38, 0.35);
+      camPos = new THREE.Vector3(-3.36, 1.48, 2.48);
+      camLook = new THREE.Vector3(-2.98, 1.26, 1.18);
     } else if (sc.id === 8) {
-      const fx = buyer ? buyer.mesh.position.x * 0.42 : 0;
-      camPos = new THREE.Vector3(fx, 2.15, 9.2 - Math.sin(p * Math.PI) * 1.2);
-      camLook = new THREE.Vector3(fx * 0.85, 1.48, 0.45);
+      const bp = buyer ? buyer.mesh.position : new THREE.Vector3(0, 0, 0.5);
+      camPos = new THREE.Vector3(bp.x * 0.72, 1.55, 3.18);
+      camLook = new THREE.Vector3(bp.x, 1.22, bp.z);
     } else if (sc.id === 9) {
       camPos = new THREE.Vector3(0.0 + Math.sin(p * 1.4) * 0.35, 1.85, 6.25 - p * 0.35);
       camLook = new THREE.Vector3(0.0, 1.42, 0.95);
@@ -1905,8 +1925,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       camLook = new THREE.Vector3(-0.1, 1.85, -0.6);
     }
     if (t >= 57.0 && t < 60.4) {
-      camPos = new THREE.Vector3(1.75, 1.8, 5.0);
-      camLook = new THREE.Vector3(1.75, 1.3, -0.2);
+      camPos = new THREE.Vector3(1.72, 1.45, 2.55);
+      camLook = new THREE.Vector3(1.78, 1.24, -0.08);
     }
     if (sc.id === 3 && t - sc.s < 0.45) {
       // whip pan: P55 cart -> ALTA stall
@@ -1997,10 +2017,113 @@ document.querySelectorAll('.spd-btn').forEach((b) => {
   });
 });
 
-if (renderer) renderer.domElement.addEventListener('pointerdown', () => {
-  freeOrbit = true;
-  presetAnim = null;
-});
+const orbit = { yaw: 0, pitch: 0.24, dist: 6.2, down: false, sx: 0, sy: 0, moved: 0 };
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+function syncOrbitFromCamera() {
+  if (!camera) return;
+  const off = camera.position.clone().sub(controls.target);
+  orbit.dist = THREE.MathUtils.clamp(off.length(), 2.2, 18);
+  orbit.yaw = Math.atan2(off.x, off.z);
+  orbit.pitch = Math.asin(THREE.MathUtils.clamp(off.y / Math.max(0.001, orbit.dist), -1, 1));
+}
+function applyOrbitCamera() {
+  if (!camera) return;
+  const cp = Math.cos(orbit.pitch);
+  camera.position.set(
+    controls.target.x + Math.sin(orbit.yaw) * cp * orbit.dist,
+    controls.target.y + Math.sin(orbit.pitch) * orbit.dist,
+    controls.target.z + Math.cos(orbit.yaw) * cp * orbit.dist
+  );
+  camera.lookAt(controls.target);
+}
+function focusTappedActor(evt) {
+  if (!renderer || !camera) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNdc.set(((evt.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1, -((evt.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1);
+  raycaster.setFromCamera(pointerNdc, camera);
+  const hits = raycaster.intersectObjects(actorMeshes.map((a) => a.mesh), false);
+  if (!hits.length) return;
+  const entry = actorMeshes.find((a) => a.mesh === hits[0].object);
+  if (!entry) return;
+  const p = entry.mesh.position;
+  freeOrbit = false;
+  presetAnim = {
+    t: 0,
+    sp: camera.position.clone(),
+    ep: new THREE.Vector3(p.x, 1.55, p.z + 2.25),
+    sl: controls.target.clone(),
+    el: new THREE.Vector3(p.x, 1.25, p.z)
+  };
+}
+if (renderer) {
+  const stageEl = renderer.domElement;
+  const activePointers = new Map();
+  let pinchDist = 0;
+  const currentPinchDist = () => {
+    const v = [...activePointers.values()];
+    return v.length < 2 ? 0 : Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y);
+  };
+  stageEl.addEventListener('pointerdown', (e) => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    freeOrbit = true;
+    presetAnim = null;
+    syncOrbitFromCamera();
+    orbit.down = true;
+    orbit.moved = 0;
+    if (activePointers.size === 1) {
+      orbit.sx = e.clientX;
+      orbit.sy = e.clientY;
+    } else {
+      pinchDist = currentPinchDist();
+      orbit.moved = 24;
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    if (isPlayingStory) startBgm();
+  });
+  stageEl.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    if (e.pointerType === 'touch') e.preventDefault();
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size >= 2) {
+      const d = currentPinchDist();
+      if (pinchDist > 0 && d > 0) {
+        orbit.dist = THREE.MathUtils.clamp(orbit.dist * (pinchDist / d), 2.2, 18);
+        applyOrbitCamera();
+      }
+      pinchDist = d;
+      orbit.moved = 24;
+      return;
+    }
+    const dx = e.clientX - orbit.sx;
+    const dy = e.clientY - orbit.sy;
+    orbit.moved += Math.abs(dx) + Math.abs(dy);
+    orbit.sx = e.clientX;
+    orbit.sy = e.clientY;
+    orbit.yaw -= dx * 0.0062;
+    orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + dy * 0.0042, -0.08, 1.18);
+    applyOrbitCamera();
+  });
+  const endPointer = (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.delete(e.pointerId);
+    pinchDist = activePointers.size === 2 ? currentPinchDist() : 0;
+    if (activePointers.size === 0) {
+      orbit.down = false;
+      if (orbit.moved < 7) focusTappedActor(e);
+    }
+  };
+  window.addEventListener('pointerup', endPointer);
+  window.addEventListener('pointercancel', endPointer);
+  stageEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    freeOrbit = true;
+    presetAnim = null;
+    syncOrbitFromCamera();
+    orbit.dist = THREE.MathUtils.clamp(orbit.dist * (e.deltaY > 0 ? 1.09 : 0.92), 2.2, 18);
+    applyOrbitCamera();
+  }, { passive: false });
+}
 narAudio.addEventListener('ended', () => {
   pauseStoryPlayback();
   storyTime = STORY_DUR;
