@@ -1397,6 +1397,33 @@ function getDiveCamera(u) {
   };
 }
 
+// Continuous one-take camera keys (Three Sisters-style: every keyframe leads into the next, zero hard cuts)
+const CAM_KEYS = [
+  { t: 0.0,  pos: new THREE.Vector3(13.8, 28.5, 16.5), look: new THREE.Vector3(-3.0, -0.35, -1.6) },
+  { t: 5.6,  pos: new THREE.Vector3(-0.25, 2.35, 11.05), look: new THREE.Vector3(-0.2, 2.45, -1.2) },
+  { t: 9.1,  pos: new THREE.Vector3(-2.35, 1.68, 4.25), look: new THREE.Vector3(-2.35, 1.45, -0.2) },
+  { t: 20.1, pos: new THREE.Vector3(1.20, 1.78, 4.35), look: new THREE.Vector3(2.20, 1.62, -0.15) },
+  { t: 25.3, pos: new THREE.Vector3(1.82, 1.55, 2.82), look: new THREE.Vector3(2.24, 1.52, -0.18) },
+  { t: 29.7, pos: new THREE.Vector3(-2.86, 1.48, 2.86), look: new THREE.Vector3(-2.36, 1.36, -0.12) },
+  { t: 35.7, pos: new THREE.Vector3(-2.15, 1.78, 4.65), look: new THREE.Vector3(-3.38, 1.28, 1.68) },
+  { t: 48.9, pos: new THREE.Vector3(-3.36, 1.48, 2.48), look: new THREE.Vector3(-2.98, 1.26, 1.18) },
+  { t: 64.9, pos: new THREE.Vector3(1.20, 1.55, 3.18), look: new THREE.Vector3(1.20, 1.22, 1.60) },
+  { t: 91.2, pos: new THREE.Vector3(0.00, 1.85, 6.25), look: new THREE.Vector3(0.00, 1.42, 0.95) },
+  { t: 122.0, pos: new THREE.Vector3(-0.15, 2.60, 11.00), look: new THREE.Vector3(-0.10, 1.85, -0.60) }
+];
+const _camTmpA = new THREE.Vector3();
+const _camTmpB = new THREE.Vector3();
+function sampleContinuousCamera(t) {
+  let i = 0;
+  while (i < CAM_KEYS.length - 2 && t >= CAM_KEYS[i + 1].t) i++;
+  const a = CAM_KEYS[i], b = CAM_KEYS[i + 1];
+  const u = smoothstep(clamp01((t - a.t) / Math.max(0.001, b.t - a.t)));
+  return {
+    pos: a.pos.clone().lerp(b.pos, u),
+    look: a.look.clone().lerp(b.look, u)
+  };
+}
+
 // Mood switcher
 let curMoodGolden = false;
 function applyMood(golden) {
@@ -1887,8 +1914,9 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     a.mesh.rotation.y = Math.atan2(dx, dz) * 0.36 + (a.cfg.rotY || 0) * 0.64;
   }
 
-  // Deterministic Camera Choreography (yields immediately when user drags to orbit!)
-  const wantedFov = sc.id === 1 ? 66 : 58;
+  // Deterministic continuous camera choreography (yields immediately when user drags to orbit!)
+  const openFov = smoothstep(t / 1.15) * (1 - smoothstep((t - 4.35) / 1.25));
+  const wantedFov = 58 + 8 * openFov;
   if (Math.abs(camera.fov - wantedFov) > 0.01) {
     camera.fov = wantedFov;
     camera.updateProjectionMatrix();
@@ -1896,49 +1924,37 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   if (!freeOrbit || RENDER_MODE) {
     let camPos, camLook;
     if (sc.id === 1) {
-      // Exact One-Take Aerial Dive matching frames 001 → 100!
+      // One-take aerial dive; its final keyframe matches the continuous street-level path.
       const dive = getDiveCamera(clamp01(t / 5.55));
       camPos = dive.pos;
       camLook = dive.look;
-    } else if (sc.id === 2) {
-      camPos = new THREE.Vector3(-0.95 + Math.sin(p * 1.4) * 0.15, 1.9, 4.75 - p * 0.3);
-      camLook = new THREE.Vector3(-2.2, 1.65, -0.6);
-    } else if (sc.id === 3) {
-      camPos = new THREE.Vector3(1.3 - Math.sin(p * 1.2) * 0.2, 1.9, 6.3 - p * 0.35);
-      camLook = new THREE.Vector3(2.2, 1.95, -0.2);
-    } else if (sc.id === 4) {
-      camPos = new THREE.Vector3(1.82, 1.55, 2.82);
-      camLook = new THREE.Vector3(2.24, 1.52, -0.18);
-    } else if (sc.id === 5) {
-      camPos = new THREE.Vector3(-2.86, 1.48, 2.86);
-      camLook = new THREE.Vector3(-2.36, 1.36, -0.12);
-    } else if (sc.id === 6) {
-      camPos = new THREE.Vector3(-2.15, 1.78, 4.65);
-      camLook = new THREE.Vector3(-3.38, 1.28, 1.68);
-    } else if (sc.id === 7) {
-      camPos = new THREE.Vector3(-3.36, 1.48, 2.48);
-      camLook = new THREE.Vector3(-2.98, 1.26, 1.18);
-    } else if (sc.id === 8) {
-      const bp = buyer ? buyer.mesh.position : new THREE.Vector3(0, 0, 0.5);
-      camPos = new THREE.Vector3(bp.x * 0.72, 1.55, 3.18);
-      camLook = new THREE.Vector3(bp.x, 1.22, bp.z);
-    } else if (sc.id === 9) {
-      camPos = new THREE.Vector3(0.0 + Math.sin(p * 1.4) * 0.35, 1.85, 6.25 - p * 0.35);
-      camLook = new THREE.Vector3(0.0, 1.42, 0.95);
     } else {
-      camPos = new THREE.Vector3(-0.15, 2.0 + p * 0.65, 6.8 + p * 4.2);
-      camLook = new THREE.Vector3(-0.1, 1.85, -0.6);
+      const flow = sampleContinuousCamera(t);
+      camPos = flow.pos;
+      camLook = flow.look;
+      // Smoothly follow the team lead through the payment/walk-away beat.
+      const followK = sc.id === 8 ? smoothstep(p * 0.78) : 0;
+      if (followK > 0 && buyer) {
+        const bp = buyer.mesh.position;
+        camPos.x = camPos.x * (1 - followK) + bp.x * 0.72 * followK;
+        camPos.y = camPos.y * (1 - followK) + 1.55 * followK;
+        camPos.z = camPos.z * (1 - followK) + 3.18 * followK;
+        camLook.x = camLook.x * (1 - followK) + bp.x * followK;
+        camLook.y = camLook.y * (1 - followK) + 1.22 * followK;
+        camLook.z = camLook.z * (1 - followK) + bp.z * followK;
+      }
+      // Bill/cup handover close-up eases in and out instead of popping to a new shot.
+      const payK = smoothstep(clamp01((t - 57.0) / 0.35)) * (1 - smoothstep(clamp01((t - 59.85) / 0.55)));
+      if (payK > 0) {
+        _camTmpA.set(1.72, 1.45, 2.55);
+        _camTmpB.set(1.78, 1.24, -0.08);
+        camPos.lerp(_camTmpA, payK);
+        camLook.lerp(_camTmpB, payK);
+      }
     }
-    if (t >= 57.0 && t < 60.4) {
-      camPos = new THREE.Vector3(1.72, 1.45, 2.55);
-      camLook = new THREE.Vector3(1.78, 1.24, -0.08);
-    }
-    if (sc.id === 3 && t - sc.s < 0.45) {
-      // whip pan: P55 cart -> ALTA stall
-      const k = smoothstep((t - sc.s) / 0.45);
-      camPos = new THREE.Vector3(-0.95, 1.9, 4.45).lerp(camPos, k);
-      camLook = new THREE.Vector3(-2.2, 1.65, -0.6).lerp(camLook, k);
-    }
+    // Handheld-style gentle drift, matching the continuous Three Sisters camera feel.
+    camPos.x += Math.sin(t * 1.45) * 0.035;
+    camPos.y += Math.cos(t * 1.15) * 0.022;
     camera.position.copy(camPos);
     controls.target.copy(camLook);
     camera.lookAt(camLook);
