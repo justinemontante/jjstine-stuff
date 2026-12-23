@@ -54,43 +54,33 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <title>BGC Mayumi Tower — ALTA COFFEE ₱120 vs ₱55 Cart (PREVIEW_STUDIO)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; width: 100%; background: #0b0f17; color: #e2e8f0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; overflow: hidden; }
-  .studio { display: grid; grid-template-columns: 1fr 320px; height: 100vh; width: 100vw; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #0b0f17; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
+  .studio { display: grid; grid-template-columns: 1fr 310px; width: 100vw; height: 100vh; }
+  @media (max-width: 820px) { .studio { grid-template-columns: 1fr; grid-template-rows: 1fr 220px; } }
   body.render-mode .studio { display: block; width: 1080px; height: 1920px; }
-  body.render-mode .stage-col { padding: 0; gap: 0; width: 1080px; height: 1920px; background: #1e293b; }
-  body.render-mode .phone-frame { width: 1080px; height: 1920px; border-radius: 0; box-shadow: none; }
+  body.render-mode .stage-wrap { padding: 0; gap: 0; width: 1080px; height: 1920px; background: #1e293b; }
+  body.render-mode .phone-frame { width: 1080px; height: 1920px; border-radius: 0; box-shadow: none; border: none; }
   body.render-mode .sidebar, body.render-mode .transport { display: none; }
-  .stage-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; background: radial-gradient(circle at 50% 30%, #162033, #0b0f17 72%); min-width: 0; min-height: 0; }
-  .phone-frame { height: calc(100vh - 82px); aspect-ratio: 9 / 16; max-width: 100%; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08); background: #1e293b; position: relative; }
+  .stage-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; background: radial-gradient(circle at 50% 35%, #162032, #0b0f17 72%); overflow: hidden; }
+  .phone-frame { height: calc(100% - 76px); aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; border: 2px solid #2a3446; box-shadow: 0 22px 60px rgba(0,0,0,0.65); background: #000; position: relative; }
   canvas#gl-canvas { display: block; width: 100% !important; height: 100% !important; }
-  .transport { display: flex; align-items: center; gap: 8px; width: min(100%, 480px); background: #121826; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 7px 10px; font-size: 12px; }
-  .t-btn { background: #1e293b; color: #f8fafc; border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  .t-btn:hover { border-color: #38bdf8; }
-  .t-btn.primary { background: #facc15; color: #0f172a; border-color: #facc15; }
-  #scrub { flex: 1; accent-color: #facc15; cursor: pointer; min-width: 80px; }
-  .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; font-size: 11px; color: #cbd5e1; white-space: nowrap; }
-  select.spd { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.14); border-radius: 7px; padding: 4px 6px; font-size: 11px; }
-
-  .sidebar { background: #121826; border-left: 1px solid rgba(255,255,255,0.08); padding: 15px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-  .sb-title { font-size: 16px; font-weight: 800; color: #facc15; letter-spacing: 0.01em; }
-  .sb-sub { font-size: 11.5px; color: #94a3b8; line-height: 1.42; margin-top: 3px; }
-  .sec-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #38bdf8; margin-bottom: 6px; }
-  .scene-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-  button.s-btn { background: #1e293b; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.10); border-radius: 7px; padding: 5px 2px; font-size: 10.5px; font-weight: 700; cursor: pointer; transition: 0.14s ease; }
-  button.s-btn:hover { border-color: #38bdf8; background: #263449; }
-  button.s-btn.active { background: #facc15; color: #0f172a; border-color: #fde047; }
-  .shot-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  button.shot { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.11); border-radius: 9px; padding: 7px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: left; transition: 0.14s ease; }
-  button.shot:hover { border-color: #38bdf8; background: #263449; }
-  button.shot.active { background: #facc15; color: #0f172a; border-color: #facc15; }
-  button.shot span { display: block; font-size: 9.5px; font-weight: 500; opacity: 0.72; margin-top: 1px; }
-  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #cbd5e1; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; }
-  .toggle-row input { accent-color: #facc15; width: 15px; height: 15px; cursor: pointer; }
-  .card { background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 9px 11px; font-size: 11px; line-height: 1.45; color: #cbd5e1; }
-  .card ul { padding-left: 15px; margin-top: 5px; }
-  .card li { margin-bottom: 3px; }
-  .badge { display: inline-block; font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(56,189,248,0.15); color: #38bdf8; margin-right: 4px; margin-bottom: 3px; }
-  .badge.gold { background: rgba(250,204,21,0.15); color: #facc15; }
+  .transport { width: min(640px, 96%); background: #121826; border: 1px solid #243044; border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .t-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .t-btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .t-btn:hover { border-color: #facc15; color: #fef08a; }
+  .t-btn.active { background: #facc15; color: #0f172a; border-color: #facc15; }
+  #scrubber { flex: 1; accent-color: #facc15; cursor: pointer; min-width: 120px; }
+  .readout { font-size: 11px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .sidebar { background: #121826; border-left: 1px solid #243044; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .sb-title { font-size: 16px; font-weight: 900; color: #facc15; letter-spacing: -0.01em; }
+  .sb-sub { font-size: 11px; color: #94a3b8; line-height: 1.4; }
+  #shots { display: flex; flex-direction: column; gap: 5px; }
+  .shot-btn { display: flex; align-items: center; gap: 8px; text-align: left; background: #0f1623; color: #cbd5e1; border: 1px solid #1e293b; border-radius: 8px; padding: 7px 9px; font-size: 11.5px; cursor: pointer; }
+  .shot-btn:hover { border-color: #38bdf8; color: #f8fafc; }
+  .shot-btn.active { background: rgba(250,204,21,0.14); border-color: #facc15; color: #fef08a; font-weight: 700; }
+  .shot-btn .st { font-variant-numeric: tabular-nums; color: #38bdf8; font-weight: 800; min-width: 38px; }
+  .kit-note { margin-top: auto; background: #0d1320; border: 1px solid #1f2b3f; border-radius: 8px; padding: 9px; font-size: 11px; color: #94a3b8; line-height: 1.45; }
+  .kit-note b { color: #38bdf8; }
   #loading-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: rgba(11,15,23,0.92); color: #facc15; font-size: 13px; font-weight: 700; z-index: 20; transition: opacity 0.3s ease; }
   #loading-ov.hidden { opacity: 0; pointer-events: none; }
   .hud-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 7; }
@@ -116,16 +106,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .sub-speaker.carlo { background: #38bdf8; color: #082f49; }
   .sub-speaker.bea { background: #a3e635; color: #1a2e05; }
   .sub-text { background: rgba(12, 16, 23, 0.84); backdrop-filter: blur(4px); color: #fffef8; font-size: 14.5px; font-weight: 800; line-height: 1.32; text-align: center; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); text-shadow: 0 2px 3px rgba(0,0,0,0.75); max-width: 96%; }
-  @media (max-width: 820px) {
-    .studio { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-    .phone-frame { height: 56vh; }
-    .sidebar { border-left: none; border-top: 1px solid rgba(255,255,255,0.08); max-height: 36vh; }
-  }
 </style>
 </head>
 <body>
 <div class="studio">
-  <div class="stage-col">
+  <div class="stage-wrap">
     <div class="phone-frame" id="stage">
       <div id="loading-ov">
         <div>Baking JJ Stine cast &amp; BGC Mayumi Tower…</div>
@@ -156,94 +141,33 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </div>
     </div>
     <div class="transport">
-      <button id="btn-play" class="t-btn primary">Play</button>
-      <input id="scrub" type="range" min="0" max="121.97" step="0.05" value="0" />
-      <span id="frame-readout" class="mono">0:00 / 2:02</span>
-      <select id="sel-speed" class="spd" title="Playback speed">
-        <option value="0.5">0.5×</option>
-        <option value="1" selected>1×</option>
-        <option value="1.5">1.5×</option>
-        <option value="2">2×</option>
-      </select>
+      <div class="t-row">
+        <button id="btn-play" class="t-btn">▶ Play</button>
+        <button id="btn-mute" class="t-btn">🔊 Sound</button>
+        <input id="scrubber" type="range" min="0" max="3659" value="0" />
+      </div>
+      <div class="t-row" style="justify-content:space-between;">
+        <div class="t-row" style="gap:4px;">
+          <button class="t-btn spd-btn" data-spd="0.5">0.5×</button>
+          <button class="t-btn spd-btn active" data-spd="1">1×</button>
+          <button class="t-btn spd-btn" data-spd="2">2×</button>
+        </div>
+        <span id="time-readout" class="readout">0:00.0 / 2:02.0</span>
+        <span id="frame-readout" class="readout">f 0 / 3659</span>
+      </div>
     </div>
   </div>
 
-  <aside class="sidebar">
-    <div>
-      <div class="sb-title">Mayumi Tower · ALTA vs ₱55</div>
-      <div class="sb-sub">Self-contained 9:16 3D preview studio with embedded audio, full 10-scene animation, real JJ Stine lip-sync, and exact aerial dive opening matching your 100-frame reference.</div>
+  <div class="sidebar">
+    <div class="sb-title">☕ Mayumi Tower · ALTA vs ₱55</div>
+    <div class="sb-sub">BGC Mayumi Tower · 122.0s · 10 Continuous 3D Shots · JJ Stine Rig · Embedded Narration Audio</div>
+    <div id="shots"></div>
+    <div class="kit-note">
+      <b>AMD Radeon GPU Render:</b> Patakbuhin ang <code>RUN_ME.bat</code> sa <code>taas_coffee_vs_55_cart/</code> para mag-render ng final MP4!
     </div>
-
-    <div>
-      <div class="sec-lbl">Full Story Player (Embedded Audio)</div>
-      <div class="card" style="display:flex;flex-direction:column;gap:7px;">
-        <audio id="narration-audio" src="{{AUDIO_DATA_URI}}" preload="auto"></audio>
-        <div style="display:flex;gap:6px;">
-          <button id="btn-story" class="t-btn" style="flex:1;background:#22c55e;color:#052e16;border-color:#22c55e;">▶ Play Story</button>
-          <button id="btn-story-restart" class="t-btn" title="Restart story">↺</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:7px;font-size:10.5px;color:#94a3b8;">
-          <span id="story-time" class="mono">0:00 / 2:02</span>
-          <input id="story-seek" type="range" min="0" max="121.97" step="0.1" value="0" style="flex:1;accent-color:#facc15;cursor:pointer;" />
-        </div>
-        <label class="toggle-row" style="padding:3px 0;border-bottom:none;">
-          <span>Subtitles (Taglish)</span>
-          <input type="checkbox" id="chk-subs" checked />
-        </label>
-        <label class="toggle-row" style="padding:3px 0;border-bottom:none;">
-          <span>BGM + City &amp; Café SFX</span>
-          <input type="checkbox" id="chk-sfx" checked />
-        </label>
-        <div id="audio-status" style="font-size:10px;color:#86efac;">● Audio embedded offline-ready (121.97s)</div>
-      </div>
-    </div>
-
-    <div>
-      <div class="sec-lbl">Story Scenes (1–10)</div>
-      <div class="scene-strip" id="scene-strip"></div>
-    </div>
-
-    <div>
-      <div class="sec-lbl">Reference Camera Stops</div>
-      <div class="shot-list">
-        <button class="shot active" data-mode="dive">▶ Aerial Dive<span>f001 → f100 (Intro)</span></button>
-        <button class="shot" data-frame="0">Aerial f001<span>Isometric Plaza</span></button>
-        <button class="shot" data-frame="29">Mid-Dive f030<span>Canopy Align</span></button>
-        <button class="shot" data-frame="94">Street f095<span>Hero Bollards</span></button>
-        <button class="shot" data-preset="taas">ALTA ₱120<span>Right Kiosk</span></button>
-        <button class="shot" data-preset="cart55">₱55 Cart<span>Left Queue</span></button>
-      </div>
-    </div>
-
-    <div>
-      <div class="sec-lbl">Lighting &amp; Style</div>
-      <label class="toggle-row">
-        <span>Golden Hour mood</span>
-        <input type="checkbox" id="chk-golden" />
-      </label>
-      <label class="toggle-row">
-        <span>Toon Look (Rule #25, no nose)</span>
-        <input type="checkbox" id="chk-toon" checked />
-      </label>
-      <label class="toggle-row">
-        <span>Moving boulevard car</span>
-        <input type="checkbox" id="chk-car" checked />
-      </label>
-    </div>
-
-    <div class="card">
-      <div><span class="badge gold">12 Skill Cast</span><span class="badge">Embedded MP3</span><span class="badge">True Lip-Sync</span></div>
-      <ul>
-        <li><b>Marco (ALTA Barista)</b> → <code>barista</code> (talking visemes)</li>
-        <li><b>Team Lead / Buyer</b> → <code>youth_jomar</code> (walks &amp; buys ₱120)</li>
-        <li><b>Carlo (₱55 Vendor)</b> → <code>mang_danny</code> (talking visemes)</li>
-        <li><b>Worker in queue</b> → <code>engineer</code> (hardhat)</li>
-        <li><b>Bea (Suki)</b> → <code>aling_marites</code> (turns &amp; talks)</li>
-        <li><b>Hero Walker (orange)</b> → <code>youth_kim</code> (2-frame stride)</li>
-      </ul>
-    </div>
-  </aside>
+  </div>
 </div>
+<audio id="narration-audio" src="{{AUDIO_DATA_URI}}" preload="auto"></audio>
 
 <!-- Hidden offscreen canvas + minimal DOM stubs for unmodified engine.js -->
 <div id="norm-stubs" style="display:none" aria-hidden="true">
@@ -1512,18 +1436,20 @@ function getSceneForTime(t) {
 // --- UI refs ---
 const narAudio = document.getElementById('narration-audio');
 const btnPlay = document.getElementById('btn-play');
-const btnStory = document.getElementById('btn-story');
-const btnStoryRestart = document.getElementById('btn-story-restart');
-const scrub = document.getElementById('scrub');
+const btnMute = document.getElementById('btn-mute');
+const btnStory = null;
+const btnStoryRestart = null;
+const scrub = document.getElementById('scrubber');
+const timeReadout = document.getElementById('time-readout');
 const readout = document.getElementById('frame-readout');
-const selSpeed = document.getElementById('sel-speed');
-const storyTimeEl = document.getElementById('story-time');
-const storySeekEl = document.getElementById('story-seek');
-const chkSubs = document.getElementById('chk-subs');
-const chkSfx = document.getElementById('chk-sfx');
-const chkGolden = document.getElementById('chk-golden');
-const chkCar = document.getElementById('chk-car');
-const audioStatus = document.getElementById('audio-status');
+const selSpeed = null;
+const storyTimeEl = null;
+const storySeekEl = null;
+const chkSubs = { checked: true };
+const chkSfx = { checked: true };
+const chkGolden = { checked: true };
+const chkCar = { checked: true };
+const audioStatus = { textContent: '' };
 const scenePill = document.getElementById('scene-pill');
 const framePill = document.getElementById('frame-pill');
 const priceRow = document.getElementById('price-row');
@@ -1532,16 +1458,14 @@ const titleBadge = document.getElementById('title-badge');
 const subOverlay = document.getElementById('sub-overlay');
 const subSpeaker = document.getElementById('sub-speaker');
 const subText = document.getElementById('sub-text');
-const shotBtns = [...document.querySelectorAll('button.shot')];
-const sceneStrip = document.getElementById('scene-strip');
-
+const shotBtns = [];
+const shotsEl = document.getElementById('shots');
 const sceneBtns = SCENES.map((sc) => {
   const b = document.createElement('button');
-  b.className = 's-btn';
-  b.textContent = sc.short;
-  b.title = `${sc.label} (${sc.s.toFixed(1)}s)`;
+  b.className = 'shot-btn';
+  b.innerHTML = `<span class="st">${sc.s.toFixed(1)}s</span><span>${sc.label}</span>`;
   b.addEventListener('click', () => seekStoryTo(sc.s + 0.02));
-  sceneStrip.appendChild(b);
+  shotsEl.appendChild(b);
   return b;
 });
 
