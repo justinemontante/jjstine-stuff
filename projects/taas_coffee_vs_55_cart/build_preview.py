@@ -1200,15 +1200,15 @@ const CAST_CONFIGS = [
   // Carlo vendor behind ₱55 cart (head & shoulders peeking above counter under bunting!)
   { id: 'migs_vendor', charId: 'mang_danny', x: -2.35, z: -0.92, h: 1.96, pose: 'front', expr: 'excited', handGesture: 'wave_open', rotY: 0.08, isSpeaker: true },
   // Construction worker in queue (engineer role w/ yellow hardhat + orange reflective vest!)
-  { id: 'worker', charId: 'engineer', x: -4.12, z: 1.25, h: 1.88, pose: 'side', expr: 'happy', turnDeg: 36, rotY: 0.12, isQueue: true },
+  { id: 'worker', charId: 'engineer', x: -4.63, z: 2.54, h: 1.88, pose: 'side', expr: 'happy', turnDeg: 36, rotY: 0.12, isQueue: true },
   // Long ₱55 queue curving from cart toward left foreground (matching f001–f100!)
   { id: 'q1', charId: 'youth_paolo', x: -2.55, z: 0.82, h: 1.78, pose: 'back34', expr: 'happy', rotY: -0.1, isQueue: true },
-  { id: 'q2', charId: 'aling_marites', x: -2.98, z: 1.22, h: 1.74, pose: 'back34', expr: 'smirk', rotY: -0.12, isQueue: true, isBea: true },
-  { id: 'q3', charId: 'youth_claire', x: -3.42, z: 1.66, h: 1.76, pose: 'back34', expr: 'happy', rotY: -0.08, isQueue: true },
-  { id: 'q4', charId: 'youth_nicole', x: -3.86, z: 2.08, h: 1.74, pose: 'back34', expr: 'wink', rotY: -0.1, isQueue: true },
-  { id: 'q5', charId: 'mang_tomas', x: -4.65, z: 1.85, h: 1.84, pose: 'side', expr: 'deadpan', rotY: 0.16, isQueue: true },
-  { id: 'q6', charId: 'youth_tricia', x: -5.25, z: 2.28, h: 1.74, pose: 'side', expr: 'happy', rotY: 0.12, isQueue: true },
-  { id: 'q7', charId: 'aling_susan', x: -5.85, z: 2.75, h: 1.74, pose: 'side', expr: 'laugh', rotY: 0.1, isQueue: true },
+  { id: 'q2', charId: 'aling_marites', x: -3.07, z: 1.25, h: 1.74, pose: 'back34', expr: 'smirk', rotY: -0.12, isQueue: true, isBea: true },
+  { id: 'q3', charId: 'youth_claire', x: -3.59, z: 1.68, h: 1.76, pose: 'back34', expr: 'happy', rotY: -0.08, isQueue: true },
+  { id: 'q4', charId: 'youth_nicole', x: -4.11, z: 2.11, h: 1.74, pose: 'back34', expr: 'wink', rotY: -0.1, isQueue: true },
+  { id: 'q5', charId: 'mang_tomas', x: -5.15, z: 2.97, h: 1.84, pose: 'side', expr: 'deadpan', rotY: 0.16, isQueue: true },
+  { id: 'q6', charId: 'youth_tricia', x: -5.67, z: 3.40, h: 1.74, pose: 'side', expr: 'happy', rotY: 0.12, isQueue: true },
+  { id: 'q7', charId: 'aling_susan', x: -6.19, z: 3.83, h: 1.74, pose: 'side', expr: 'laugh', rotY: 0.1, isQueue: true },
   // Hero foreground walker approaching the ₱55 queue (iconic f048–f100 subject!)
   { id: 'hero_walker', charId: 'youth_kim', x: -1.4, z: 3.7, h: 1.80, pose: 'walk_back34_left', expr: 'happy', rotY: 0.04, isWalker: true }
 ];
@@ -1416,19 +1416,31 @@ const CAM_KEYS = [
   { t: 25.30, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
   { t: 26.30, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
   { t: 29.70, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
-  { t: 30.70, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
-  { t: 35.70, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
-  { t: 36.70, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
-  { t: 48.90, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 30.70, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.7, 0.9, 1.7) },
+  { t: 48.90, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.7, 0.9, 1.7) },
   { t: 49.90, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
   { t: 52.00, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
-  { t: 53.00, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
-  { t: 54.20, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 53.00, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.7, 0.9, 1.7) },
+  { t: 54.20, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.7, 0.9, 1.7) },
   { t: 55.20, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
   { t: 58.80, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
   { t: 59.80, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
   { t: 64.90, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
   { t: 65.90, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
+  { t: 69.20, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
+  { t: 70.20, pos: new THREE.Vector3(1.3, 1.7, 4.7), look: new THREE.Vector3(0.6, 1.4, 1.4) },
+  { t: 71.20, pos: new THREE.Vector3(1.3, 1.7, 4.7), look: new THREE.Vector3(0.6, 1.4, 1.4) },
+  { t: 72.20, pos: new THREE.Vector3(-1.3, 1.7, 4.7), look: new THREE.Vector3(-0.6, 1.4, 1.4) },
+  { t: 74.70, pos: new THREE.Vector3(-1.3, 1.7, 4.7), look: new THREE.Vector3(-0.6, 1.4, 1.4) },
+  { t: 75.70, pos: new THREE.Vector3(1.3, 1.7, 4.7), look: new THREE.Vector3(0.6, 1.4, 1.4) },
+  { t: 84.60, pos: new THREE.Vector3(1.3, 1.7, 4.7), look: new THREE.Vector3(0.6, 1.4, 1.4) },
+  { t: 85.60, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
+  { t: 91.20, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
+  { t: 92.20, pos: new THREE.Vector3(1.3, 1.7, 4.7), look: new THREE.Vector3(0.6, 1.4, 1.4) },
+  { t: 97.80, pos: new THREE.Vector3(1.3, 1.7, 4.7), look: new THREE.Vector3(0.6, 1.4, 1.4) },
+  { t: 98.80, pos: new THREE.Vector3(-1.3, 1.7, 4.7), look: new THREE.Vector3(-0.6, 1.4, 1.4) },
+  { t: 102.80, pos: new THREE.Vector3(-1.3, 1.7, 4.7), look: new THREE.Vector3(-0.6, 1.4, 1.4) },
+  { t: 103.80, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
   { t: 105.30, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
   { t: 106.30, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
   { t: 111.00, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
@@ -1815,8 +1827,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   // Hero walker (orange shirt) strides from foreground right toward ₱55 queue during intro dive (0..6.5s)
   if (walker) {
     const wt = clamp01((t - 0.8) / 4.8);
-    const wx = -0.35 + wt * -2.15;
-    const wz = 4.65 + wt * -2.15;
+    const wx = -0.35 + wt * -6.36;
+    const wz = 4.65 + wt * -0.39;
     const moving = wt < 1;
     const bob = 0;
     setActorPos(walker, wx, bob, wz, 0.04);
@@ -1985,6 +1997,11 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       }
     }
     // Handheld-style gentle drift, matching the continuous Three Sisters camera feel.
+    // never-still camera: slow arc + push in/out, plus a small punch on each gesture beat
+    const arm = camPos.clone().sub(camLook);
+    arm.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(t * 0.55) * 0.09);
+    arm.multiplyScalar(1 + Math.sin(t * 0.8) * 0.07 - Math.pow(Math.max(0, Math.cos(t * Math.PI)), 6) * 0.025);
+    camPos.copy(camLook).add(arm);
     camPos.x += Math.sin(t * 1.45) * 0.035;
     camPos.y += Math.cos(t * 1.15) * 0.022;
     camera.position.copy(camPos);
