@@ -3765,6 +3765,7 @@ function drawAsymHeadContour(c, cx, cy, rx, ry, color, minW = 2.6, maxW = 19.0, 
   c.restore();
 }
 function drawHead(hx, hy, tiltDeg, expr, isSide = false) {
+  tiltDeg += window.__HEADTILT || 0;
   if (window.__HEADYAW && !window.__inHead) { window.__inHead = true; ctx.save(); if (window.__HEADYAW < 0) { ctx.translate(hx * 2, 0); ctx.scale(-1, 1); } drawHeadAngle(hx, hy, tiltDeg, expr, Math.abs(window.__HEADYAW)); ctx.restore(); window.__inHead = false; return; }
   let _lBounceY = 0, _lShakeX = 0, _lTilt = 0;
   if (expr === 'laugh') {
@@ -9404,7 +9405,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.heldProp = cfg.heldProp || 'none';
   normState.handSide = cfg.handSide || 'right';
   normState.legStyle = 'long';
-  window.__NORARM = !!cfg.noRArm; window.__HEADYAW = cfg.headYaw || 0; window.__GAIT = cfg.gait ?? null; window.__GAITLEFT = !!cfg.gaitLeft; normState.legScale = cfg.legScale || 1.75;
+  window.__NORARM = !!cfg.noRArm; window.__HEADTILT = cfg.headTilt || 0; window.__HEADYAW = cfg.headYaw || 0; window.__GAIT = cfg.gait ?? null; window.__GAITLEFT = !!cfg.gaitLeft; normState.legScale = cfg.legScale || 1.75;
   normState.refShoes = true;
   normState.walkStyle = 'brisk';
   normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;
@@ -9594,10 +9595,13 @@ function rebuildAllCharacters() {
         cup: v({ pose: 'side', heldProp: 'cup_coffee', handGesture: 'cup_hold' }) };
     }
     if (cfg.id === 'taas_barista' || cfg.id === 'migs_vendor') {
-      const f = (expr, extra) => { const o = { ...cfg, pose: 'front', turnDeg: 0, expr, ...extra };
-        return [bakeSkillCharacterTexture({ ...o, autoTalk: true, viseme: 'M' }).tex, bakeSkillCharacterTexture({ ...o, autoTalk: true, viseme: 'AH' }).tex]; };
-      entry.faces = { smug: f('smirk', { heldProp: 'none', handGesture: 'point' }), laugh: f('laugh', { heldProp: 'cup_coffee', handGesture: 'cup_hold' }),
-        wink: f('wink', { heldProp: 'none', handGesture: 'thumbs_up' }), pour: f('happy', { heldProp: 'none', handGesture: 'none', noRArm: true }), excited: f('excited', { heldProp: 'none', handGesture: 'open_palm' }) };
+      const f = (expr, extra) => [-6, 0, 6].flatMap((headTilt) => ['M', 'AH'].map((viseme) => bakeSkillCharacterTexture({ ...cfg, pose: 'front', turnDeg: 0, expr, ...extra, headTilt, autoTalk: true, viseme }).tex));
+      const hide = { heldProp: 'none', handGesture: 'none', noRArm: true }, free = { heldProp: 'none' };
+      const sets = { smug: ['smirk', 'proud', { ...free, handGesture: 'point' }], laugh: ['laugh', 'happy', { heldProp: 'cup_coffee', handGesture: 'cup_hold' }],
+        wink: ['wink', 'laugh', { ...free, handGesture: 'thumbs_up' }], pour: ['happy', 'laugh', hide],
+        excited: ['excited', 'laugh', cfg.id === 'migs_vendor' ? hide : { ...free, handGesture: 'open_palm' }] };
+      entry.faces = {};
+      for (const [key, [first, second, extra]] of Object.entries(sets)) { entry.faces[key] = f(first, extra); entry.faces[key + 'B'] = f(second, extra); }
     }
     if (cfg.isBea) {
       // Front-facing talking sprite set when Bea turns to question Carlo in Scene 7!
@@ -9856,47 +9860,20 @@ function parseSubSegments(html) {
 function drawThreeSistersSub(cue, tSec) {
   subCtx.clearRect(0, 0, 1080, 1920);
   if (!cue) return;
-  const subAge = Math.max(0, tSec - cue.t0);
-  const subPop = subAge < 0.14 ? (0.86 + subEaseBack(subAge / 0.14) * 0.14) : 1.0;
-  const segs = parseSubSegments(cue.text);
-  const words = [];
-  for (const sg of segs) for (const w of sg.text.split(/(\s+)/)) if (w) words.push({ text: w, hi: sg.hi });
-  subCtx.font = '800 34px "Arial Black", Impact, sans-serif';
-  subCtx.textBaseline = 'middle';
-  subCtx.textAlign = 'left';
-  subCtx.lineJoin = 'round';
-  subCtx.miterLimit = 2;
-  const maxW = 880, lh = 44, lines = [[]];
-  let lineW = 0;
-  for (const wd of words) {
-    const ww = subCtx.measureText(wd.text).width;
-    if (lineW + ww > maxW && wd.text.trim() !== '' && lines[lines.length - 1].length > 0) {
-      lines.push([wd]);
-      lineW = ww;
-    } else {
-      lines[lines.length - 1].push(wd);
-      lineW += ww;
-    }
-  }
-  const centerY = 1585 + lines.length * lh / 2;
+  const words = parseSubSegments(cue.text).flatMap((sg) => sg.text.split(/\s+/).filter(Boolean).map((text) => ({ text, hi: sg.hi })));
+  const total = words.reduce((n, w) => n + w.text.length + 2, 0);
+  let at = cue.t0, i = 0, len = 0;
+  for (; i < words.length; i++) { len = (cue.t1 - cue.t0) * (words[i].text.length + 2) / total; if (tSec < at + len || i === words.length - 1) break; at += len; }
+  const w = words[i], age = Math.max(0, tSec - at);
+  const pop = age < 0.12 ? 0.82 + subEaseBack(age / 0.12) * 0.18 : 1;
+  const text = w.text.toUpperCase();
   subCtx.save();
-  subCtx.translate(540, centerY);
-  subCtx.scale(subPop, subPop);
-  subCtx.translate(-540, -centerY);
-  lines.forEach((ln, li) => {
-    const lw = ln.reduce((a, w) => a + subCtx.measureText(w.text).width, 0);
-    let cx = 540 - lw / 2;
-    const cy = 1585 + li * lh + lh / 2;
-    subCtx.strokeStyle = '#12101a';
-    subCtx.lineWidth = 8;
-    subCtx.shadowColor = 'rgba(0,0,0,0.72)';
-    subCtx.shadowBlur = 12;
-    subCtx.shadowOffsetY = 4;
-    for (const w of ln) { subCtx.strokeText(w.text, cx, cy); cx += subCtx.measureText(w.text).width; }
-    subCtx.shadowColor = 'transparent';
-    cx = 540 - lw / 2;
-    for (const w of ln) { subCtx.fillStyle = w.hi ? '#ffe03b' : '#ffffff'; subCtx.fillText(w.text, cx, cy); cx += subCtx.measureText(w.text).width; }
-  });
+  subCtx.textAlign = 'center'; subCtx.textBaseline = 'middle'; subCtx.lineJoin = 'round';
+  subCtx.font = '900 128px "Arial Black", Impact, sans-serif';
+  const fit = Math.min(1, 940 / subCtx.measureText(text).width);
+  subCtx.translate(540, 1340); subCtx.scale(pop * fit, pop * fit);
+  subCtx.strokeStyle = '#0d0b12'; subCtx.lineWidth = 26; subCtx.strokeText(text, 0, 0);
+  subCtx.fillStyle = w.hi ? '#ffe03b' : '#ffffff'; subCtx.fillText(text, 0, 0);
   subCtx.restore();
 }
 const shotBtns = [];
@@ -10287,13 +10264,15 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     camPos.lerp(new THREE.Vector3(Math.sin(t * 0.55) * 0.5, 1.9, 6.6), mk);
     camLook.lerp(new THREE.Vector3(0, 1.3, 1.4), mk);
     const SHOTS = [
-      [14.3, 17.2, 'taas_barista', 'smug', [2.6, 1.75, 1.75], [2.4, 1.72, 1.35], [2.2, 1.55, -0.6], false],
-      [17.2, 20.0, 'taas_barista', 'laugh', [1.35, 1.25, 1.45], [1.6, 1.35, 1.25], [2.25, 1.7, -0.9], false],
-      [20.1, 25.3, 'taas_barista', 'pour', [2.75, 1.72, 2.05], [2.6, 1.65, 1.65], [2.35, 1.42, -0.5], true],
-      [25.3, 29.6, 'migs_vendor', 'excited', [-1.7, 1.95, 1.55], [-2.05, 1.8, 1.2], [-2.3, 1.55, -0.7], true],
-      [46.3, 48.8, 'migs_vendor', 'wink', [-3.05, 1.4, 1.2], [-2.8, 1.5, 0.95], [-2.35, 1.7, -0.9], true],
-      [74.7, 78.2, 'taas_barista', 'laugh', null, null, null, true],
-      [78.3, 84.5, 'taas_barista', 'wink', null, null, null, true]
+      [0.0, 5.3, null, null, [0.9, 0.75, 9.6], [0.2, 0.85, 8.6], [-0.2, 2.0, 0], false, 1],
+      [9.1, 14.0, null, null, [4.7, 1.75, 1.9], [4.2, 1.7, 1.7], [-1.2, 1.15, 0.5], false, 1],
+      [14.3, 17.2, 'taas_barista', 'smug', [2.6, 1.75, 1.75], [2.4, 1.72, 1.35], [2.25, 1.5, -0.8], false, 1.75],
+      [17.2, 20.0, 'taas_barista', 'laugh', [1.35, 1.45, 1.45], [1.6, 1.5, 1.25], [2.25, 1.55, -0.9], false, 1.75],
+      [20.1, 25.3, 'taas_barista', 'pour', [2.75, 1.72, 2.05], [2.6, 1.65, 1.75], [2.4, 1.47, -0.3], true, 1.8],
+      [25.3, 29.6, 'migs_vendor', 'excited', [-1.7, 1.95, 1.55], [-2.05, 1.8, 1.2], [-2.14, 1.56, -0.6], true, 1.45],
+      [46.3, 48.8, 'migs_vendor', 'wink', [-3.05, 1.4, 1.2], [-2.8, 1.5, 0.95], [-2.35, 1.6, -0.9], true, 1.9],
+      [74.7, 78.2, 'taas_barista', 'laugh', null, null, null, true, 1.85],
+      [78.3, 84.5, 'taas_barista', 'wink', null, null, null, true, 1.85]
     ];
     const shot = window.__shot = SHOTS.find((q) => t >= q[0] && t < q[1]);
     if (shot && shot[4]) {
@@ -10301,6 +10280,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       camPos.set(...shot[4]).lerp(new THREE.Vector3(...shot[5]), k);
       camLook.set(...shot[6]);
     }
+    const zoom = (shot && shot[8]) || 1;
+    if (camera.zoom !== zoom) { camera.zoom = zoom; camera.updateProjectionMatrix(); }
     camera.position.copy(camPos);
     controls.target.copy(camLook);
     camera.lookAt(camLook);
@@ -10309,7 +10290,13 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   const shot = window.__shot;
   if (shot) {
     const a = actorMeshes.find((x) => x.cfg.id === shot[2]);
-    if (a && a.faces) setActorTex(a, a.faces[shot[3]][shot[7] && Math.sin(t * 17) > 0 ? 1 : 0]);
+    for (const q of actorMeshes) if (q.cfg.isQueue) q.mesh.visible = q.mesh.visible && shot[0] !== 46.3;
+    if (a && a.faces) {
+      const set = a.faces[shot[3] + (((t - shot[0]) % 2.4) > 1.4 ? 'B' : '')];
+      setActorTex(a, set[[0, 1, 2, 1][Math.floor(t * 3.5) % 4] * 2 + (shot[7] && Math.sin(t * 17) > 0 ? 1 : 0)]);
+      a.mesh.rotation.z = Math.sin(t * 4.2) * 0.035;
+      a.mesh.scale.y *= 1 + Math.abs(Math.sin(t * 6.5)) * 0.02;
+    }
   }
   if (!window.__props) {
     const P = window.__props = {};
@@ -10325,6 +10312,10 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const jug = add(g, new THREE.CylinderGeometry(0.1, 0.085, 0.2, 20), mat('#e8e6e0', { metalness: 0.4 }), 0.17, 0.56, 0); jug.rotation.z = 0.95;
     add(g, new THREE.TorusGeometry(0.065, 0.018, 8, 20), jug.material, 0.28, 0.63, 0);
     P.stream = add(g, new THREE.CylinderGeometry(0.012, 0.016, 0.34, 8), mat('#4a2a14'), 0.04, 0.37, 0);
+    const ink = new THREE.MeshBasicMaterial({ color: '#241a18' });
+    const arm = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.07, 0.18, -0.68), new THREE.Vector3(0.36, 0.24, -0.35), new THREE.Vector3(0.3, 0.64, 0)]);
+    add(g, new THREE.TubeGeometry(arm, 32, 0.022, 10), ink, 0, 0, 0);
+    add(g, new THREE.SphereGeometry(0.052, 20, 16), ink, 0.3, 0.64, 0);
     scene.add(g);
   }
   const P = window.__props;
@@ -10347,7 +10338,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     P.marco.visible = !!m && t >= 20.1 && t < 25.3;
     if (m) { P.marco.position.set(m.mesh.position.x, 0, m.mesh.position.z); P.marco.rotation.y = m.mesh.rotation.y; }
     const k = clamp01((t - 20.1) / 4.6); P.fill.scale.y = 0.2 + 0.8 * k; P.fill.position.y = 1.11 + 0.08 * P.fill.scale.y; }
-  P.sign.visible = t >= 14.3 && t < 17.2; P.sign.position.set(2.16, 1.38, 0.05);
+  P.sign.visible = t >= 14.3 && t < 17.2; P.sign.position.set(2.0, 1.22, 0.05);
   P.pour.visible = t >= 25.3 && t < 29.6; P.pour.position.set(-2.1, 1.22, -0.2);
   const fill = clamp01((t - 25.3) / 3.8); P.milk.scale.y = 0.3 + fill * 0.9; P.milk.position.y = 0.1 * P.milk.scale.y; P.stream.scale.x = P.stream.scale.z = 1 + Math.sin(t * 30) * 0.15;
   for (const a of actorMeshes) if (a.gait && !a.cfg.isQueue) a.mesh.rotation.z = 0;
@@ -10390,6 +10381,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       else if (n === 0) { [x, z] = slot(7); op = smoothstep(clamp01(u - 3)); }
       else { const k = smoothstep(clamp01((u - 1) / 1.2)), to = slot(n - 1); x += (to[0] - x) * k; z += (to[1] - z) * k; }
     }
+    const [side, turn] = ({ q1: [0.06, 0], q2: [-0.2, 38], q3: [0.26, -42], q4: [-0.14, 75], worker: [0.22, -20], q5: [-0.24, 50], q6: [0.18, -70], q7: [-0.08, 24] })[a.cfg.id];
+    if (!leaving) { x += side * 0.64; z += side * 0.77; heading += turn * Math.PI / 180; }
     setActorPos(a, x, 0, z);
     a.mesh.material.opacity = op;
     const beaTalking = a.cfg.isBea && t >= 35.7 && t < 48.9;
