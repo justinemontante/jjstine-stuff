@@ -36,7 +36,7 @@
   .kit-note b { color: #38bdf8; }
   #loading-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: rgba(11,15,23,0.92); color: #facc15; font-size: 13px; font-weight: 700; z-index: 20; transition: opacity 0.3s ease; }
   #loading-ov.hidden { opacity: 0; pointer-events: none; }
-  .hud-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 7; }
+  .hud-top { display: none !important; position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 7; }
   .scene-pill { background: rgba(15, 23, 42, 0.80); color: #fde047; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.4px; border: 1px solid rgba(253, 224, 71, 0.42); backdrop-filter: blur(4px); }
   .frame-pill { background: rgba(15, 23, 42, 0.72); color: #e2e8f0; font-size: 10px; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); }
   .chip-row { position: absolute; top: 13%; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 7; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; width: 92%; justify-content: center; }
@@ -9551,6 +9551,14 @@ function rebuildAllCharacters() {
         open: bakeSkillCharacterTexture({ ...cfg, phase: i * 0.17, autoTalk: true, viseme: 'AH' }).tex
       };
     }
+    if (cfg.isSpeaker) {
+      const alt = { ...cfg, phase: i * 0.17, autoTalk: true, heldProp: 'none', handGesture: cfg.id === 'migs_vendor' ? 'point' : 'open_palm', expr: 'proud' };
+      entry.altTex = {
+        closed: bakeSkillCharacterTexture({ ...alt, viseme: 'M' }).tex,
+        mid: bakeSkillCharacterTexture({ ...alt, viseme: 'EE' }).tex,
+        open: bakeSkillCharacterTexture({ ...alt, viseme: 'AH' }).tex
+      };
+    }
     if (cfg.isBea) {
       // Front-facing talking sprite set when Bea turns to question Carlo in Scene 7!
       const beaTalkCfg = { ...cfg, pose: 'front', expr: 'smirk', turnDeg: 18, phase: 0.2 };
@@ -9644,17 +9652,35 @@ function getDiveCamera(u) {
 
 // Continuous one-take camera keys (Three Sisters-style: every keyframe leads into the next, zero hard cuts)
 const CAM_KEYS = [
-  { t: 0.0,  pos: new THREE.Vector3(13.8, 28.5, 16.5), look: new THREE.Vector3(-3.0, -0.35, -1.6) },
-  { t: 5.6,  pos: new THREE.Vector3(-0.25, 2.35, 11.05), look: new THREE.Vector3(-0.2, 2.45, -1.2) },
-  { t: 9.1,  pos: new THREE.Vector3(-2.35, 1.68, 4.25), look: new THREE.Vector3(-2.35, 1.45, -0.2) },
-  { t: 20.1, pos: new THREE.Vector3(1.20, 1.78, 4.35), look: new THREE.Vector3(2.20, 1.62, -0.15) },
-  { t: 25.3, pos: new THREE.Vector3(1.82, 1.55, 2.82), look: new THREE.Vector3(2.24, 1.52, -0.18) },
-  { t: 29.7, pos: new THREE.Vector3(-2.86, 1.48, 2.86), look: new THREE.Vector3(-2.36, 1.36, -0.12) },
-  { t: 35.7, pos: new THREE.Vector3(-2.15, 1.78, 4.65), look: new THREE.Vector3(-3.38, 1.28, 1.68) },
-  { t: 48.9, pos: new THREE.Vector3(-3.36, 1.48, 2.48), look: new THREE.Vector3(-2.98, 1.26, 1.18) },
-  { t: 64.9, pos: new THREE.Vector3(1.20, 1.55, 3.18), look: new THREE.Vector3(1.20, 1.22, 1.60) },
-  { t: 91.2, pos: new THREE.Vector3(0.00, 1.85, 6.25), look: new THREE.Vector3(0.00, 1.42, 0.95) },
-  { t: 122.0, pos: new THREE.Vector3(-0.15, 2.60, 11.00), look: new THREE.Vector3(-0.10, 1.85, -0.60) }
+  { t: 0.00, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 5.60, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 5.60, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 6.60, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 9.10, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 10.10, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
+  { t: 25.30, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
+  { t: 26.30, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 29.70, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 30.70, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 35.70, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 36.70, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 48.90, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 49.90, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 52.00, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 53.00, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 54.20, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 55.20, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
+  { t: 58.80, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
+  { t: 59.80, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 64.90, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 65.90, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
+  { t: 105.30, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
+  { t: 106.30, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 111.00, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
+  { t: 112.00, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 116.10, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 117.10, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
+  { t: 122.00, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) }
 ];
 const _camTmpA = new THREE.Vector3();
 const _camTmpB = new THREE.Vector3();
@@ -9739,6 +9765,7 @@ function getSceneForTime(t) {
 
 // --- UI refs ---
 const narAudio = document.getElementById('narration-audio');
+narAudio.addEventListener('seeked', () => { storyTime = narAudio.currentTime; });
 const btnPlay = document.getElementById('btn-play');
 const btnMute = document.getElementById('btn-mute');
 const btnStory = null;
@@ -9780,12 +9807,12 @@ function drawThreeSistersSub(cue, tSec) {
   const segs = parseSubSegments(cue.text);
   const words = [];
   for (const sg of segs) for (const w of sg.text.split(/(\s+)/)) if (w) words.push({ text: w, hi: sg.hi });
-  subCtx.font = '800 37px "Arial Black", Impact, sans-serif';
+  subCtx.font = '800 34px "Arial Black", Impact, sans-serif';
   subCtx.textBaseline = 'middle';
   subCtx.textAlign = 'left';
   subCtx.lineJoin = 'round';
   subCtx.miterLimit = 2;
-  const maxW = 880, lh = 48, lines = [[]];
+  const maxW = 880, lh = 44, lines = [[]];
   let lineW = 0;
   for (const wd of words) {
     const ww = subCtx.measureText(wd.text).width;
@@ -9807,7 +9834,7 @@ function drawThreeSistersSub(cue, tSec) {
     let cx = 540 - lw / 2;
     const cy = 1585 + li * lh + lh / 2;
     subCtx.strokeStyle = '#12101a';
-    subCtx.lineWidth = 10;
+    subCtx.lineWidth = 8;
     subCtx.shadowColor = 'rgba(0,0,0,0.72)';
     subCtx.shadowBlur = 12;
     subCtx.shadowOffsetY = 4;
@@ -9912,6 +9939,7 @@ function playSfx(kind) {
     else if (kind === 'cash' || kind === 'coin') { tone(1568, 0, 0.18, 0.07); tone(2093, 0.09, 0.35, 0.08); }
     else if (kind === 'reveal') { tone(261.63, 0, 0.9, 0.06, 'triangle'); tone(329.63, 0.05, 0.9, 0.05); tone(392, 0.1, 1.0, 0.05); }
     else if (kind === 'step') { tone(108, 0, 0.075, 0.032, 'sine'); tone(74, 0.018, 0.055, 0.018, 'triangle'); }
+    else if (kind === 'whoosh') { tone(180, 0, 0.22, 0.02, 'triangle'); tone(320, 0.07, 0.2, 0.016, 'triangle'); }
     else if (kind === 'pop') { tone(520, 0, 0.05, 0.022, 'square'); tone(760, 0.035, 0.04, 0.015, 'square'); }
   } catch (_) {}
 }
@@ -9993,6 +10021,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     if (allowSfx && sIdx >= 0 && sIdx !== lastSubIdx) {
       lastSubIdx = sIdx;
       if (cue.sfx) playSfx(cue.sfx);
+      else if (sIdx === 0 || cue.cam !== STORY_SUBS[sIdx - 1].cam) playSfx('whoosh');
     }
   } else {
     drawThreeSistersSub(null, t);
@@ -10034,7 +10063,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const wx = -0.35 + wt * -2.15;
     const wz = 4.65 + wt * -2.15;
     const moving = wt < 1;
-    const bob = Math.abs(Math.sin(st * 7.8)) * (moving ? 0.05 : 0.018);
+    const bob = 0;
     setActorPos(walker, wx, bob, wz, 0.04);
     if (walker.walkTex) {
       setActorTex(walker, moving ? walker.walkTex[Math.floor(st * 6.2) % 2] : (walker.walkStandTex || walker.baseTex));
@@ -10077,7 +10106,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
         bz = 0.45 + u * 1.75;
         hasCup = true;
       }
-      const stride = walking ? Math.abs(Math.sin(t * 8.4)) * 0.06 : Math.abs(Math.sin(st * 2.4)) * 0.012;
+      const stride = 0;
       setActorPos(buyer, bx, stride, bz, rot);
       buyer.mesh.rotation.z = walking ? Math.sin(t * 8.4) * 0.045 : Math.sin(st * 1.8) * 0.012;
       if (buyer.walkTex) {
@@ -10101,7 +10130,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   actorMeshes.filter((a) => a.cfg.isQueue).forEach((a, i) => {
     const c = (((st - i * 0.35) % 4) + 4) % 4;
     const step = c < 0.8 ? Math.sin((c / 0.8) * Math.PI) : 0;
-    setActorPos(a, a.cfg.x + step * 0.22, Math.abs(Math.sin(c * 12)) * 0.045 * step, a.cfg.z - step * 0.18);
+    setActorPos(a, a.cfg.x + step * 0.22, 0, a.cfg.z - step * 0.18);
     if (a.walkTex) {
       setActorTex(a, step > 0.12 ? a.walkTex[Math.floor(c * 3) % 2] : a.baseTex);
     }
@@ -10116,8 +10145,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       const mz = marco.cfg.z + (1.45 - marco.cfg.z) * join;
       const cx = carlo.cfg.x + (-0.72 - carlo.cfg.x) * join;
       const cz = carlo.cfg.z + (1.45 - carlo.cfg.z) * join;
-      const wm = join < 0.98 ? Math.abs(Math.sin(t * 7.2)) * 0.045 : 0;
-      const wc = join < 0.98 ? Math.abs(Math.sin(t * 7.2 + 0.9)) * 0.045 : 0;
+      const wm = 0;
+      const wc = 0;
       setActorPos(marco, mx, wm, mz, -0.22);
       setActorPos(carlo, cx, wc, cz, 0.22);
     } else {
@@ -10138,7 +10167,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       if (talking) {
         const beat = Math.sin(t * 17.5 + a.phase);
         const key = (envAmp > 0.45 && beat > -0.1) ? 'open' : (beat > -0.45 ? 'mid' : 'closed');
-        setActorTex(a, a.talkTex[key]);
+        const g = Math.floor(t / 2); if (a.lastG !== g) { a.lastG = g; if (a.altTex) playSfx('pop'); }
+        setActorTex(a, (a.altTex && Math.floor(t / 2) % 2 ? a.altTex : a.talkTex)[key]);
       } else if (isBeaScene) {
         setActorTex(a, a.talkTex.closed);
       } else {
@@ -10154,6 +10184,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     if (!a.cfg.isTeamLead) {
       a.mesh.rotation.z = talking ? Math.sin(st * 7.5 + a.phase) * 0.042 * envAmp : idleSway;
     }
+    // small nod so listeners are not frozen
+    if (!a.cfg.isTeamLead && !talking) a.mesh.rotation.z += Math.pow(Math.max(0, Math.sin(st * 2.9 + a.phase * 7)), 8) * 0.03;
     const dx = camera.position.x - a.mesh.position.x;
     const dz = camera.position.z - a.mesh.position.z;
     a.mesh.rotation.y = Math.atan2(dx, dz) * 0.36 + (a.cfg.rotY || 0) * 0.64;
