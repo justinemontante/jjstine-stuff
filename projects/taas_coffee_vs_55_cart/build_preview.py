@@ -20,7 +20,7 @@ roster = (CHAR_DIR / "roster.js").read_text(encoding="utf-8")
 import re as _re
 engine, _n = _re.subn(r"(function drawCurvedLimb\([^)]*\)\s*\{)", r"\1\n  if (y1 > 820) { cx += (x1 >= 256 ? 20 : -20); width *= 0.85; }", engine)
 assert _n == 1
-engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  { const A = \2[0], Z = \2[\2.length - 1]; if (Z[1] >= 260 && A[1] < Z[1] - 40) { const K = window.__GAIT != null && \2.length === 3 ? \2[1] : null; const cx = K ? 2 * (K[0] + 12) - (A[0] + Z[0]) / 2 : (A[0] + Z[0]) / 2 + (A[0] < 0 ? -48 : 48), cy = K ? 2 * K[1] - (A[1] + Z[1]) / 2 : (A[1] + Z[1]) / 2; \2 = Array.from({ length: 17 }, (_, i) => { const u = i / 16, v = 1 - u; return [v * v * A[0] + 2 * v * u * cx + u * u * Z[0], v * v * A[1] + 2 * v * u * cy + u * u * Z[1]]; }); width *= 1.75; } }", engine, count=1)
+engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  { const A = \2[0], Z = \2[\2.length - 1]; if (Z[1] >= 260 && A[1] < Z[1] - 40) { const K = window.__GAIT != null && \2.length === 3 ? \2[1] : null; const H = K ? [(Math.abs(Z[0]) < 1 ? A[0] : Z[0]) < 0 ? -22 : 22, A[1]] : A; const lift = Math.max(0, 322 - Z[1]); const cx = K ? (H[0] + Z[0]) / 2 + 40 + 1.2 * lift : (A[0] + Z[0]) / 2 + (A[0] < 0 ? -48 : 48), cy = K ? (A[1] + Z[1]) / 2 : (A[1] + Z[1]) / 2; \2 = Array.from({ length: 17 }, (_, i) => { const u = i / 16, v = 1 - u; return [v * v * H[0] + 2 * v * u * cx + u * u * Z[0], v * v * A[1] + 2 * v * u * cy + u * u * Z[1]]; }); width *= K ? 1.45 : 1.75; } }", engine, count=1)
 engine, _k = _re.subn(r"(function drawBoot\(x, y, dir = 1, rotDeg = 0, view = 'side'\)\s*\{)", r"\1\n  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#141114'; ctx.beginPath(); ctx.ellipse(dir * 10, 4, 27, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;", engine, count=1)
 assert _k == 1
 assert _m == 1
@@ -31,11 +31,16 @@ def _sub(a, b):
     assert engine.count(a) == 1, a
     engine = engine.replace(a, b)
 _sub("const wc = getWalkCfg();\r\n    const cyc = bakeP" if "const wc = getWalkCfg();\r\n    const cyc = bakeP" in engine else "const wc = getWalkCfg();\n    const cyc = bakeP",
-     ("const G = window.__GAIT; const wc = G == null ? getWalkCfg() : Object.assign({}, getWalkCfg(), { strideLen: 62, kneeSpread: 36, lift: 42, armSwing: 46, bob: 9, crouchY: 0, lean: 0 });" + ("\r\n" if "\r\n" in engine else "\n") + "    const cyc = bakeP"))
+     ("const G = window.__GAIT; const wc = G == null ? getWalkCfg() : Object.assign({}, getWalkCfg(), { strideLen: 98, kneeSpread: 36, lift: 42, armSwing: 46, bob: 9, crouchY: 0, lean: 0 });" + ("\r\n" if "\r\n" in engine else "\n") + "    const cyc = bakeP"))
 _sub("const goingLeft = cyc >= 4.2;", "const goingLeft = G == null ? cyc >= 4.2 : !!window.__GAITLEFT;")
 _sub("const stride = walkU * Math.PI * 4;\r\n    const stepL" if "\r\n" in engine else "const stride = walkU * Math.PI * 4;\n    const stepL", "const stride = G == null ? walkU * Math.PI * 4 : G * Math.PI * 2;\n    const stepL")
 _sub("(sideLean + state.extraLean + stepL * (state.walkStyle === 'brisk' ? 5.2 : 3.8))", "(G != null ? 0 : sideLean + state.extraLean + stepL * (state.walkStyle === 'brisk' ? 5.2 : 3.8))")
 _sub("const fx = goingLeft ? -walkX : walkX;", "const fx = G != null ? 0 : (goingLeft ? -walkX : walkX);")
+for _a, _b in [("const fEndY = 114 - fSwingY;", "const fEndY = (G != null ? 202 : 114) - fSwingY;"), ("96 * _btw + fSwingX * 0.45, 44,", "96 * _btw + fSwingX * 0.45, G != null ? 90 : 44,"), ("const nEndY = 128 - nSwingY;", "const nEndY = (G != null ? 222 : 128) - nSwingY;"), ("-68 * _btw + nSwingX * 0.35, 62,", "-68 * _btw + nSwingX * 0.35, G != null ? 110 : 62,")]:
+    _sub(_a, _b)
+engine, _r = _re.subn(r"(function drawCurvedLimb\([^)]*\)\s*\{)", r"\1\n  if (window.__NORARM && x1 > 0 && y1 < 200) return;", engine, count=1)
+engine, _w = _re.subn(r"(function drawWeldingGlove\([^)]*\)\s*\{)", r"\1\n  if (window.__NORARM && x > 0) return;", engine, count=1)
+assert _r == 1 and _w == 1
 for _s in ("-", ""):
     _a = "drawLimb([[%shipSpread, hipY], [%skneeX, kneeY], [%sbootX, bootY - 6]], 16, true, -1);" % (_s, _s, _s)
     assert _a in engine
@@ -1176,7 +1181,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.heldProp = cfg.heldProp || 'none';
   normState.handSide = cfg.handSide || 'right';
   normState.legStyle = 'long';
-  window.__HEADYAW = cfg.headYaw || 0; window.__GAIT = cfg.gait ?? null; window.__GAITLEFT = !!cfg.gaitLeft; normState.legScale = cfg.legScale || 1.75;
+  window.__NORARM = !!cfg.noRArm; window.__HEADYAW = cfg.headYaw || 0; window.__GAIT = cfg.gait ?? null; window.__GAITLEFT = !!cfg.gaitLeft; normState.legScale = cfg.legScale || 1.75;
   normState.refShoes = true;
   normState.walkStyle = 'brisk';
   normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;
@@ -1369,7 +1374,7 @@ function rebuildAllCharacters() {
       const f = (expr, extra) => { const o = { ...cfg, pose: 'front', turnDeg: 0, expr, ...extra };
         return [bakeSkillCharacterTexture({ ...o, autoTalk: true, viseme: 'M' }).tex, bakeSkillCharacterTexture({ ...o, autoTalk: true, viseme: 'AH' }).tex]; };
       entry.faces = { smug: f('smirk', { heldProp: 'none', handGesture: 'point' }), laugh: f('laugh', { heldProp: 'cup_coffee', handGesture: 'cup_hold' }),
-        wink: f('wink', { heldProp: 'none', handGesture: 'thumbs_up' }), excited: f('excited', { heldProp: 'none', handGesture: 'open_palm' }) };
+        wink: f('wink', { heldProp: 'none', handGesture: 'thumbs_up' }), pour: f('happy', { heldProp: 'none', handGesture: 'none', noRArm: true }), excited: f('excited', { heldProp: 'none', handGesture: 'open_palm' }) };
     }
     if (cfg.isBea) {
       // Front-facing talking sprite set when Bea turns to question Carlo in Scene 7!
@@ -1385,11 +1390,11 @@ function rebuildAllCharacters() {
         bakeSkillCharacterTexture({ ...cfg, pose: 'walk_back34_left', heldProp: 'none', handGesture: 'none', walkPhase: 0.0 }).tex,
         bakeSkillCharacterTexture({ ...cfg, pose: 'walk_back34_left', heldProp: 'none', handGesture: 'none', walkPhase: 0.5 }).tex
       ];
-      entry.gait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 16, gaitLeft: true }).tex);
+      entry.gait = Array.from({ length: 32 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 32, gaitLeft: true }).tex);
       entry.walkStandTex = bakeSkillCharacterTexture({ ...cfg, pose: 'back34_left', heldProp: 'none', handGesture: 'none', walkPhase: null }).tex;
     }
     if (cfg.isTeamLead) {
-      entry.gait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 16, gaitLeft: false }).tex);
+      entry.gait = Array.from({ length: 32 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 32, gaitLeft: false }).tex);
       entry.walkTex = [
         bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: 0.0 }).tex,
         bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: 0.25 }).tex,
@@ -1892,7 +1897,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const bob = 0;
     setActorPos(walker, wx, bob, wz, 0.04);
     if (walker.walkTex) {
-      setActorTex(walker, moving ? walker.gait[Math.floor(t / 0.75 * 16) % 16] : (walker.walkStandTex || walker.baseTex));
+      setActorTex(walker, moving ? walker.gait[Math.floor(t / 0.75 * 32) % 32] : (walker.walkStandTex || walker.baseTex));
     }
     stepSfx(moving);
     setActorVisible(walker, !isClosing);
@@ -1936,7 +1941,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       setActorPos(buyer, bx, stride, bz, rot);
       buyer.mesh.rotation.z = walking ? Math.sin(t * 8.4) * 0.045 : Math.sin(st * 1.8) * 0.012;
       if (buyer.walkTex) {
-        setActorTex(buyer, walking ? buyer.gait[Math.floor(t / 0.75 * 16) % 16] : buyer.walkTex[hasCup ? 2 : 3]);
+        setActorTex(buyer, walking ? buyer.gait[Math.floor(t / 0.75 * 32) % 32] : buyer.walkTex[hasCup ? 2 : 3]);
         window.__walkCup = walking && hasCup;
       }
       stepSfx(walking && !hasCup);
@@ -2061,6 +2066,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const SHOTS = [
       [14.3, 17.2, 'taas_barista', 'smug', [2.6, 1.75, 1.75], [2.4, 1.72, 1.35], [2.2, 1.55, -0.6], false],
       [17.2, 20.0, 'taas_barista', 'laugh', [1.35, 1.25, 1.45], [1.6, 1.35, 1.25], [2.25, 1.7, -0.9], false],
+      [20.1, 25.3, 'taas_barista', 'pour', [2.75, 1.72, 2.05], [2.6, 1.65, 1.65], [2.35, 1.42, -0.5], true],
       [25.3, 29.6, 'migs_vendor', 'excited', [-1.7, 1.95, 1.55], [-2.05, 1.8, 1.2], [-2.3, 1.55, -0.7], true],
       [46.3, 48.8, 'migs_vendor', 'wink', [-3.05, 1.4, 1.2], [-2.8, 1.5, 0.95], [-2.35, 1.7, -0.9], true],
       [74.7, 78.2, 'taas_barista', 'laugh', null, null, null, true],
@@ -2099,6 +2105,25 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     scene.add(g);
   }
   const P = window.__props;
+  if (!P.marco) {
+    const g = P.marco = new THREE.Group(), ink = new THREE.MeshBasicMaterial({ color: '#241a18' });
+    const mat = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, ...extra });
+    const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    add(new THREE.CylinderGeometry(0.085, 0.066, 0.22, 24, 1, true), mat('#dff3ff', { transparent: true, opacity: 0.35, side: THREE.DoubleSide }), 0.2, 1.22, 0.74);
+    P.fill = add(new THREE.CylinderGeometry(0.072, 0.064, 0.16, 24), mat('#7a4a24'), 0.2, 1.19, 0.74);
+    const jug = add(new THREE.CylinderGeometry(0.095, 0.08, 0.2, 24), mat('#e8e6e0', { metalness: 0.4 }), 0.34, 1.52, 0.74); jug.rotation.z = 0.95;
+    add(new THREE.TorusGeometry(0.065, 0.017, 8, 24), jug.material, 0.45, 1.6, 0.74);
+    P.flow = add(new THREE.CylinderGeometry(0.01, 0.014, 0.24, 8), mat('#4a2a14'), 0.23, 1.39, 0.74);
+    const arm = new THREE.CatmullRomCurve3([V(0.17, 1.4, 0.02), V(0.52, 1.3, 0.35), V(0.52, 1.6, 0.74)]);
+    add(new THREE.TubeGeometry(arm, 32, 0.022, 10), ink, 0, 0, 0);
+    add(new THREE.SphereGeometry(0.052, 20, 16), ink, 0.52, 1.6, 0.74);
+    scene.add(g);
+  }
+  { const m = actorMeshes.find((a) => a.cfg.id === 'taas_barista');
+    P.marco.visible = !!m && t >= 20.1 && t < 25.3;
+    if (m) { P.marco.position.set(m.mesh.position.x, 0, m.mesh.position.z); P.marco.rotation.y = m.mesh.rotation.y; }
+    const k = clamp01((t - 20.1) / 4.6); P.fill.scale.y = 0.2 + 0.8 * k; P.fill.position.y = 1.11 + 0.08 * P.fill.scale.y; }
   P.sign.visible = t >= 14.3 && t < 17.2; P.sign.position.set(2.16, 1.38, 0.05);
   P.pour.visible = t >= 25.3 && t < 29.6; P.pour.position.set(-2.1, 1.22, -0.2);
   const fill = clamp01((t - 25.3) / 3.8); P.milk.scale.y = 0.3 + fill * 0.9; P.milk.position.y = 0.1 * P.milk.scale.y; P.stream.scale.x = P.stream.scale.z = 1 + Math.sin(t * 30) * 0.15;
