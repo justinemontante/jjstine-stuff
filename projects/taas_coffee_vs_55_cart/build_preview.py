@@ -20,8 +20,8 @@ roster = (CHAR_DIR / "roster.js").read_text(encoding="utf-8")
 import re as _re
 engine, _n = _re.subn(r"(function drawCurvedLimb\([^)]*\)\s*\{)", r"\1\n  if (y1 > 820) { cx += (x1 >= 256 ? 20 : -20); width *= 0.85; }", engine)
 assert _n == 1
-engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  { const A = \2[0], Z = \2[\2.length - 1]; if (Z[1] >= 260 && A[1] < Z[1] - 40) { const K = window.__GAIT != null && \2.length === 3 ? \2[1] : null; const cx = K ? 2 * (K[0] + 12) - (A[0] + Z[0]) / 2 : (A[0] + Z[0]) / 2 + (A[0] < 0 ? -48 : 48), cy = K ? 2 * K[1] - (A[1] + Z[1]) / 2 : (A[1] + Z[1]) / 2; \2 = Array.from({ length: 17 }, (_, i) => { const u = i / 16, v = 1 - u; return [v * v * A[0] + 2 * v * u * cx + u * u * Z[0], v * v * A[1] + 2 * v * u * cy + u * u * Z[1]]; }); width *= 0.9; } }", engine, count=1)
-engine, _k = _re.subn(r"(function drawBoot\(x, y, dir = 1, rotDeg = 0, view = 'side'\)\s*\{)", r"\1\n  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#141114'; ctx.beginPath(); ctx.ellipse(dir * 11, 5, 20, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;", engine, count=1)
+engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  { const A = \2[0], Z = \2[\2.length - 1]; if (Z[1] >= 260 && A[1] < Z[1] - 40) { const K = window.__GAIT != null && \2.length === 3 ? \2[1] : null; const cx = K ? 2 * (K[0] + 12) - (A[0] + Z[0]) / 2 : (A[0] + Z[0]) / 2 + (A[0] < 0 ? -48 : 48), cy = K ? 2 * K[1] - (A[1] + Z[1]) / 2 : (A[1] + Z[1]) / 2; \2 = Array.from({ length: 17 }, (_, i) => { const u = i / 16, v = 1 - u; return [v * v * A[0] + 2 * v * u * cx + u * u * Z[0], v * v * A[1] + 2 * v * u * cy + u * u * Z[1]]; }); width *= 1.75; } }", engine, count=1)
+engine, _k = _re.subn(r"(function drawBoot\(x, y, dir = 1, rotDeg = 0, view = 'side'\)\s*\{)", r"\1\n  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#141114'; ctx.beginPath(); ctx.ellipse(dir * 10, 4, 27, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;", engine, count=1)
 assert _k == 1
 assert _m == 1
 engine, _h = _re.subn(r"(function drawHead\(hx, hy, tiltDeg, expr, isSide = false\)\s*\{)", r"\1\n  if (window.__HEADYAW && !window.__inHead) { window.__inHead = true; ctx.save(); if (window.__HEADYAW < 0) { ctx.translate(hx * 2, 0); ctx.scale(-1, 1); } drawHeadAngle(hx, hy, tiltDeg, expr, Math.abs(window.__HEADYAW)); ctx.restore(); window.__inHead = false; return; }", engine, count=1)
@@ -31,9 +31,10 @@ def _sub(a, b):
     assert engine.count(a) == 1, a
     engine = engine.replace(a, b)
 _sub("const wc = getWalkCfg();\r\n    const cyc = bakeP" if "const wc = getWalkCfg();\r\n    const cyc = bakeP" in engine else "const wc = getWalkCfg();\n    const cyc = bakeP",
-     ("const G = window.__GAIT; const wc = G == null ? getWalkCfg() : Object.assign({}, getWalkCfg(), { strideLen: 78, kneeSpread: 46, lift: 42, armSwing: 46, bob: 9, crouchY: 0, lean: -3 });" + ("\r\n" if "\r\n" in engine else "\n") + "    const cyc = bakeP"))
+     ("const G = window.__GAIT; const wc = G == null ? getWalkCfg() : Object.assign({}, getWalkCfg(), { strideLen: 62, kneeSpread: 36, lift: 42, armSwing: 46, bob: 9, crouchY: 0, lean: 0 });" + ("\r\n" if "\r\n" in engine else "\n") + "    const cyc = bakeP"))
 _sub("const goingLeft = cyc >= 4.2;", "const goingLeft = G == null ? cyc >= 4.2 : !!window.__GAITLEFT;")
 _sub("const stride = walkU * Math.PI * 4;\r\n    const stepL" if "\r\n" in engine else "const stride = walkU * Math.PI * 4;\n    const stepL", "const stride = G == null ? walkU * Math.PI * 4 : G * Math.PI * 2;\n    const stepL")
+_sub("(sideLean + state.extraLean + stepL * (state.walkStyle === 'brisk' ? 5.2 : 3.8))", "(G != null ? 0 : sideLean + state.extraLean + stepL * (state.walkStyle === 'brisk' ? 5.2 : 3.8))")
 _sub("const fx = goingLeft ? -walkX : walkX;", "const fx = G != null ? 0 : (goingLeft ? -walkX : walkX);")
 for _s in ("-", ""):
     _a = "drawLimb([[%shipSpread, hipY], [%skneeX, kneeY], [%sbootX, bootY - 6]], 16, true, -1);" % (_s, _s, _s)
@@ -2101,6 +2102,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   P.sign.visible = t >= 14.3 && t < 17.2; P.sign.position.set(2.16, 1.38, 0.05);
   P.pour.visible = t >= 25.3 && t < 29.6; P.pour.position.set(-2.1, 1.22, -0.2);
   const fill = clamp01((t - 25.3) / 3.8); P.milk.scale.y = 0.3 + fill * 0.9; P.milk.position.y = 0.1 * P.milk.scale.y; P.stream.scale.x = P.stream.scale.z = 1 + Math.sin(t * 30) * 0.15;
+  for (const a of actorMeshes) if (a.gait && !a.cfg.isQueue) a.mesh.rotation.z = 0;
   if (!window.__cup) { window.__cup = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.058, 0.2, 16), new THREE.MeshStandardMaterial({ color: '#7a4a24', roughness: 0.4 })); scene.add(window.__cup); }
   { const b = actorMeshes.find((a) => a.cfg.walkCupOwner || (a.gait && !a.cfg.isQueue && a.cfg.id === 'taas_buyer'));
     window.__cup.visible = !!(window.__walkCup && b && t >= 49 && t < 65);
