@@ -24,6 +24,8 @@ engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  
 engine, _k = _re.subn(r"(function drawBoot\(x, y, dir = 1, rotDeg = 0, view = 'side'\)\s*\{)", r"\1\n  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#141114'; ctx.beginPath(); ctx.ellipse(dir * 11, 5, 20, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;", engine, count=1)
 assert _k == 1
 assert _m == 1
+engine, _h = _re.subn(r"(function drawHead\(hx, hy, tiltDeg, expr, isSide = false\)\s*\{)", r"\1\n  if (window.__HEADYAW && !window.__inHead) { window.__inHead = true; ctx.save(); if (window.__HEADYAW < 0) { ctx.translate(hx * 2, 0); ctx.scale(-1, 1); } drawHeadAngle(hx, hy, tiltDeg, expr, Math.abs(window.__HEADYAW)); ctx.restore(); window.__inHead = false; return; }", engine, count=1)
+assert _h == 1
 for _s in ("-", ""):
     _a = "drawLimb([[%shipSpread, hipY], [%skneeX, kneeY], [%sbootX, bootY - 6]], 16, true, -1);" % (_s, _s, _s)
     assert _a in engine
@@ -1164,7 +1166,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.heldProp = cfg.heldProp || 'none';
   normState.handSide = cfg.handSide || 'right';
   normState.legStyle = 'long';
-  normState.legScale = cfg.legScale || 1.75;
+  window.__HEADYAW = cfg.headYaw || 0; normState.legScale = cfg.legScale || 1.75;
   normState.refShoes = true;
   normState.walkStyle = 'brisk';
   normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;
@@ -1350,6 +1352,7 @@ function rebuildAllCharacters() {
       const v = (o) => bakeSkillCharacterTexture({ ...cfg, flip: false, turnDeg: 0, walkPhase: null, ...o }).tex;
       entry.views = { front: v({ pose: 'front' }), q: v({ pose: 'front', turnDeg: 45 }), qL: v({ pose: 'front', turnDeg: 45, flip: true }),
         side: v({ pose: 'side' }), sideL: v({ pose: 'side_left' }), back: v({ pose: 'back34' }), backL: v({ pose: 'back34_left' }),
+        look: [22, 45, 80].map((headYaw) => v({ pose: 'front', headYaw })),
         cup: v({ pose: 'side', heldProp: 'cup_coffee', handGesture: 'cup_hold' }) };
     }
     if (cfg.id === 'taas_barista' || cfg.id === 'migs_vendor') {
@@ -2130,6 +2133,14 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       const d = Math.abs(rel) * 180 / Math.PI, L = rel > 0 ? 'L' : '';
       setActorTex(a, leaving ? a.views.cup : d < 30 ? a.views.front : a.views[(d < 65 ? 'q' : d < 115 ? 'side' : 'back') + L]);
     }
+  }
+  // Heads turn toward Marco's stall while bodies stay put (staggered down the line)
+  for (const [from, to] of [[33.0, 35.6], [39.8, 44.0]]) {
+    queue.forEach((a) => {
+      if (a.cfg.isBea) return;
+      const u = t - from - order.indexOf(a.cfg.id) * 0.12, back = to - t;
+      if (u > 0 && back > 0) setActorTex(a, a.views.look[Math.min(2, Math.floor(Math.min(u, back) / 0.18))]);
+    });
   }
   for (const a of actorMeshes) a.mesh.rotation.y = Math.atan2(camera.position.x - a.mesh.position.x, camera.position.z - a.mesh.position.z);
 }
