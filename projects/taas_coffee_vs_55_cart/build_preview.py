@@ -20,7 +20,9 @@ roster = (CHAR_DIR / "roster.js").read_text(encoding="utf-8")
 import re as _re
 engine, _n = _re.subn(r"(function drawCurvedLimb\([^)]*\)\s*\{)", r"\1\n  if (y1 > 820) { cx += (x1 >= 256 ? 20 : -20); width *= 0.85; }", engine)
 assert _n == 1
-engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  { const A = \2[0], Z = \2[\2.length - 1]; if (Z[1] >= 280 && A[1] < Z[1] - 40) \2 = [A, [(A[0] + Z[0]) / 2 + (A[0] < 0 ? -30 : 30), (A[1] + Z[1]) / 2], Z]; }", engine, count=1)
+engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  { const A = \2[0], Z = \2[\2.length - 1]; if (Z[1] >= 280 && A[1] < Z[1] - 40) { const cx = (A[0] + Z[0]) / 2 + (A[0] < 0 ? -48 : 48), cy = (A[1] + Z[1]) / 2; \2 = Array.from({ length: 17 }, (_, i) => { const u = i / 16, v = 1 - u; return [v * v * A[0] + 2 * v * u * cx + u * u * Z[0], v * v * A[1] + 2 * v * u * cy + u * u * Z[1]]; }); width *= 0.9; } }", engine, count=1)
+engine, _k = _re.subn(r"(function drawBoot\(x, y, dir = 1, rotDeg = 0, view = 'side'\)\s*\{)", r"\1\n  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#141114'; ctx.beginPath(); ctx.ellipse(dir * 11, 5, 20, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;", engine, count=1)
+assert _k == 1
 assert _m == 1
 for _s in ("-", ""):
     _a = "drawLimb([[%shipSpread, hipY], [%skneeX, kneeY], [%sbootX, bootY - 6]], 16, true, -1);" % (_s, _s, _s)
@@ -1162,7 +1164,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.heldProp = cfg.heldProp || 'none';
   normState.handSide = cfg.handSide || 'right';
   normState.legStyle = 'long';
-  normState.legScale = cfg.legScale || 1.16;
+  normState.legScale = cfg.legScale || 1.75;
   normState.refShoes = true;
   normState.walkStyle = 'brisk';
   normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;

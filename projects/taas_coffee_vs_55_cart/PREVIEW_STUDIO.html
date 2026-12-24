@@ -1438,7 +1438,7 @@ function drawBackdrop(t) {
   ctx.fillRect(0, 0, W, H);
 }
 function drawLimb(pts, width, drawRim = true, rimOffset = -1) {
-  { const A = pts[0], Z = pts[pts.length - 1]; if (Z[1] >= 280 && A[1] < Z[1] - 40) pts = [A, [(A[0] + Z[0]) / 2 + (A[0] < 0 ? -30 : 30), (A[1] + Z[1]) / 2], Z]; }
+  { const A = pts[0], Z = pts[pts.length - 1]; if (Z[1] >= 280 && A[1] < Z[1] - 40) { const cx = (A[0] + Z[0]) / 2 + (A[0] < 0 ? -48 : 48), cy = (A[1] + Z[1]) / 2; pts = Array.from({ length: 17 }, (_, i) => { const u = i / 16, v = 1 - u; return [v * v * A[0] + 2 * v * u * cx + u * u * Z[0], v * v * A[1] + 2 * v * u * cy + u * u * Z[1]]; }); width *= 0.9; } }
   const w = width * 0.72; // Slightly slimmer stylized stick arms & legs
   const _bc = getBodyCfg();
   // Keep bare far-arm shoulders attached to narrow torsos (shoulder y in [-85, -18])
@@ -1582,6 +1582,7 @@ function drawReplaceFoot(x, y, dir = 1, angleDeg = 0) {
 }
 
 function drawBoot(x, y, dir = 1, rotDeg = 0, view = 'side') {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#141114'; ctx.beginPath(); ctx.ellipse(dir * 11, 5, 20, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rotDeg * Math.PI / 180);
@@ -9400,7 +9401,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.heldProp = cfg.heldProp || 'none';
   normState.handSide = cfg.handSide || 'right';
   normState.legStyle = 'long';
-  normState.legScale = cfg.legScale || 1.16;
+  normState.legScale = cfg.legScale || 1.75;
   normState.refShoes = true;
   normState.walkStyle = 'brisk';
   normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;
