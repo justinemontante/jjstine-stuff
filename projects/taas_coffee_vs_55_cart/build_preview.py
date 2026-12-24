@@ -1352,6 +1352,12 @@ function rebuildAllCharacters() {
         side: v({ pose: 'side' }), sideL: v({ pose: 'side_left' }), back: v({ pose: 'back34' }), backL: v({ pose: 'back34_left' }),
         cup: v({ pose: 'side', heldProp: 'cup_coffee', handGesture: 'cup_hold' }) };
     }
+    if (cfg.id === 'taas_barista' || cfg.id === 'migs_vendor') {
+      const f = (expr, extra) => { const o = { ...cfg, pose: 'front', turnDeg: 0, expr, ...extra };
+        return [bakeSkillCharacterTexture({ ...o, autoTalk: true, viseme: 'M' }).tex, bakeSkillCharacterTexture({ ...o, autoTalk: true, viseme: 'AH' }).tex]; };
+      entry.faces = { smug: f('smirk', { heldProp: 'none', handGesture: 'point' }), laugh: f('laugh', { heldProp: 'cup_coffee', handGesture: 'cup_hold' }),
+        wink: f('wink', { heldProp: 'none', handGesture: 'thumbs_up' }), excited: f('excited', { heldProp: 'none', handGesture: 'open_palm' }) };
+    }
     if (cfg.isBea) {
       // Front-facing talking sprite set when Bea turns to question Carlo in Scene 7!
       const beaTalkCfg = { ...cfg, pose: 'front', expr: 'smirk', turnDeg: 18, phase: 0.2 };
@@ -2036,14 +2042,53 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const mk = smoothstep(clamp01((t - 97.3) / 0.8)) * (1 - smoothstep(clamp01((t - 102.6) / 0.8)));
     camPos.lerp(new THREE.Vector3(Math.sin(t * 0.55) * 0.5, 1.9, 6.6), mk);
     camLook.lerp(new THREE.Vector3(0, 1.3, 1.4), mk);
+    const SHOTS = [
+      [14.3, 17.2, 'taas_barista', 'smug', [2.6, 1.75, 1.75], [2.4, 1.72, 1.35], [2.2, 1.55, -0.6], false],
+      [17.2, 20.0, 'taas_barista', 'laugh', [1.35, 1.25, 1.45], [1.6, 1.35, 1.25], [2.25, 1.7, -0.9], false],
+      [25.3, 29.6, 'migs_vendor', 'excited', [-1.7, 1.95, 1.55], [-2.05, 1.8, 1.2], [-2.3, 1.55, -0.7], true],
+      [46.3, 48.8, 'migs_vendor', 'wink', [-3.05, 1.4, 1.2], [-2.8, 1.5, 0.95], [-2.35, 1.7, -0.9], true],
+      [74.7, 78.2, 'taas_barista', 'laugh', null, null, null, true],
+      [78.3, 84.5, 'taas_barista', 'wink', null, null, null, true]
+    ];
+    const shot = window.__shot = SHOTS.find((q) => t >= q[0] && t < q[1]);
+    if (shot && shot[4]) {
+      const k = smoothstep((t - shot[0]) / (shot[1] - shot[0]));
+      camPos.set(...shot[4]).lerp(new THREE.Vector3(...shot[5]), k);
+      camLook.set(...shot[6]);
+    }
     camera.position.copy(camPos);
     controls.target.copy(camLook);
     camera.lookAt(camLook);
   }
 
+  const shot = window.__shot;
+  if (shot) {
+    const a = actorMeshes.find((x) => x.cfg.id === shot[2]);
+    if (a && a.faces) setActorTex(a, a.faces[shot[3]][shot[7] && Math.sin(t * 17) > 0 ? 1 : 0]);
+  }
+  if (!window.__props) {
+    const P = window.__props = {};
+    const mat = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, ...extra });
+    const add = (g, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const c = cv.getContext('2d');
+    c.fillStyle = '#14110d'; c.fillRect(0, 0, 256, 160); c.strokeStyle = c.fillStyle = '#f0c24b'; c.lineWidth = 10; c.strokeRect(10, 10, 236, 140); c.font = '900 84px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('₱120', 128, 84);
+    P.sign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.31), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); scene.add(P.sign);
+    const g = P.pour = new THREE.Group();
+    add(g, new THREE.CylinderGeometry(0.11, 0.085, 0.3, 20, 1, true), mat('#dff3ff', { transparent: true, opacity: 0.35, side: THREE.DoubleSide }), 0, 0.15, 0);
+    P.milk = add(g, new THREE.CylinderGeometry(0.095, 0.082, 0.2, 20), mat('#c89b6a'), 0, 0.1, 0);
+    for (let i = 0; i < 4; i++) add(g, new THREE.BoxGeometry(0.065, 0.065, 0.065), mat('#eefaff', { transparent: true, opacity: 0.7 }), Math.cos(i * 1.7) * 0.04, 0.2 + i * 0.018, Math.sin(i * 1.7) * 0.04).rotation.set(i, i * 0.7, 0);
+    const jug = add(g, new THREE.CylinderGeometry(0.1, 0.085, 0.2, 20), mat('#e8e6e0', { metalness: 0.4 }), 0.17, 0.56, 0); jug.rotation.z = 0.95;
+    add(g, new THREE.TorusGeometry(0.065, 0.018, 8, 20), jug.material, 0.28, 0.63, 0);
+    P.stream = add(g, new THREE.CylinderGeometry(0.012, 0.016, 0.34, 8), mat('#4a2a14'), 0.04, 0.37, 0);
+    scene.add(g);
+  }
+  const P = window.__props;
+  P.sign.visible = t >= 14.3 && t < 17.2; P.sign.position.set(2.16, 1.38, 0.05);
+  P.pour.visible = t >= 25.3 && t < 29.6; P.pour.position.set(-2.1, 1.22, -0.2);
+  const fill = clamp01((t - 25.3) / 3.8); P.milk.scale.y = 0.3 + fill * 0.9; P.milk.position.y = 0.1 * P.milk.scale.y; P.stream.scale.x = P.stream.scale.z = 1 + Math.sin(t * 30) * 0.15;
   if (!window.__beats) {
     const B = window.__beats = { flies: [], coins: [] };
-    for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), new THREE.MeshBasicMaterial({ color: '#111111' })); scene.add(f); B.flies.push(f); }
+    for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), new THREE.MeshBasicMaterial({ color: '#111111' })); scene.add(f); B.flies.push(f); }
     for (let i = 0; i < 10; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.018, 14), new THREE.MeshStandardMaterial({ color: '#f4c430', metalness: 0.6, roughness: 0.3, emissive: '#6b5208' })); c.rotation.x = Math.PI / 2; scene.add(c); B.coins.push(c); }
     const card = (text, w, h) => { const c = document.createElement('canvas'); c.width = 768; c.height = 192; const g = c.getContext('2d'); g.fillStyle = '#12101a'; g.fillRect(0, 0, 768, 192); g.fillStyle = '#ffe03b'; g.font = '900 78px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 384, 100); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(w, h, 1); scene.add(sp); return sp; };
     B.anchor = card('₱55  vs  ₱120', 1.3, 0.33);
