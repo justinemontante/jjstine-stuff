@@ -1228,6 +1228,7 @@ const shadowTex = makeTex(128, 128, (ctx, w, h) => {
 }, 1, 1, false);
 
 function setActorTex(entry, tex) {
+  if (entry.mesh.material.emissiveMap !== tex) entry.mesh.material.emissiveMap = tex;
   if (!entry || !tex || entry.curTex === tex) return;
   entry.curTex = tex;
   entry.mesh.material.map = tex;
@@ -1269,7 +1270,11 @@ function rebuildAllCharacters() {
       alphaTest: 0.18,
       side: THREE.DoubleSide,
       roughness: 0.92,
-      metalness: 0.0
+      metalness: 0.0,
+      color: 0x999999,
+      emissive: 0xffffff,
+      emissiveMap: baseBake.tex,
+      emissiveIntensity: 0.42
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(cfg.x, 0, cfg.z);
@@ -1313,6 +1318,12 @@ function rebuildAllCharacters() {
         mid: bakeSkillCharacterTexture({ ...alt, viseme: 'EE' }).tex,
         open: bakeSkillCharacterTexture({ ...alt, viseme: 'AH' }).tex
       };
+    }
+    if (cfg.isQueue) {
+      const v = (o) => bakeSkillCharacterTexture({ ...cfg, flip: false, turnDeg: 0, walkPhase: null, ...o }).tex;
+      entry.views = { front: v({ pose: 'front' }), q: v({ pose: 'front', turnDeg: 45 }), qL: v({ pose: 'front', turnDeg: 45, flip: true }),
+        side: v({ pose: 'side' }), sideL: v({ pose: 'side_left' }), back: v({ pose: 'back34' }), backL: v({ pose: 'back34_left' }),
+        cup: v({ pose: 'side', heldProp: 'cup_coffee', handGesture: 'cup_hold' }) };
     }
     if (cfg.isBea) {
       // Front-facing talking sprite set when Bea turns to question Carlo in Scene 7!
@@ -1416,12 +1427,12 @@ const CAM_KEYS = [
   { t: 25.30, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
   { t: 26.30, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
   { t: 29.70, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
-  { t: 30.70, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.7, 0.9, 1.7) },
-  { t: 48.90, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.7, 0.9, 1.7) },
+  { t: 30.70, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.0, 0.95, 1.25) },
+  { t: 48.90, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.0, 0.95, 1.25) },
   { t: 49.90, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
   { t: 52.00, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
-  { t: 53.00, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.7, 0.9, 1.7) },
-  { t: 54.20, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.7, 0.9, 1.7) },
+  { t: 53.00, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.0, 0.95, 1.25) },
+  { t: 54.20, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.0, 0.95, 1.25) },
   { t: 55.20, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
   { t: 58.80, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
   { t: 59.80, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
@@ -1894,15 +1905,6 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   passCup.position.y += Math.sin(give * Math.PI) * 0.12;
 
   // Queue inches forward one person at a time
-  actorMeshes.filter((a) => a.cfg.isQueue).forEach((a, i) => {
-    const c = (((st - i * 0.35) % 4) + 4) % 4;
-    const step = c < 0.8 ? Math.sin((c / 0.8) * Math.PI) : 0;
-    setActorPos(a, a.cfg.x + step * 0.22, 0, a.cfg.z - step * 0.18);
-    if (a.walkTex) {
-      setActorTex(a, step > 0.12 ? a.walkTex[Math.floor(c * 3) % 2] : a.baseTex);
-    }
-    stepSfx(step > 0.12);
-  });
 
   // Marco & Carlo positions (behind stalls during day; walk out to meet side-by-side at closing time!)
   if (marco && carlo) {
@@ -2008,6 +2010,34 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     controls.target.copy(camLook);
     camera.lookAt(camLook);
   }
+
+  // Queue holds still; it advances only when the front customer leaves with a coffee
+  const EVENTS = [31.0, 51.5];
+  const queue = actorMeshes.filter((a) => a.cfg.isQueue);
+  const order = ['q1','q2','q3','q4','worker','q5','q6','q7'];
+  const slot = (n) => [-2.55 - 0.52 * n, 0.82 + 0.43 * n];
+  const done = EVENTS.filter((e) => t >= e + 4).length;
+  const ev = EVENTS.find((e) => t >= e && t < e + 4);
+  for (const a of queue) {
+    const n = (order.indexOf(a.cfg.id) - done + 16) % 8;
+    let [x, z] = slot(n), heading = Math.atan2(0.77, -0.64), leaving = false, op = 1;
+    if (ev !== undefined) {
+      const u = t - ev;
+      if (n === 0 && u < 3) { leaving = true; const k = u / 3; x += 0.9 * k; z += 2.4 * k; heading = Math.atan2(0.9, 2.4); op = 1 - smoothstep(clamp01((u - 2.3) / 0.7)); stepSfx(true); }
+      else if (n === 0) { [x, z] = slot(7); op = smoothstep(clamp01(u - 3)); }
+      else { const k = smoothstep(clamp01((u - 1) / 1.2)), to = slot(n - 1); x += (to[0] - x) * k; z += (to[1] - z) * k; }
+    }
+    setActorPos(a, x, 0, z);
+    a.mesh.material.opacity = op;
+    const beaTalking = a.cfg.isBea && t >= 35.7 && t < 48.9;
+    if (!beaTalking) {
+      let rel = Math.atan2(camera.position.x - x, camera.position.z - z) - heading;
+      rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const d = Math.abs(rel) * 180 / Math.PI, L = rel > 0 ? 'L' : '';
+      setActorTex(a, leaving ? a.views.cup : d < 30 ? a.views.front : a.views[(d < 65 ? 'q' : d < 115 ? 'side' : 'back') + L]);
+    }
+  }
+  for (const a of actorMeshes) a.mesh.rotation.y = Math.atan2(camera.position.x - a.mesh.position.x, camera.position.z - a.mesh.position.z);
 }
 
 function startStoryPlayback(restart = false) {
