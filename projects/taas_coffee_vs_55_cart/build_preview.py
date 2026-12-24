@@ -17,6 +17,15 @@ TIMELINE_PATH = HERE / "audio" / "story_timeline.json"
 
 engine = (CHAR_DIR / "engine.js").read_text(encoding="utf-8")
 roster = (CHAR_DIR / "roster.js").read_text(encoding="utf-8")
+import re as _re
+engine, _n = _re.subn(r"(function drawCurvedLimb\([^)]*\)\s*\{)", r"\1\n  if (y1 > 820) { cx += (x1 >= 256 ? 20 : -20); width *= 0.85; }", engine)
+assert _n == 1
+engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  { const A = \2[0], Z = \2[\2.length - 1]; if (Z[1] >= 280 && A[1] < Z[1] - 40) \2 = [A, [(A[0] + Z[0]) / 2 + (A[0] < 0 ? -30 : 30), (A[1] + Z[1]) / 2], Z]; }", engine, count=1)
+assert _m == 1
+for _s in ("-", ""):
+    _a = "drawLimb([[%shipSpread, hipY], [%skneeX, kneeY], [%sbootX, bootY - 6]], 16, true, -1);" % (_s, _s, _s)
+    assert _a in engine
+    engine = engine.replace(_a, _a.replace("[%skneeX, kneeY]" % _s, "[%s(kneeX + 24), kneeY]" % _s))
 lipsync = (CHAR_DIR / "lipsync.js").read_text(encoding="utf-8")
 grips = (CHAR_DIR / "grips.js").read_text(encoding="utf-8")
 
@@ -811,6 +820,22 @@ towerGroup.add(mayumiSign);
 
 scene.add(towerGroup);
 
+// Lobby under the tower sign: glass wall, white columns, canopy with warm lights
+const lobby = new THREE.Group();
+const box = (w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.receiveShadow = true; lobby.add(m); return m; };
+const glassM = new THREE.MeshStandardMaterial({ color: '#8fb8cc', roughness: 0.12, metalness: 0.45, emissive: '#3a2f1c', emissiveIntensity: 0.5 });
+const whiteM = new THREE.MeshStandardMaterial({ color: '#f1f0ea', roughness: 0.45 });
+const darkM = new THREE.MeshStandardMaterial({ color: '#2b2f36', roughness: 0.5 });
+const lampM = new THREE.MeshBasicMaterial({ color: '#ffedc2' });
+box(10.4, 4.2, 0.1, -0.6, 2.1, -4.25, glassM);
+for (let x = -5.6; x <= 4.6; x += 0.85) box(0.05, 4.2, 0.05, x, 2.1, -4.17, darkM);
+box(10.4, 0.07, 0.06, -0.6, 2.9, -4.16, darkM);
+for (const x of [-5.3, -2.9, -0.5, 1.9, 4.2]) box(0.3, 4.25, 0.3, x, 2.12, -3.55, whiteM);
+box(10.8, 0.22, 1.5, -0.6, 4.3, -3.6, darkM);
+box(10.8, 0.05, 0.05, -0.6, 4.2, -2.84, new THREE.MeshBasicMaterial({ color: '#d4a63c' }));
+for (let x = -5.0; x <= 4.0; x += 0.9) box(0.42, 0.03, 0.18, x, 4.18, -3.15, lampM);
+scene.add(lobby);
+
 // --- 6. Plaza Landscaping (Hedge Planters, Verified Broadleaf Trees, Green/White Umbrella) ---
 function addHedgePlanter(x, z, w, d) {
   const g = new THREE.Group();
@@ -1137,7 +1162,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.heldProp = cfg.heldProp || 'none';
   normState.handSide = cfg.handSide || 'right';
   normState.legStyle = 'long';
-  normState.legScale = cfg.legScale || 1.32;
+  normState.legScale = cfg.legScale || 1.16;
   normState.refShoes = true;
   normState.walkStyle = 'brisk';
   normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;
@@ -1418,9 +1443,9 @@ function getDiveCamera(u) {
 
 // Continuous one-take camera keys (Three Sisters-style: every keyframe leads into the next, zero hard cuts)
 const CAM_KEYS = [
-  { t: 0.00, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
-  { t: 5.60, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
-  { t: 5.60, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 0.00, pos: new THREE.Vector3(-2.1, 1.45, 9.4), look: new THREE.Vector3(-0.4, 2.55, -1.0) },
+  { t: 5.60, pos: new THREE.Vector3(-2.1, 1.45, 9.4), look: new THREE.Vector3(-0.4, 2.55, -1.0) },
+  { t: 5.60, pos: new THREE.Vector3(-2.1, 1.45, 9.4), look: new THREE.Vector3(-0.4, 2.55, -1.0) },
   { t: 6.60, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
   { t: 9.10, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
   { t: 10.10, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
@@ -1429,14 +1454,14 @@ const CAM_KEYS = [
   { t: 29.70, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
   { t: 30.70, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.0, 0.95, 1.25) },
   { t: 48.90, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.0, 0.95, 1.25) },
-  { t: 49.90, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
-  { t: 52.00, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 49.90, pos: new THREE.Vector3(-2.1, 1.45, 9.4), look: new THREE.Vector3(-0.4, 2.55, -1.0) },
+  { t: 52.00, pos: new THREE.Vector3(-2.1, 1.45, 9.4), look: new THREE.Vector3(-0.4, 2.55, -1.0) },
   { t: 53.00, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.0, 0.95, 1.25) },
   { t: 54.20, pos: new THREE.Vector3(0.3, 3.1, 2.9), look: new THREE.Vector3(-3.0, 0.95, 1.25) },
   { t: 55.20, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
   { t: 58.80, pos: new THREE.Vector3(1.5, 1.7, 3.7), look: new THREE.Vector3(2.2, 1.55, -0.5) },
-  { t: 59.80, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
-  { t: 64.90, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 59.80, pos: new THREE.Vector3(-2.1, 1.45, 9.4), look: new THREE.Vector3(-0.4, 2.55, -1.0) },
+  { t: 64.90, pos: new THREE.Vector3(-2.1, 1.45, 9.4), look: new THREE.Vector3(-0.4, 2.55, -1.0) },
   { t: 65.90, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
   { t: 69.20, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
   { t: 70.20, pos: new THREE.Vector3(1.3, 1.7, 4.7), look: new THREE.Vector3(0.6, 1.4, 1.4) },
@@ -1455,8 +1480,8 @@ const CAM_KEYS = [
   { t: 105.30, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
   { t: 106.30, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
   { t: 111.00, pos: new THREE.Vector3(-0.55, 2.35, 2.5), look: new THREE.Vector3(-2.3, 1.45, -0.8) },
-  { t: 112.00, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
-  { t: 116.10, pos: new THREE.Vector3(-0.25, 2.1, 9.2), look: new THREE.Vector3(-0.2, 1.8, -0.6) },
+  { t: 112.00, pos: new THREE.Vector3(-2.1, 1.45, 9.4), look: new THREE.Vector3(-0.4, 2.55, -1.0) },
+  { t: 116.10, pos: new THREE.Vector3(-2.1, 1.45, 9.4), look: new THREE.Vector3(-0.4, 2.55, -1.0) },
   { t: 117.10, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) },
   { t: 122.00, pos: new THREE.Vector3(0, 1.7, 6.3), look: new THREE.Vector3(0, 1.35, 1.3) }
 ];
@@ -2006,10 +2031,32 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     camPos.copy(camLook).add(arm);
     camPos.x += Math.sin(t * 1.45) * 0.035;
     camPos.y += Math.cos(t * 1.15) * 0.022;
+    const mk = smoothstep(clamp01((t - 97.3) / 0.8)) * (1 - smoothstep(clamp01((t - 102.6) / 0.8)));
+    camPos.lerp(new THREE.Vector3(Math.sin(t * 0.55) * 0.5, 1.9, 6.6), mk);
+    camLook.lerp(new THREE.Vector3(0, 1.3, 1.4), mk);
     camera.position.copy(camPos);
     controls.target.copy(camLook);
     camera.lookAt(camLook);
   }
+
+  if (!window.__beats) {
+    const B = window.__beats = { flies: [], coins: [] };
+    for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), new THREE.MeshBasicMaterial({ color: '#111111' })); scene.add(f); B.flies.push(f); }
+    for (let i = 0; i < 10; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.018, 14), new THREE.MeshStandardMaterial({ color: '#f4c430', metalness: 0.6, roughness: 0.3, emissive: '#6b5208' })); c.rotation.x = Math.PI / 2; scene.add(c); B.coins.push(c); }
+    const card = (text, w, h) => { const c = document.createElement('canvas'); c.width = 768; c.height = 192; const g = c.getContext('2d'); g.fillStyle = '#12101a'; g.fillRect(0, 0, 768, 192); g.fillStyle = '#ffe03b'; g.font = '900 78px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 384, 100); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(w, h, 1); scene.add(sp); return sp; };
+    B.anchor = card('₱55  vs  ₱120', 1.3, 0.33);
+    const m = B.machine = new THREE.Group();
+    const part = (w, h, d, x, y, col) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: col, metalness: 0.5, roughness: 0.3 })); q.position.set(x, y, 0); m.add(q); };
+    part(0.95, 0.75, 0.55, 0, 0.38, '#c9ced6'); part(1.05, 0.12, 0.6, 0, 0.8, '#8a1f1f'); part(0.12, 0.22, 0.2, -0.22, 0.28, '#222222'); part(0.12, 0.22, 0.2, 0.22, 0.28, '#222222'); part(1.3, 0.8, 0.7, 0, -0.4, '#6b4226');
+    scene.add(m);
+  }
+  const B = window.__beats;
+  const lonely = (t > 14.3 && t < 25) || (t > 33 && t < 35.7);
+  B.flies.forEach((f, i) => { f.visible = lonely; f.position.set(2.2 + Math.sin(t * 3.1 + i * 2) * 0.6, 1.75 + Math.sin(t * 4.3 + i) * 0.28, 0.25 + Math.cos(t * 3.7 + i * 1.3) * 0.25); });
+  B.coins.forEach((c, i) => { const k = (t * 0.8 + i * 0.1) % 1, side = i % 2 ? 0.72 : -0.72; c.visible = t > 71 && t < 78; c.position.set(side + Math.sin(i * 5) * 0.3, 2.0 + k * 0.8, 1.5); c.rotation.z = t * 5 + i; });
+  const rise = smoothstep(clamp01((t - 97.8) / 0.8)) * (1 - smoothstep(clamp01((t - 102.4) / 0.4)));
+  B.machine.visible = rise > 0.01; B.machine.position.set(0, -0.2 + rise * 1.0, 1.7); B.machine.scale.setScalar(0.75 * rise + 0.01);
+  B.anchor.visible = t > 102.8 && t < 111; B.anchor.position.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(3)); B.anchor.position.y += 0.75 + Math.sin(t * 2) * 0.03;
 
   // Queue holds still; it advances only when the front customer leaves with a coffee
   const EVENTS = [31.0, 51.5];
