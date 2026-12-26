@@ -17,12 +17,35 @@ TIMELINE_PATH = HERE / "audio" / "story_timeline.json"
 
 engine = (CHAR_DIR / "engine.js").read_text(encoding="utf-8")
 roster = (CHAR_DIR / "roster.js").read_text(encoding="utf-8")
+roster += "\nPINOY_ROSTER.office_blue = Object.assign({}, PINOY_ROSTER.youth_jomar, { name: 'Office', shirt: 'polo_barong', top: ['#7fc0f5', '#55a4ee', '#2f86dc', '#1f6cbd', '#175296'], bot: ['#3a3f4a', '#262a33'] });\n"
 import re as _re
 engine, _n = _re.subn(r"(function drawCurvedLimb\([^)]*\)\s*\{)", r"\1\n  if (y1 > 820) { cx += (x1 >= 256 ? 20 : -20); width *= 0.85; }", engine)
 assert _n == 1
-engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  { const A = \2[0], Z = \2[\2.length - 1]; if (Z[1] >= 260 && A[1] < Z[1] - 40) { const K = window.__GAIT != null && \2.length === 3 ? \2[1] : null; const H = K ? [(Math.abs(Z[0]) < 1 ? A[0] : Z[0]) < 0 ? -22 : 22, A[1]] : A; const lift = Math.max(0, 322 - Z[1]); const cx = K ? (H[0] + Z[0]) / 2 + 40 + 1.2 * lift : (A[0] + Z[0]) / 2 + (A[0] < 0 ? -48 : 48), cy = K ? (A[1] + Z[1]) / 2 : (A[1] + Z[1]) / 2; \2 = Array.from({ length: 17 }, (_, i) => { const u = i / 16, v = 1 - u; return [v * v * H[0] + 2 * v * u * cx + u * u * Z[0], v * v * A[1] + 2 * v * u * cy + u * u * Z[1]]; }); width *= K ? 1.45 : 1.75; } }", engine, count=1)
+engine, _m = _re.subn(r"(function drawLimb\(([A-Za-z_]+)[^)]*\)\s*\{)", r"\1\n  { const A = \2[0], Z = \2[\2.length - 1]; if (Z[1] >= 260 && A[1] < Z[1] - 40) { const K = window.__GAIT != null && \2.length === 3 ? \2[1] : null; const H = K ? [(Math.abs(Z[0]) < 1 ? A[0] : Z[0]) < 0 ? -22 : 22, A[1]] : A; const lift = Math.max(0, 322 - Z[1]); const cx = K ? (H[0] + Z[0]) / 2 + 40 + 1.2 * lift : (A[0] + Z[0]) / 2 + (A[0] < 0 ? -20 : 20), cy = K ? (A[1] + Z[1]) / 2 : (A[1] + Z[1]) / 2; \2 = Array.from({ length: 17 }, (_, i) => { const u = i / 16, v = 1 - u; return [v * v * H[0] + 2 * v * u * cx + u * u * Z[0], v * v * A[1] + 2 * v * u * cy + u * u * Z[1]]; }); width *= K ? 1.45 : 1.75; } }", engine, count=1)
 engine, _k = _re.subn(r"(function drawBoot\(x, y, dir = 1, rotDeg = 0, view = 'side'\)\s*\{)", r"\1\n  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#141114'; ctx.beginPath(); ctx.ellipse(dir * 10, 4, 27, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;", engine, count=1)
 assert _k == 1
+for _a, _b in (("-(state.eyeLookY || 0)", "-(window.__LOOKY || state.eyeLookY || 0)"), ("Math.min(22, state.headPitch || 0)", "Math.min(22, window.__PITCH || state.headPitch || 0)")):
+    assert _a in engine
+    engine = engine.replace(_a, _b)
+# warmer, browner skin for every character
+_sk = "function getSkinStops() {"
+assert engine.count(_sk) == 1
+engine = engine.replace(_sk, "function getSkinStops() { return _baseSkinStops().map((h) => '#' + [1, 3, 5].map((i, c) => Math.round(parseInt(h.slice(i, i + 2), 16) * [0.86, 0.74, 0.63][c]).toString(16).padStart(2, '0')).join('')); }\nfunction _baseSkinStops() {")
+engine, _sk = _re.subn(r"(function getSkinStops\(\)\s*\{)", r"\1 return ['#ffffff', '#f7f5f8', '#dedae3'];", engine, count=1)
+assert _sk == 1
+# no star eyes or sparkles on anyone
+_a = "} else if (expr === 'excited') {"
+assert _a in engine
+engine = engine.replace(_a, "} else if (expr === 'excited_star') {")
+engine = engine.replace("ctx.beginPath(); ctx.arc(eX + 68, -24, 7, 0, Math.PI * 2); ctx.fill();", "")
+# nobody wears glasses
+engine, _g1 = _re.subn(r"if \(sp\.glasses && sp\.glasses !== 'none' && !isBack\) \{", "if (false) {", engine)
+engine, _g2 = _re.subn(r"if \(!isBack\) \{(\s*// Classic rounded spectacles)", r"if (false) {\1", engine)
+engine, _g3 = _re.subn(r"if \(!isBack\) \{(\s*const gx = isSide)", r"if (false) {\1", engine)
+assert _g1 and _g2 and _g3
+_band = "_drawCurvedBand(-114, 9, curveBow * 0.6, 'rgba(255,255,255,0.75)', null);"
+assert _band in engine
+engine = engine.replace(_band, "")
 assert _m == 1
 engine, _h = _re.subn(r"(function drawHead\(hx, hy, tiltDeg, expr, isSide = false\)\s*\{)", r"\1\n  if (window.__HEADYAW && !window.__inHead) { window.__inHead = true; ctx.save(); if (window.__HEADYAW < 0) { ctx.translate(hx * 2, 0); ctx.scale(-1, 1); } drawHeadAngle(hx, hy, tiltDeg, expr, Math.abs(window.__HEADYAW)); ctx.restore(); window.__inHead = false; return; }", engine, count=1)
 assert _h == 1
@@ -38,8 +61,8 @@ _sub("(sideLean + state.extraLean + stepL * (state.walkStyle === 'brisk' ? 5.2 :
 _sub("const fx = goingLeft ? -walkX : walkX;", "const fx = G != null ? 0 : (goingLeft ? -walkX : walkX);")
 for _a, _b in [("const fEndY = 114 - fSwingY;", "const fEndY = (G != null ? 202 : 114) - fSwingY;"), ("96 * _btw + fSwingX * 0.45, 44,", "96 * _btw + fSwingX * 0.45, G != null ? 90 : 44,"), ("const nEndY = 128 - nSwingY;", "const nEndY = (G != null ? 222 : 128) - nSwingY;"), ("-68 * _btw + nSwingX * 0.35, 62,", "-68 * _btw + nSwingX * 0.35, G != null ? 110 : 62,")]:
     _sub(_a, _b)
-engine, _r = _re.subn(r"(function drawCurvedLimb\([^)]*\)\s*\{)", r"\1\n  if (window.__NORARM && x1 > 0 && y1 < 200) return;", engine, count=1)
-engine, _w = _re.subn(r"(function drawWeldingGlove\([^)]*\)\s*\{)", r"\1\n  if (window.__NORARM && x > 0) return;", engine, count=1)
+engine, _r = _re.subn(r"(function drawCurvedLimb\([^)]*\)\s*\{)", r"\1\n  if (window.__NORARM && x1 > 0 && y1 < 200) return; if (window.__NOLARM && x1 < 0 && y1 < 200) return;", engine, count=1)
+engine, _w = _re.subn(r"(function drawWeldingGlove\([^)]*\)\s*\{)", r"\1\n  if (window.__NORARM && x > 0) return; if (window.__NOLARM && x < 0) return;", engine, count=1)
 assert _r == 1 and _w == 1
 engine, _t = _re.subn(r"(function drawHead\([^)]*\)\s*\{)", r"\1\n  tiltDeg += window.__HEADTILT || 0;", engine, count=1)
 assert _t == 1
@@ -282,7 +305,7 @@ try {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.14;
   renderer.domElement.id = 'gl-canvas';
   stage.appendChild(renderer.domElement);
 } catch (glErr) {
@@ -697,7 +720,7 @@ const glassCurtainTex = makeTex(512, 512, (ctx, w, h) => {
   for (let c = 0; c <= cols; c++) { ctx.beginPath(); ctx.moveTo(c * pw, 0); ctx.lineTo(c * pw, h); ctx.stroke(); }
 }, 4, 2);
 
-const towerGlassMat = new THREE.MeshStandardMaterial({
+const towerGlassMat = new THREE.MeshStandardMaterial({ emissive: '#2a5f8f', emissiveIntensity: 0.55,
   map: glassCurtainTex,
   roughness: 0.14,
   metalness: 0.48
@@ -1183,7 +1206,7 @@ function bakeSkillCharacterTexture(cfg) {
   normState.heldProp = cfg.heldProp || 'none';
   normState.handSide = cfg.handSide || 'right';
   normState.legStyle = 'long';
-  window.__NORARM = !!cfg.noRArm; window.__HEADTILT = cfg.headTilt || 0; window.__HEADYAW = cfg.headYaw || 0; window.__GAIT = cfg.gait ?? null; window.__GAITLEFT = !!cfg.gaitLeft; normState.legScale = cfg.legScale || 1.75;
+  window.__NORARM = !!cfg.noRArm; window.__NOLARM = !!cfg.noLArm; window.__HEADTILT = cfg.headTilt || 0; window.__HEADYAW = cfg.headYaw || 0; window.__LOOKY = cfg.lookY || 0; window.__PITCH = cfg.pitch || 0; window.__GAIT = cfg.gait ?? null; window.__GAITLEFT = !!cfg.gaitLeft; normState.legScale = cfg.legScale || 1.75;
   normState.refShoes = true;
   normState.walkStyle = 'brisk';
   normState.bakePhase = (typeof cfg.walkPhase === 'number' && Number.isFinite(cfg.walkPhase)) ? ((cfg.walkPhase % 1) + 1) % 1 : null;
@@ -1244,20 +1267,23 @@ const CAST_CONFIGS = [
   // Team Lead / ALTA Buyer (walks across plaza in Scene 8 to buy ₱120 coffee, carries cup!)
   { id: 'taas_buyer', charId: 'youth_jomar', x: 0.55, z: 0.85, h: 1.82, pose: 'side', flip: false, expr: 'proud', handGesture: 'cup_hold', heldProp: 'cup_coffee', rotY: 0.14, isTeamLead: true },
   // Carlo vendor behind ₱55 cart (head & shoulders peeking above counter under bunting!)
-  { id: 'migs_vendor', charId: 'mang_danny', x: -2.35, z: -0.92, h: 1.96, pose: 'front', expr: 'excited', handGesture: 'wave_open', rotY: 0.08, isSpeaker: true },
+  { id: 'migs_vendor', charId: 'mang_rey', x: -2.35, z: -0.92, h: 1.96, pose: 'front', expr: 'happy', handGesture: 'wave_open', rotY: 0.08, isSpeaker: true },
   // Construction worker in queue (engineer role w/ yellow hardhat + orange reflective vest!)
   { id: 'worker', charId: 'engineer', x: -4.63, z: 2.54, h: 1.88, pose: 'side', expr: 'happy', turnDeg: 36, rotY: 0.12, isQueue: true },
   // Long ₱55 queue curving from cart toward left foreground (matching f001–f100!)
-  { id: 'q1', charId: 'youth_paolo', x: -2.55, z: 0.82, h: 1.78, pose: 'back34', expr: 'happy', rotY: -0.1, isQueue: true },
-  { id: 'q2', charId: 'aling_marites', x: -3.07, z: 1.25, h: 1.74, pose: 'back34', expr: 'smirk', rotY: -0.12, isQueue: true, isBea: true },
-  { id: 'q3', charId: 'youth_claire', x: -3.59, z: 1.68, h: 1.76, pose: 'back34', expr: 'happy', rotY: -0.08, isQueue: true },
-  { id: 'q4', charId: 'youth_nicole', x: -4.11, z: 2.11, h: 1.74, pose: 'back34', expr: 'wink', rotY: -0.1, isQueue: true },
+  { id: 'q1', charId: 'mang_celso', x: -2.55, z: 0.82, h: 1.78, pose: 'back34', expr: 'happy', rotY: -0.1, isQueue: true },
+  { id: 'q2', charId: 'mang_nardo', x: -3.07, z: 1.25, h: 1.74, pose: 'back34', expr: 'smirk', rotY: -0.12, isQueue: true, isBea: true },
+  { id: 'q3', charId: 'youth_lance', x: -3.59, z: 1.68, h: 1.76, pose: 'back34', expr: 'happy', rotY: -0.08, isQueue: true },
+  { id: 'q4', charId: 'youth_kevin', x: -4.11, z: 2.11, h: 1.74, pose: 'back34', expr: 'wink', rotY: -0.1, isQueue: true },
   { id: 'q5', charId: 'mang_tomas', x: -5.15, z: 2.97, h: 1.84, pose: 'side', expr: 'deadpan', rotY: 0.16, isQueue: true },
-  { id: 'q6', charId: 'youth_tricia', x: -5.67, z: 3.40, h: 1.74, pose: 'side', expr: 'happy', rotY: 0.12, isQueue: true },
-  { id: 'q7', charId: 'aling_susan', x: -6.19, z: 3.83, h: 1.74, pose: 'side', expr: 'laugh', rotY: 0.1, isQueue: true },
+  { id: 'q6', charId: 'youth_nico', x: -5.67, z: 3.40, h: 1.74, pose: 'side', expr: 'happy', rotY: 0.12, isQueue: true },
+  { id: 'q7', charId: 'mang_vic', x: -6.19, z: 3.83, h: 1.74, pose: 'side', expr: 'laugh', rotY: 0.1, isQueue: true },
   // Hero foreground walker approaching the ₱55 queue (iconic f048–f100 subject!)
-  { id: 'hero_walker', charId: 'youth_kim', x: -1.4, z: 3.7, h: 1.80, pose: 'walk_back34_left', expr: 'happy', rotY: 0.04, isWalker: true }
+  { id: 'hero_walker', charId: 'youth_ryan', x: -1.4, z: 3.7, h: 1.80, pose: 'walk_back34_left', expr: 'happy', rotY: 0.04, isWalker: true },
+  { id: 'blue_out', charId: 'office_blue', x: -1.6, z: 0.9, h: 1.85, pose: 'side', expr: 'happy', handGesture: 'cup_hold', heldProp: 'cup_coffee', rotY: 0, isBlue: true }
 ];
+// taller Bea and customers
+for (const c of CAST_CONFIGS) c.h = 2.16; // everyone the same height
 
 const actorMeshes = [];
 const actorById = {};
@@ -1320,7 +1346,7 @@ function rebuildAllCharacters() {
       color: 0x999999,
       emissive: 0xffffff,
       emissiveMap: baseBake.tex,
-      emissiveIntensity: 0.42
+      emissiveIntensity: 0.34
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(cfg.x, 0, cfg.z);
@@ -1376,11 +1402,22 @@ function rebuildAllCharacters() {
       const f = (expr, extra) => [-6, 0, 6].flatMap((headTilt) => ['M', 'AH'].map((viseme) => bakeSkillCharacterTexture({ ...cfg, pose: 'front', turnDeg: 0, expr, ...extra, headTilt, autoTalk: true, viseme }).tex));
       const hide = { heldProp: 'none', handGesture: 'none', noRArm: true }, free = { heldProp: 'none' };
       const sets = { smug: ['smirk', 'proud', { ...free, handGesture: 'point' }], laugh: ['laugh', 'happy', { heldProp: 'cup_coffee', handGesture: 'cup_hold' }],
-        wink: ['wink', 'laugh', { ...free, handGesture: 'thumbs_up' }], pour: ['happy', 'laugh', hide],
-        excited: ['excited', 'laugh', cfg.id === 'migs_vendor' ? hide : { ...free, handGesture: 'open_palm' }] };
+        wink: ['wink', 'laugh', { ...free, handGesture: 'thumbs_up' }], pour: ['happy', 'laugh', { ...hide, noLArm: true, lookY: -9, pitch: -8 }], raise: ['laugh', 'happy', { ...hide, lookY: 9, pitch: 7 }],
+        excited: ['happy', 'laugh', cfg.id === 'migs_vendor' ? { ...hide, noLArm: true, lookY: -9, pitch: -8 } : { ...free, handGesture: 'open_palm' }] };
       entry.faces = {};
       for (const [key, [first, second, extra]] of Object.entries(sets)) { entry.faces[key] = f(first, extra); entry.faces[key + 'B'] = f(second, extra); }
     }
+    const MOODS = [[0,'happy','happy'],[9,'proud','happy'],[14,'sad','happy'],[20,'proud','happy'],[25,'deadpan','laugh'],[29,'sad','happy'],[35,'thinking','happy'],[39,'shy','confused','suspicious'],[46,'sad','wink','suspicious'],[48,'thinking','happy','happy'],[54,'suspicious','confused'],[58,'relieved','happy'],[64,'relieved','relieved'],[69,'thinking','happy'],[71,'suspicious','laugh'],[74,'laugh','happy'],[78,'proud','laugh'],[84,'suspicious','suspicious'],[91,'laugh','laugh'],[97,'wink','wink'],[102,'thinking','thinking'],[105,'suspicious','confused'],[111,'proud','proud'],[116,'happy','relieved']];
+    const col = cfg.id === 'taas_barista' ? 1 : cfg.id === 'migs_vendor' ? 2 : cfg.isBea ? 3 : 0;
+    if (col) {
+      entry.mood = {};
+      for (const e of new Set(MOODS.map((r) => r[col]).filter(Boolean))) {
+        entry.mood[e] = ['M', 'AH'].map((viseme) => bakeSkillCharacterTexture({ ...cfg, pose: 'front', turnDeg: 0, walkPhase: null, expr: e, autoTalk: true, viseme }).tex);
+      }
+      entry.moodCol = col;
+    }
+    if (cfg.id === 'migs_vendor') entry.backTex = bakeSkillCharacterTexture({ ...cfg, pose: 'back34', turnDeg: 0, walkPhase: null, heldProp: 'none', handGesture: 'none' }).tex;
+    if (cfg.isBlue) entry.gait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 16 }).tex);
     if (cfg.isBea) {
       // Front-facing talking sprite set when Bea turns to question Carlo in Scene 7!
       const beaTalkCfg = { ...cfg, pose: 'front', expr: 'smirk', turnDeg: 18, phase: 0.2 };
@@ -1550,8 +1587,8 @@ function applyMood(golden) {
     skyUniforms.uHor.value.set('#e4f1fc');
     skyUniforms.uSunCol.value.set('#fff7d6');
     scene.fog.color.set('#cfe4f9');
-    sun.color.set('#ffe4b5'); sun.intensity = 2.8;
-    hemi.color.set('#9dd0ff'); hemi.groundColor.set('#e0cdb0'); hemi.intensity = 1.2;
+    sun.color.set('#ffdf9e'); sun.intensity = 3.0;
+    hemi.color.set('#9dd0ff'); hemi.groundColor.set('#f2d7a8'); hemi.intensity = 1.45;
     stallGlow1.intensity = 1.5; stallGlow2.intensity = 1.5;
   }
 }
@@ -1779,6 +1816,30 @@ function updatePlayButtons() {
   btnPlay.classList.toggle('active', isPlayingStory);
 }
 
+// run the arm fix right before every draw
+if (renderer) { const draw = renderer.render.bind(renderer); renderer.render = (sc, cam) => { glueArms(); draw(sc, cam); }; }
+function glueArms() {
+  // glue the 3D arms to the seller's real shoulders every frame
+  if (window.__props) {
+    const P2 = window.__props;
+    for (const [g, id] of [[P2.marco, 'taas_barista'], [P2.big, 'taas_barista'], [P2.pour, 'migs_vendor']]) {
+      const m = actorMeshes.find((x) => x.cfg.id === id);
+      if (!g || !g.visible || !m) continue;
+      m.mesh.updateMatrixWorld(true); g.updateMatrixWorld(true);
+      const W = m.mesh.geometry.parameters.width, H = m.mesh.geometry.parameters.height;
+      for (const o of g.children) {
+        if (!o.geometry || o.geometry.type !== 'TubeGeometry') continue;
+        if (!o.userData.pts) { const c = o.geometry.parameters.path; o.userData.pts = [c.getPoint(0), c.getPoint(0.5), c.getPoint(1)]; o.userData.r = o.geometry.parameters.radius; }
+        const [start, mid, end] = o.userData.pts;
+        const side = start.x + g.position.x > m.mesh.position.x ? 1 : -1;
+        const sh = g.worldToLocal(m.mesh.localToWorld(new THREE.Vector3(side * 0.092 * W, 0.615 * H, 0.015)));
+        const elbow = sh.clone().lerp(end, 0.5); elbow.x += side * 0.13; elbow.y = Math.min(sh.y, end.y) - 0.09;
+        o.geometry.dispose(); o.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, elbow, end]), 32, o.userData.r, 10);
+      }
+    }
+  }
+}
+
 function renderStoryAtTime(t, wallElapsed, allowSfx) {
   t = Math.max(0, Math.min(STORY_DUR, t));
   const frameIdx = Math.floor(t * RENDER_FPS);
@@ -1869,8 +1930,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   // Hero walker (orange shirt) strides from foreground right toward ₱55 queue during intro dive (0..6.5s)
   if (walker) {
     const wt = clamp01((t - 0.8) / 4.8);
-    const wx = -0.35 + wt * -6.36;
-    const wz = 4.65 + wt * -0.39;
+    const wx = -0.35 + wt * -6.01;
+    const wz = 4.65 + wt * -0.63;
     const moving = wt < 1;
     const bob = 0;
     setActorPos(walker, wx, bob, wz, 0.04);
@@ -1986,7 +2047,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       a.mesh.rotation.z = talking ? Math.sin(st * 7.5 + a.phase) * 0.042 * envAmp : idleSway;
     }
     // small nod so listeners are not frozen
-    if (!a.cfg.isTeamLead && !talking) a.mesh.rotation.z += Math.pow(Math.max(0, Math.sin(st * 2.9 + a.phase * 7)), 8) * 0.03;
+    if (!a.cfg.isTeamLead && !a.cfg.isQueue && !talking) a.mesh.rotation.z += Math.pow(Math.max(0, Math.sin(st * 2.9 + a.phase * 7)), 8) * 0.03;
     const dx = camera.position.x - a.mesh.position.x;
     const dz = camera.position.z - a.mesh.position.z;
     a.mesh.rotation.y = Math.atan2(dx, dz) * 0.36 + (a.cfg.rotY || 0) * 0.64;
@@ -2045,7 +2106,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       [0.0, 5.3, null, null, [0.9, 0.75, 9.6], [0.2, 0.85, 8.6], [-0.2, 2.0, 0], false, 1],
       [9.1, 14.0, null, null, [4.7, 1.75, 1.9], [4.2, 1.7, 1.7], [-1.2, 1.15, 0.5], false, 1],
       [14.3, 17.2, 'taas_barista', 'smug', [2.6, 1.75, 1.75], [2.4, 1.72, 1.35], [2.25, 1.5, -0.8], false, 1.75],
-      [17.2, 20.0, 'taas_barista', 'laugh', [1.35, 1.45, 1.45], [1.6, 1.5, 1.25], [2.25, 1.55, -0.9], false, 1.75],
+      [17.2, 20.0, 'taas_barista', 'raise', [1.9, 1.28, 2.0], [2.05, 1.32, 1.75], [2.4, 1.72, -0.8], false, 1.6],
       [20.1, 25.3, 'taas_barista', 'pour', [2.75, 1.72, 2.05], [2.6, 1.65, 1.75], [2.4, 1.47, -0.3], true, 1.8],
       [25.3, 29.6, 'migs_vendor', 'excited', [-1.7, 1.95, 1.55], [-2.05, 1.8, 1.2], [-2.14, 1.56, -0.6], true, 1.45],
       [46.3, 48.8, 'migs_vendor', 'wink', [-3.05, 1.4, 1.2], [-2.8, 1.5, 0.95], [-2.35, 1.6, -0.9], true, 1.9],
@@ -2058,13 +2119,40 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       camPos.set(...shot[4]).lerp(new THREE.Vector3(...shot[5]), k);
       camLook.set(...shot[6]);
     }
-    const zoom = (shot && shot[8]) || 1;
+    const zoom = ((shot && shot[8]) || 1) * (shot && shot[2] ? 0.86 : 1);
     if (camera.zoom !== zoom) { camera.zoom = zoom; camera.updateProjectionMatrix(); }
+    if (t < 5.6) {
+      // steep aerial over the road, then a fast swoop to eye level (matches the reference)
+      const k = smoothstep(clamp01((t - 0.15) / 2.1));
+      camPos.set(11.0, 27.0, 19.0).lerp(new THREE.Vector3(-1.55, 1.65, 8.7), k);
+      camLook.set(0.5, 0.0, 3.0).lerp(new THREE.Vector3(-0.35, 2.3, -1.0), smoothstep(clamp01((t - 0.5) / 1.9)));
+      const push = smoothstep(clamp01((t - 2.25) / 3.3));
+      camPos.z -= push * 0.9;
+    }
+    if (t >= 39.5 && t < 46.3) {
+      const k = smoothstep((t - 39.5) / 6.8);
+      camPos.set(-2.95, 2.3, -1.6).lerp(new THREE.Vector3(-2.82, 2.22, -1.45), k);
+      camLook.set(-2.12, 1.72, 0.5);
+    }
     camera.position.copy(camPos);
     controls.target.copy(camLook);
     camera.lookAt(camLook);
   }
 
+  // faces react to what is being narrated (close-up shots keep their own)
+  {
+    const MOODS = [[0,'happy','happy'],[9,'proud','happy'],[14,'sad','happy'],[20,'proud','happy'],[25,'deadpan','laugh'],[29,'sad','happy'],[35,'thinking','happy'],[39,'shy','confused','suspicious'],[46,'sad','wink','suspicious'],[48,'thinking','happy','happy'],[54,'suspicious','confused'],[58,'relieved','happy'],[64,'relieved','relieved'],[69,'thinking','happy'],[71,'suspicious','laugh'],[74,'laugh','happy'],[78,'proud','laugh'],[84,'suspicious','suspicious'],[91,'laugh','laugh'],[97,'wink','wink'],[102,'thinking','thinking'],[105,'suspicious','confused'],[111,'proud','proud'],[116,'happy','relieved']];
+    const row = MOODS.filter((r) => t >= r[0]).pop();
+    const cue = STORY_SUBS.filter((c) => t >= c.t0).pop();
+    const who = { 1: 'marco', 2: 'carlo', 3: 'bea' };
+    for (const a of actorMeshes) {
+      const e = a.mood && row && row[a.moodCol];
+      if (!e) continue;
+      const speaking = cue && cue.speaker === who[a.moodCol] && (cue.t1 === undefined || t < cue.t1);
+      setActorTex(a, a.mood[e][speaking && Math.sin(t * 17) > 0 ? 1 : 0]);
+    }
+  }
+  if (t >= 39.5 && t < 46.3) { const v = actorById.migs_vendor; if (v && v.backTex) setActorTex(v, v.backTex); }
   const shot = window.__shot;
   if (shot) {
     const a = actorMeshes.find((x) => x.cfg.id === shot[2]);
@@ -2116,10 +2204,65 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     P.marco.visible = !!m && t >= 20.1 && t < 25.3;
     if (m) { P.marco.position.set(m.mesh.position.x, 0, m.mesh.position.z); P.marco.rotation.y = m.mesh.rotation.y; }
     const k = clamp01((t - 20.1) / 4.6); P.fill.scale.y = 0.2 + 0.8 * k; P.fill.position.y = 1.11 + 0.08 * P.fill.scale.y; }
+  if (!P.big) {
+    const g = P.big = new THREE.Group(), ink = new THREE.MeshBasicMaterial({ color: '#241a18' });
+    const add = (geo, col, x, y, z, extra) => { const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.3, ...extra })); o.position.set(x, y, z); g.add(o); return o; };
+    const cx = 0.46, cy = 1.82, cz = 0.4;
+    add(new THREE.CylinderGeometry(0.17, 0.125, 0.42, 32, 1, true), '#e8f6ff', cx, cy, cz, { transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+    add(new THREE.CylinderGeometry(0.155, 0.122, 0.34, 32), '#6e3f22', cx, cy - 0.035, cz);
+    add(new THREE.CylinderGeometry(0.168, 0.145, 0.17, 32), '#b98552', cx, cy - 0.03, cz, { roughness: 0.9 });
+    add(new THREE.TorusGeometry(0.17, 0.012, 8, 32), '#ffffff', cx, cy + 0.21, cz).rotation.x = Math.PI / 2;
+    add(new THREE.CylinderGeometry(0.016, 0.016, 0.34, 10), '#1c1716', cx + 0.04, cy + 0.34, cz).rotation.z = -0.15;
+    for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.085, 0.085, 0.085), '#eefaff', cx + Math.cos(i * 1.7) * 0.07, cy + 0.15, cz + Math.sin(i * 1.7) * 0.07, { transparent: true, opacity: 0.75 }).rotation.set(i, i, 0);
+    const arm = new THREE.CatmullRomCurve3([new THREE.Vector3(0.14, 1.32, 0.02), new THREE.Vector3(0.52, 1.36, 0.3), new THREE.Vector3(cx, cy - 0.08, cz + 0.17)]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(arm, 32, 0.028, 10), ink));
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.066, 20, 16), ink); hand.position.set(cx, cy - 0.06, cz + 0.18); g.add(hand);
+    scene.add(g);
+  }
+  { const m = actorMeshes.find((a) => a.cfg.id === 'taas_barista');
+    P.big.visible = !!m && t >= 17.2 && t < 20.0;
+    if (m) P.big.position.set(m.mesh.position.x, Math.sin(t * 3) * 0.025, m.mesh.position.z); }
+  P.marco.children.slice(0, 2).forEach((c) => { c.scale.x = c.scale.z = 1.05; }); P.marco.children[0].scale.y = 1.05;
+  P.pour.children.slice(0, 6).forEach((c) => { c.scale.x = c.scale.z = 1.1; });
+  P.big.children.forEach((c) => { if (!c.userData.base) c.userData.base = c.position.clone(); });
+  for (const a of actorMeshes) {
+    if (a.cfg.id !== 'taas_barista' && a.cfg.id !== 'migs_vendor') continue;
+    if (a.homeY === undefined) a.homeY = a.mesh.position.y;
+    a.mesh.position.y = a.homeY;
+    const close = shot && shot[2] === a.cfg.id;
+    if (close) { const k = 1.25; a.mesh.scale.x *= k; a.mesh.scale.y *= k; a.mesh.position.y = a.homeY - (k - 1) * 1.2; }
+  }
+  P.big.children.slice(0, 10).forEach((c) => { const b = c.userData.base; c.scale.setScalar(0.75); c.position.set(0.46 + (b.x - 0.46) * 0.75, 1.82 + (b.y - 1.82) * 0.75, 0.4 + (b.z - 0.4) * 0.75); });
+  if (!P.hold) {
+    P.hold = true; const ink = new THREE.MeshBasicMaterial({ color: '#241a18' }); const V = (a) => new THREE.Vector3(...a);
+    for (const [g, pts] of [[P.marco, [[-0.17, 1.38, 0.02], [-0.36, 1.08, 0.45], [0.11, 1.2, 0.77]]], [P.pour, [[-0.43, 0.2, -0.66], [-0.5, 0.06, -0.2], [-0.12, 0.14, 0.03]]]]) {
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V)), 32, 0.022, 10), ink));
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 20, 16), ink); hand.position.set(...pts[2]); g.add(hand);
+    }
+    for (const [g, i] of [[P.marco, 2], [P.marco, 3], [P.pour, 6], [P.pour, 7]]) g.children[i].scale.setScalar(0.82);
+  }
   P.sign.visible = t >= 14.3 && t < 17.2; P.sign.position.set(2.0, 1.22, 0.05);
   P.pour.visible = t >= 25.3 && t < 29.6; P.pour.position.set(-2.1, 1.22, -0.2);
   const fill = clamp01((t - 25.3) / 3.8); P.milk.scale.y = 0.3 + fill * 0.9; P.milk.position.y = 0.1 * P.milk.scale.y; P.stream.scale.x = P.stream.scale.z = 1 + Math.sin(t * 30) * 0.15;
   for (const a of actorMeshes) if (a.gait && !a.cfg.isQueue) a.mesh.rotation.z = 0;
+  { const b = actorMeshes.find((a) => a.cfg.isBlue);
+    if (!window.__cup2) { window.__cup2 = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.22, 16), new THREE.MeshStandardMaterial({ color: '#c89b6a', roughness: 0.4 })); scene.add(window.__cup2); }
+    const on = t < 6.2, k = clamp01((t - 0.4) / 5.4), x = -1.6 + 2.7 * k, z = 0.9 + 0.7 * k;
+    setActorVisible(b, on); window.__cup2.visible = on; if (actorById.taas_buyer && t < 6.2) setActorVisible(actorById.taas_buyer, false);
+    if (on) { setActorPos(b, x, 0, z); setActorTex(b, b.gait[Math.floor(t / 0.75 * 16) % 16]); b.mesh.rotation.z = 0; window.__cup2.position.set(x + 0.28, 0.98, z + 0.06); } }
+  if (!window.__backdrop) {
+    const g = window.__backdrop = new THREE.Group();
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512; const c = cv.getContext('2d');
+    c.fillStyle = '#d9d4c8'; c.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 8; x++) { c.fillStyle = (x + y) % 3 ? '#4f86b8' : '#77a9d1'; c.fillRect(x * 64 + 8, y * 62 + 8, 48, 46); }
+    c.fillStyle = '#6b5846'; c.fillRect(0, 440, 512, 72); c.fillStyle = '#f3d999'; for (let x = 0; x < 8; x++) c.fillRect(x * 64 + 12, 456, 40, 56);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    for (const [x, w, h] of [[-9.5, 7, 7.5], [-2.3, 7, 10], [4.9, 7, 8.5]]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.4), new THREE.MeshBasicMaterial({ map: tex })); b.position.set(x, h / 2, 8.2); g.add(b); }
+    for (const x of [-4.6, -2.3, 0.0]) { const tr = prepTree(buildBroadleafOakTree(THREE)); tr.scale.setScalar(0.42); tr.position.set(x, 0, 6.6); g.add(tr); }
+    scene.add(g);
+  }
+  window.__backdrop.visible = t >= 39.5 && t < 46.3;
   if (!window.__cup) { window.__cup = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.058, 0.2, 16), new THREE.MeshStandardMaterial({ color: '#7a4a24', roughness: 0.4 })); scene.add(window.__cup); }
   { const b = actorMeshes.find((a) => a.cfg.walkCupOwner || (a.gait && !a.cfg.isQueue && a.cfg.id === 'taas_buyer'));
     window.__cup.visible = !!(window.__walkCup && b && t >= 49 && t < 65);
@@ -2138,7 +2281,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   const B = window.__beats;
   const lonely = (t > 14.3 && t < 25) || (t > 33 && t < 35.7);
   B.flies.forEach((f, i) => { f.visible = lonely; f.position.set(2.2 + Math.sin(t * 3.1 + i * 2) * 0.6, 1.75 + Math.sin(t * 4.3 + i) * 0.28, 0.25 + Math.cos(t * 3.7 + i * 1.3) * 0.25); });
-  B.coins.forEach((c, i) => { const k = (t * 0.8 + i * 0.1) % 1, side = i % 2 ? 0.72 : -0.72; c.visible = t > 71 && t < 78; c.position.set(side + Math.sin(i * 5) * 0.3, 2.0 + k * 0.8, 1.5); c.rotation.z = t * 5 + i; });
+  B.coins.forEach((c, i) => { const k = (t * 0.8 + i * 0.1) % 1, side = i % 2 ? 0.72 : -0.72; c.visible = false; c.position.set(side + Math.sin(i * 5) * 0.3, 2.0 + k * 0.8, 1.5); c.rotation.z = t * 5 + i; });
   const rise = smoothstep(clamp01((t - 97.8) / 0.8)) * (1 - smoothstep(clamp01((t - 102.4) / 0.4)));
   B.machine.visible = rise > 0.01; B.machine.position.set(0, -0.2 + rise * 1.0, 1.7); B.machine.scale.setScalar(0.75 * rise + 0.01);
   B.anchor.visible = t > 102.8 && t < 111; B.anchor.position.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(3)); B.anchor.position.y += 0.75 + Math.sin(t * 2) * 0.03;
@@ -2147,7 +2290,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   const EVENTS = [31.0, 51.5];
   const queue = actorMeshes.filter((a) => a.cfg.isQueue);
   const order = ['q1','q2','q3','q4','worker','q5','q6','q7'];
-  const slot = (n) => [-2.55 - 0.52 * n, 0.82 + 0.43 * n];
+  const slot = (n) => [-2.2 - 0.52 * n, 0.5 + 0.44 * n];
   const done = EVENTS.filter((e) => t >= e + 4).length;
   const ev = EVENTS.find((e) => t >= e && t < e + 4);
   for (const a of queue) {
@@ -2163,12 +2306,15 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     if (!leaving) { x += side * 0.64; z += side * 0.77; heading += turn * Math.PI / 180; }
     setActorPos(a, x, 0, z);
     a.mesh.material.opacity = op;
-    const beaTalking = a.cfg.isBea && t >= 35.7 && t < 48.9;
+    const beaTalking = a.cfg.isBea && t >= 39.5 && t < 46.3;
     if (!beaTalking) {
       let rel = Math.atan2(camera.position.x - x, camera.position.z - z) - heading;
       rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       const d = Math.abs(rel) * 180 / Math.PI, L = rel > 0 ? 'L' : '';
-      setActorTex(a, leaving ? a.views.cup : d < 30 ? a.views.front : a.views[(d < 65 ? 'q' : d < 115 ? 'side' : 'back') + L]);
+      const face = Math.atan2(-2.35 - x, -0.92 - z);
+      let r2 = Math.atan2(camera.position.x - x, camera.position.z - z) - face; r2 = Math.atan2(Math.sin(r2), Math.cos(r2));
+      const d2 = Math.abs(r2) * 180 / Math.PI, L2 = r2 > 0 ? 'L' : '';
+      setActorTex(a, leaving ? a.views.cup : d2 < 35 ? a.views.front : a.views[(d2 < 70 ? 'q' : d2 < 110 ? 'side' : 'back') + L2]);
     }
   }
   // Heads turn toward Marco's stall while bodies stay put (staggered down the line)
@@ -2176,8 +2322,18 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     queue.forEach((a) => {
       if (a.cfg.isBea) return;
       const u = t - from - order.indexOf(a.cfg.id) * 0.12, back = to - t;
-      if (u > 0 && back > 0) setActorTex(a, a.views.look[Math.min(2, Math.floor(Math.min(u, back) / 0.18))]);
+      if (u > 0 && back > 0) if (false) setActorTex(a, a.views.look[Math.min(2, Math.floor(Math.min(u, back) / 0.18))]);
     });
+  }
+  for (const a of actorMeshes) if (a.cfg.isQueue) a.mesh.rotation.z = 0;
+  if (t < 6.2) {
+    for (const a of actorMeshes) {
+      if (!(a.cfg.isQueue || a.cfg.isWalker || a.cfg.isBlue)) continue;
+      a.mesh.scale.x = a.mesh.scale.y = 1;
+      
+    }
+  } else {
+    for (const a of actorMeshes) if (a.cfg.isQueue || a.cfg.isWalker) { a.mesh.scale.x = 1; if (window.__shot && window.__shot[2]) setActorVisible(a, false); else if (t < 64.9) setActorVisible(a, true); }
   }
   for (const a of actorMeshes) a.mesh.rotation.y = Math.atan2(camera.position.x - a.mesh.position.x, camera.position.z - a.mesh.position.z);
 }
