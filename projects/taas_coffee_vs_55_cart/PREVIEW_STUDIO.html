@@ -1701,7 +1701,7 @@ function drawWeldingGlove(x, y, angleDeg = 0, scale = 1.0, flip = false, grip = 
     const _hp = state.heldProp || 'none';
     const _hs = state.handSide || 'right';
     const _sideOk = _hs === 'both' || (_hs === 'right' && x >= 0) || (_hs === 'left' && x < 0);
-    if ((_hg !== 'none' || _hp !== 'none') && _sideOk && typeof window.__JJ_DRAW_GRIP_HAND__ === 'function') {
+    if ((_hg !== 'none' || _hp !== 'none') && _sideOk && !(window.__CUPSKIP > 0 && window.__CUPSKIP--) && typeof window.__JJ_DRAW_GRIP_HAND__ === 'function') {
       const _propDef = window.__JJ_HELD_PROPS__ && window.__JJ_HELD_PROPS__[_hp];
       const _effGrip = _hg !== 'none' ? _hg : ((_propDef && _propDef.grip) || grip || 'handle_wrap');
       const _upright = _hp !== 'none' || ['thumbs_up','thumbs_down','peace','ok_sign','wave_open','open_palm','stop_palm','shrug_palm','salute','claw_rage'].includes(_effGrip);
@@ -6319,8 +6319,8 @@ function render(now) {
 
     // Far LEFT arm peeking cleanly OUTSIDE thick bold left torso border (-128) so hand is never hidden!
     const _lEdge = -114 * _btw;
-    drawCurvedLimb(_lEdge + 22, -54, _lEdge - 10, 26, _lEdge - 16, 98 + armSway * 0.3, 14, -1);
-    drawWeldingGlove(_lEdge - 16, 100 + armSway * 0.3, 96, 0.84, false, 'fist');
+    drawCurvedLimb(_lEdge + 22, -54, _lEdge - 10, 26, _lEdge - 16, 126 + armSway * 0.3, 14, -1);
+    drawWeldingGlove(_lEdge - 16, 128 + armSway * 0.3, 96, 0.84, false, 'fist');
 
     // Crisp 3/4 Back Torso (cleaner back-view angle!)
     drawSideToBackTorso(0.78, sway * 1.2);
@@ -6329,8 +6329,8 @@ function render(now) {
     const _rShoulderX = 56 * _btw;
     const _rCtrlX = 86 * _btw + armSway * 0.3;
     const _rHandX = 98 * _btw + armSway * 0.65;
-    drawCurvedLimb(_rShoulderX, -58, _rCtrlX, 28, _rHandX, 102, 15, -1);
-    drawWeldingGlove(_rHandX, 104, 70, 0.92, false, 'fist');
+    drawCurvedLimb(_rShoulderX, -58, _rCtrlX, 28, _rHandX, 130, 15, -1);
+    drawWeldingGlove(_rHandX, 132, 70, 0.92, false, 'fist');
 
     drawBackHead(10, -198, -sway * 0.5 + (animOn ? Math.cos(t * 2.0) * 1.2 : 0), 0.34);
     ctx.restore();
@@ -6513,7 +6513,7 @@ function render(now) {
 
     // Far RIGHT arm peeking cleanly OUTSIDE right torso border so hand matches mirrored 3/4 back!
     const _rEdge = 114 * _btw;
-    drawCurvedLimb(_rEdge - 22, -54, _rEdge + 10, 26, _rEdge + 16, 98 + armSway * 0.3, 14, -1);
+    drawCurvedLimb(_rEdge - 22, -54, _rEdge + 10, 26, _rEdge + 16, 126 + armSway * 0.3, 14, -1);
     drawWeldingGlove(_rEdge + 16, 100 + armSway * 0.3, 84, 0.84, false, 'fist');
 
     // Pivoted 3/4 Back Torso (napihit pakaliwa!)
@@ -6580,11 +6580,11 @@ function render(now) {
     const lArmLift = marchLiftR * 28;
     const rArmLift = marchLiftL * 28;
 
-    drawCurvedLimb(-_sideEdge + 26, -54, -_sideEdge - 6 - marchLiftR * 8, 28, -_sideEdge - 10 - marchLiftR * 10, 102 - lArmLift, 14, -1);
-    drawWeldingGlove(-_sideEdge - 10 - marchLiftR * 10, 104 - lArmLift, 96, 0.90, false, 'fist');
+    drawCurvedLimb(-_sideEdge + 26, -54, -_sideEdge - 6 - marchLiftR * 8, 28, -_sideEdge - 10 - marchLiftR * 10, 130 - lArmLift, 14, -1);
+    drawWeldingGlove(-_sideEdge - 10 - marchLiftR * 10, 132 - lArmLift, 96, 0.90, false, 'fist');
 
-    drawCurvedLimb(_sideEdge - 26, -54, _sideEdge + 6 + marchLiftL * 8, 28, _sideEdge + 10 + marchLiftL * 10, 102 - rArmLift, 14, -1);
-    drawWeldingGlove(_sideEdge + 10 + marchLiftL * 10, 104 - rArmLift, 84, 0.90, false, 'fist');
+    drawCurvedLimb(_sideEdge - 26, -54, _sideEdge + 6 + marchLiftL * 8, 28, _sideEdge + 10 + marchLiftL * 10, 130 - rArmLift, 14, -1);
+    drawWeldingGlove(_sideEdge + 10 + marchLiftL * 10, 132 - rArmLift, 84, 0.90, false, 'fist');
 
     // Solid calm back torso with subtle cloth lag (no frantic snapping!)
     drawBackTorso(sway * 1.2);
@@ -9478,7 +9478,7 @@ const CAST_CONFIGS = [
   { id: 'worker', charId: 'engineer', x: -4.63, z: 2.54, h: 1.88, pose: 'side', expr: 'happy', turnDeg: 36, rotY: 0.12, isQueue: true },
   // Long ₱55 queue curving from cart toward left foreground (matching f001–f100!)
   { id: 'q1', charId: 'mang_celso', x: -2.55, z: 0.82, h: 1.78, pose: 'back34', expr: 'happy', rotY: -0.1, isQueue: true },
-  { id: 'q2', charId: 'mang_nardo', x: -3.07, z: 1.25, h: 1.74, pose: 'back34', expr: 'smirk', rotY: -0.12, isQueue: true, isBea: true },
+  { id: 'q2', charId: 'mang_nardo', x: -3.07, z: 1.25, h: 1.74, pose: 'back34', expr: 'smirk', rotY: -0.12, isBea: true },
   { id: 'q3', charId: 'youth_lance', x: -3.59, z: 1.68, h: 1.76, pose: 'back34', expr: 'happy', rotY: -0.08, isQueue: true },
   { id: 'q4', charId: 'youth_kevin', x: -4.11, z: 2.11, h: 1.74, pose: 'back34', expr: 'wink', rotY: -0.1, isQueue: true },
   { id: 'q5', charId: 'mang_tomas', x: -5.15, z: 2.97, h: 1.84, pose: 'side', expr: 'deadpan', rotY: 0.16, isQueue: true },
@@ -9500,6 +9500,12 @@ CAST_CONFIGS.filter((c) => !c.isSpeaker).forEach((c, n) => {
     fh: ['none', 'mustache_black', 'goatee_black', 'stubble', 'full_beard_black'][n % 5], cheek: ['none', 'mole_cheek', 'blush_soft', 'mole_eye', 'age_lines'][(n + 2) % 5] });
 });
 
+['#f7c531', '#2fa84f', '#2f86dc', '#e4572e', '#8e5bd1', '#17a8a0', '#e8559a'].forEach((hex, n) => {
+  const r = PINOY_ROSTER[CAST_CONFIGS.filter((c) => c.isQueue)[n].charId];
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  r.top = [1.35, 1.15, 1, 0.82, 0.66].map((k) => '#' + c.map((v) => Math.min(255, Math.round(v * k)).toString(16).padStart(2, '0')).join(''));
+});
+PINOY_ROSTER.youth_jomar.shirt = 'polo_barong'; // no jersey number: it mirrors when he walks left
 const actorMeshes = [];
 const actorById = {};
 const charGroup = new THREE.Group();
@@ -9659,6 +9665,10 @@ function rebuildAllCharacters() {
         bakeSkillCharacterTexture({ ...cfg, heldProp: 'none', handGesture: 'none', walkPhase: null }).tex // standing, empty-handed
       ];
     }
+    if (cfg.id === 'q1' || cfg.id === 'q3') entry.cupGait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_back34_right', flip: false, heldProp: 'cup_coffee', handGesture: 'cup_hold', handSide: 'right', walkPhase: (k % 4) / 4, ...((window.__CUPSKIP = 1) && {}) }).tex);
+    if (cfg.isQueue) entry.backGait = ['walk_back34_right', 'walk_back34_left'].map((pose) => [0, 0.25, 0.5, 0.75].map((walkPhase) => bakeSkillCharacterTexture({ ...cfg, pose, flip: false, turnDeg: 0, heldProp: 'none', handGesture: 'none', walkPhase }).tex));
+    if (cfg.isBea) entry.gait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 16 }).tex);
+    if (cfg.isQueue) entry.gait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 16 }).tex);
     if (cfg.isQueue) {
       const qWalkPose = cfg.pose === 'side' ? 'walk_side' : 'walk_back34_right';
       entry.walkTex = [
@@ -10172,17 +10182,17 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       buyer.mesh.rotation.z = 0;
     } else {
       setActorVisible(buyer, true);
-      let bx = -5.6, bz = 2.6, walking = true, rot = 0.25, hasCup = false;
+      let bx = 6.2, bz = 2.6, walking = true, rot = 0.25, hasCup = false;
       if (t < 52.0) {
         const u = smoothstep((t - 48.9) / 3.1);
-        bx = -5.6 + u * 2.85;
-        bz = 2.6 - u * 0.7;
+        bx = 6.2 - u * 3.6;
+        bz = 2.6 - u * 1.2;
       } else if (t < 54.2) {
-        bx = -2.75; bz = 1.9; walking = false; rot = 0.08;
+        bx = 2.6; bz = 1.4; walking = false; rot = 0.08;
       } else if (t < 57.2) {
         const u = smoothstep((t - 54.2) / 3.0);
-        bx = -2.75 + u * 4.05;
-        bz = 1.9 - u * 1.45;
+        bx = 2.6 - u * 1.3;
+        bz = 1.4 - u * 0.95;
       } else if (t < 60.2) {
         bx = 1.3; bz = 0.45; walking = false; rot = 0.1; hasCup = t >= 59.6;
       } else {
@@ -10195,7 +10205,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       setActorPos(buyer, bx, stride, bz, rot);
       buyer.mesh.rotation.z = walking ? Math.sin(t * 8.4) * 0.045 : Math.sin(st * 1.8) * 0.012;
       if (buyer.walkTex) {
-        const dist = t < 52.0 ? Math.hypot(bx + 5.6, bz - 2.6) : t < 57.2 ? 2.94 + Math.hypot(bx + 2.75, bz - 1.9) : 7.24 + Math.hypot(bx - 1.3, bz - 0.45);
+        const dist = t < 52.0 ? Math.hypot(bx - 6.2, bz - 2.6) : t < 57.2 ? 3.79 + Math.hypot(bx - 2.6, bz - 1.4) : 5.40 + Math.hypot(bx - 1.3, bz - 0.45);
         setActorTex(buyer, walking ? buyer.gait[Math.floor(dist / 1.05 * 32) % 32] : buyer.walkTex[hasCup ? 2 : 3]);
         window.__walkCup = walking && hasCup;
       }
@@ -10328,6 +10338,9 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       [17.2, 20.0, 'taas_barista', 'raise', [1.9, 1.28, 2.0], [2.05, 1.32, 1.75], [2.4, 1.72, -0.8], false, 1.6],
       [20.1, 25.3, 'taas_barista', 'pour', [2.75, 1.72, 2.05], [2.6, 1.65, 1.75], [2.4, 1.47, -0.3], true, 1.8],
       [25.3, 29.6, 'migs_vendor', 'excited', [-1.7, 1.95, 1.55], [-2.05, 1.8, 1.2], [-2.14, 1.56, -0.6], true, 1.45],
+      [31.0, 35.0, null, null, [-0.55, 6.4, 10.5], [-0.6, 6.2, 10.2], [-0.95, 1.5, 1.3], false, 0.77],
+      [51.5, 55.5, null, null, [-0.55, 6.4, 10.5], [-0.6, 6.2, 10.2], [-0.95, 1.5, 1.3], false, 0.77],
+      [35.7, 39.5, null, null, [-0.55, 6.4, 10.5], [-0.6, 6.2, 10.2], [-0.95, 1.5, 1.3], false, 0.77],
       [46.3, 48.8, 'migs_vendor', 'wink', [-3.05, 1.4, 1.2], [-2.8, 1.5, 0.95], [-2.35, 1.6, -0.9], true, 1.9],
       [74.7, 78.2, 'taas_barista', 'laugh', null, null, null, true, 1.85],
       [78.3, 84.5, 'taas_barista', 'wink', null, null, null, true, 1.85]
@@ -10350,8 +10363,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     }
     if (t >= 39.5 && t < 46.3) {
       const k = smoothstep((t - 39.5) / 6.8);
-      camPos.set(-2.95, 2.3, -1.6).lerp(new THREE.Vector3(-2.82, 2.22, -1.45), k);
-      camLook.set(-2.12, 1.72, 0.5);
+      camPos.set(-2.3, 2.3, -1.6).lerp(new THREE.Vector3(-2.17, 2.22, -1.45), k);
+      camLook.set(-1.5, 1.72, 0.5);
     }
     camera.position.copy(camPos);
     controls.target.copy(camLook);
@@ -10398,8 +10411,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     add(g, new THREE.TorusGeometry(0.065, 0.018, 8, 20), jug.material, 0.28, 0.63, 0);
     P.stream = add(g, new THREE.CylinderGeometry(0.012, 0.016, 0.34, 8), mat('#4a2a14'), 0.04, 0.37, 0);
     const ink = new THREE.MeshBasicMaterial({ color: '#241a18' });
-    const arm = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.07, 0.18, -0.68), new THREE.Vector3(0.36, 0.24, -0.35), new THREE.Vector3(0.3, 0.64, 0)]);
-    add(g, new THREE.TubeGeometry(arm, 32, 0.022, 10), ink, 0, 0, 0);
+    const arm = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.07, 0.18, -0.68), new THREE.Vector3(0.46, 0.27, -0.35), new THREE.Vector3(0.3, 0.64, 0));
+    add(g, new THREE.TubeGeometry(arm, 32, 0.031, 12), ink, 0, 0, 0);
     add(g, new THREE.SphereGeometry(0.052, 20, 16), ink, 0.3, 0.64, 0);
     scene.add(g);
   }
@@ -10414,8 +10427,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const jug = add(new THREE.CylinderGeometry(0.095, 0.08, 0.2, 24), mat('#e8e6e0', { metalness: 0.4 }), 0.34, 1.52, 0.74); jug.rotation.z = 0.95;
     add(new THREE.TorusGeometry(0.065, 0.017, 8, 24), jug.material, 0.45, 1.6, 0.74);
     P.flow = add(new THREE.CylinderGeometry(0.01, 0.014, 0.24, 8), mat('#4a2a14'), 0.23, 1.39, 0.74);
-    const arm = new THREE.CatmullRomCurve3([V(0.17, 1.4, 0.02), V(0.52, 1.3, 0.35), V(0.52, 1.6, 0.74)]);
-    add(new THREE.TubeGeometry(arm, 32, 0.022, 10), ink, 0, 0, 0);
+    const arm = new THREE.QuadraticBezierCurve3(V(0.17, 1.4, 0.02), V(0.62, 1.34, 0.35), V(0.52, 1.6, 0.74));
+    add(new THREE.TubeGeometry(arm, 32, 0.031, 12), ink, 0, 0, 0);
     add(new THREE.SphereGeometry(0.052, 20, 16), ink, 0.52, 1.6, 0.74);
     scene.add(g);
   }
@@ -10455,7 +10468,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   if (!P.hold) {
     P.hold = true; const ink = new THREE.MeshBasicMaterial({ color: '#241a18' }); const V = (a) => new THREE.Vector3(...a);
     for (const [g, pts] of [[P.marco, [[-0.17, 1.38, 0.02], [-0.36, 1.08, 0.45], [0.11, 1.2, 0.77]]], [P.pour, [[-0.43, 0.2, -0.66], [-0.5, 0.06, -0.2], [-0.12, 0.14, 0.03]]]]) {
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V)), 32, 0.022, 10), ink));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(...pts.map(V)), 32, 0.031, 12), ink));
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 20, 16), ink); hand.position.set(...pts[2]); g.add(hand);
     }
     for (const [g, i] of [[P.marco, 2], [P.marco, 3], [P.pour, 6], [P.pour, 7]]) g.children[i].scale.setScalar(0.82);
@@ -10466,7 +10479,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   for (const a of actorMeshes) if (a.gait && !a.cfg.isQueue) a.mesh.rotation.z = 0;
   { const b = actorMeshes.find((a) => a.cfg.isBlue);
     if (!window.__cup2) { window.__cup2 = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.22, 16), new THREE.MeshStandardMaterial({ color: '#c89b6a', roughness: 0.4 })); scene.add(window.__cup2); }
-    const on = t < 6.2, k = clamp01((t - 0.4) / 5.4), x = -1.6 + 4.6 * k, z = 0.9 + 1.2 * k;
+    const on = t < 6.2, k = clamp01((t - 0.4) / 5.4), x = 1.0 + 4.6 * k, z = 0.9 + 1.2 * k;
     setActorVisible(b, on); window.__cup2.visible = on; if (actorById.taas_buyer && t < 6.2) setActorVisible(actorById.taas_buyer, false);
     if (on) { setActorPos(b, x, 0, z); setActorTex(b, b.gait[Math.floor(k * Math.hypot(4.6, 1.2) / 1.05 * b.gait.length) % b.gait.length]); b.mesh.rotation.z = 0; window.__cup2.position.set(x + 0.28, 0.98, z + 0.06); } }
   if (!window.__backdrop) {
@@ -10508,20 +10521,21 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   // Queue holds still; it advances only when the front customer leaves with a coffee
   const EVENTS = [31.0, 51.5];
   const queue = actorMeshes.filter((a) => a.cfg.isQueue);
-  const order = ['q1','q2','q3','q4','worker','q5','q6','q7'];
-  const slot = (n) => [-2.2 - 0.52 * n, 0.5 + 0.44 * n];
+  const order = ['q1','q3','q4','worker','q5','q6','q7'];
+  const slot = (n) => [[-2.35, 0.3], [-2.35, 1.15], [-2.35, 2.0], [-2.42, 2.85], [-2.75, 3.55], [-3.4, 3.95], [-4.15, 3.95], [-4.85, 3.6]][n]; // J-shaped line
   const done = EVENTS.filter((e) => t >= e + 4).length;
   const ev = EVENTS.find((e) => t >= e && t < e + 4);
   for (const a of queue) {
-    const n = (order.indexOf(a.cfg.id) - done + 16) % 8;
+    const n = (order.indexOf(a.cfg.id) - done + 14) % 7;
+    a.step = null;
     let [x, z] = slot(n), heading = Math.atan2(0.77, -0.64), leaving = false, op = 1;
     if (ev !== undefined) {
       const u = t - ev;
-      if (n === 0 && u < 3) { leaving = true; const k = u / 3; x += 0.9 * k; z += 2.4 * k; heading = Math.atan2(0.9, 2.4); op = 1 - smoothstep(clamp01((u - 2.3) / 0.7)); stepSfx(true); }
-      else if (n === 0) { [x, z] = slot(7); op = smoothstep(clamp01(u - 3)); }
-      else { const k = smoothstep(clamp01((u - 1) / 1.2)), to = slot(n - 1); x += (to[0] - x) * k; z += (to[1] - z) * k; }
+      if (n === 0 && u < 3) { leaving = true; const k = u / 3; x += 0.9 * k; z += 2.4 * k; a.step = { dist: 2.56 * k, dx: 0.9, dz: 2.4, cup: true }; heading = Math.atan2(0.9, 2.4); op = 1 - smoothstep(clamp01((u - 2.3) / 0.7)); stepSfx(true); }
+      else if (n === 0) { [x, z] = slot(6); op = smoothstep(clamp01(u - 3)); }
+      else { const k = smoothstep(clamp01((u - 1) / 1.2)), to = slot(n - 1); if (k > 0 && k < 1) a.step = { dist: 0.68 * k, dx: to[0] - x, dz: to[1] - z }; x += (to[0] - x) * k; z += (to[1] - z) * k; }
     }
-    const [side, turn] = ({ q1: [0.06, 0], q2: [-0.2, 38], q3: [0.26, -42], q4: [-0.14, 75], worker: [0.22, -20], q5: [-0.24, 50], q6: [0.18, -70], q7: [-0.08, 24] })[a.cfg.id];
+    const [side, turn] = ({ q1: [0, 0], q2: [0, 0], q3: [0, 0], q4: [0, 0], worker: [0, 0], q5: [0, 0], q6: [0, 0], q7: [0, 0] })[a.cfg.id];
     if (!leaving) { x += side * 0.64; z += side * 0.77; heading += turn * Math.PI / 180; }
     setActorPos(a, x, 0, z);
     a.mesh.material.opacity = op;
@@ -10530,10 +10544,10 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       let rel = Math.atan2(camera.position.x - x, camera.position.z - z) - heading;
       rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       const d = Math.abs(rel) * 180 / Math.PI, L = rel > 0 ? 'L' : '';
-      const face = Math.atan2(-2.35 - x, -0.92 - z);
+      const ahead = n === 0 ? [-2.35, -0.92] : slot(n - 1), face = Math.atan2(ahead[0] - x, ahead[1] - z);
       let r2 = Math.atan2(camera.position.x - x, camera.position.z - z) - face; r2 = Math.atan2(Math.sin(r2), Math.cos(r2));
       const d2 = Math.abs(r2) * 180 / Math.PI, L2 = r2 > 0 ? 'L' : '';
-      setActorTex(a, leaving ? a.views.cup : d2 < 35 ? a.views.front : a.views[(d2 < 70 ? 'q' : d2 < 110 ? 'side' : 'back') + L2]);
+      setActorTex(a, a.views.back);
     }
   }
   // Heads turn toward Marco's stall while bodies stay put (staggered down the line)
@@ -10553,7 +10567,33 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     }
   } else {
     for (const a of actorMeshes) if (a.cfg.isQueue || a.cfg.isWalker) { a.mesh.scale.x = 1; if (window.__shot && window.__shot[2]) setActorVisible(a, false); else if (t < 64.9) setActorVisible(a, true); }
+    if (!window.__cup3) { window.__cup3 = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.22, 16), new THREE.MeshStandardMaterial({ color: '#c89b6a', roughness: 0.4 })); scene.add(window.__cup3); }
+    window.__cup3.visible = false;
+    for (const a of actorMeshes) {
+      if (!a.cfg.isQueue || !a.step || !a.mesh.visible) continue;
+      // screen direction of travel decides which way the walk sprite faces
+      const rx = camera.matrixWorld.elements[0], rz = camera.matrixWorld.elements[2], dir = a.step.dx * rx + a.step.dz * rz < 0 ? -1 : 1;
+      const back = !a.step.cup && (a.curTex === a.views.back ? 0 : a.curTex === a.views.backL ? 1 : -1);
+      if (back !== false && back >= 0) { setActorTex(a, a.backGait[back][Math.floor(a.step.dist / 0.7 * 8) % 4]); continue; }
+      setActorTex(a, (a.step.cup && a.cupGait ? a.cupGait : a.gait)[Math.floor(a.step.dist / 0.7 * 16) % 16]);
+      a.mesh.scale.x = dir;
+    }
   }
+  { const b = actorById.taas_buyer; if (b) b.mesh.scale.x = t >= 48.9 && t < 57.2 && !(t >= 52.0 && t < 54.2) ? -1 : 1; }
+  { const bea = actorById.q2;
+    if (bea) {
+      const on = t >= 35.7 && t < 48.9, k = clamp01((t - 35.7) / 3.4);
+      setActorVisible(bea, on); bea.mesh.scale.x = 1; bea.mesh.material.opacity = 1;
+      if (on) {
+        const x = 2.6 - 4.1 * k, z = 1.7 - 1.35 * k;
+        setActorPos(bea, x, 0, z);
+        if (k < 1) {
+          const rx = camera.matrixWorld.elements[0], rz = camera.matrixWorld.elements[2];
+          setActorTex(bea, bea.gait[Math.floor(k * Math.hypot(4.1, 1.35) / 0.7 * 16) % 16]);
+          bea.mesh.scale.x = -4.1 * rx - 1.35 * rz < 0 ? -1 : 1; bea.mesh.rotation.z = 0;
+        }
+      }
+    } }
   for (const a of actorMeshes) a.mesh.rotation.y = Math.atan2(camera.position.x - a.mesh.position.x, camera.position.z - a.mesh.position.z);
 }
 
