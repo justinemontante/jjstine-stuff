@@ -3950,7 +3950,7 @@ function drawHead(hx, hy, tiltDeg, expr, isSide = false) {
   ctx.translate(0, pitchY + gazeY * 0.65);
 
   // Facial Expression (keep natural asymmetric expression dynamic when flipped left/right!)
-  const eX = isSide ? 34 : 0;
+  const eX = isSide ? (window.__PROFILE ? 64 : 34) : 0;
   const _isMirroredFace = (ctx.getTransform && ctx.getTransform().a < 0);
   ctx.save();
   if (_isMirroredFace && !isSide) {
@@ -6913,10 +6913,10 @@ function render(now) {
     // Near arm: graceful J-curve sweeping down near hem with natural contra-motion swing
     const nSwingX = -stepL * (armSwing * 1.45);
     const nSwingY = Math.abs(stepL) * 16;
-    const nEndX = 4 * _btw + nSwingX;
-    const nEndY = (G != null ? 222 : 128) - nSwingY;
+    const nEndX = window.__PROFILE ? 122 * _btw : 4 * _btw + nSwingX;
+    const nEndY = window.__PROFILE ? 36 : (G != null ? 222 : 128) - nSwingY;
     drawCurvedLimb(-52 * _btw, -72, -68 * _btw + nSwingX * 0.35, G != null ? 110 : 62, nEndX, nEndY, 15, -1);
-    drawWeldingGlove(nEndX, nEndY + 2, 72 - stepL * 18, 0.96, false, 'fist');
+    if (window.__PROFILE) { ctx.save(); ctx.fillStyle = '#c89b6a'; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(nEndX - 30, nEndY - 52); ctx.lineTo(nEndX + 30, nEndY - 52); ctx.lineTo(nEndX + 21, nEndY + 28); ctx.lineTo(nEndX - 21, nEndY + 28); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fillRect(nEndX - 34, nEndY - 62, 68, 14); ctx.strokeRect(nEndX - 34, nEndY - 62, 68, 14); ctx.restore(); } drawWeldingGlove(nEndX, nEndY + 2, 72 - stepL * 18, 0.96, false, 'fist');
     drawHead(6, -196, -stepL * 4.2, state.expr === 'auto' ? 'deadpan' : expr, true);
     ctx.restore();
     ctx.restore();
@@ -9672,6 +9672,7 @@ function rebuildAllCharacters() {
         bakeSkillCharacterTexture({ ...cfg, heldProp: 'none', handGesture: 'none', walkPhase: null }).tex // standing, empty-handed
       ];
     }
+    if (cfg.id === 'q1' || cfg.id === 'q3') { window.__PROFILE = 1; entry.sideCupGait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'cup_coffee', handGesture: 'cup_hold', handSide: 'right', walkPhase: null, gait: k / 16 }).tex); window.__PROFILE = 0; }
     if (cfg.id === 'q1' || cfg.id === 'q3') entry.cupGait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_back34_right', flip: false, heldProp: 'cup_coffee', handGesture: 'cup_hold', handSide: 'right', walkPhase: (k % 4) / 4, ...((window.__CUPSKIP = 1) && {}) }).tex);
     if (cfg.isQueue) entry.backGait = ['walk_back34_right', 'walk_back34_left'].map((pose) => [0, 0.25, 0.5, 0.75].map((walkPhase) => bakeSkillCharacterTexture({ ...cfg, pose, flip: false, turnDeg: 0, heldProp: 'none', handGesture: 'none', walkPhase }).tex));
     if (cfg.isBea) entry.gait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 16 }).tex);
@@ -10571,6 +10572,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     let rel = Math.atan2(camera.position.x - x, camera.position.z - z) - face; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
     const across = Math.sin(face) * camera.matrixWorld.elements[0] + Math.cos(face) * camera.matrixWorld.elements[2];
     a.fromFront = Math.abs(rel) < Math.PI / 3; a.faceLeft = across < -0.25;
+    a.side = leaver && !!a.step && Math.abs(rel) >= Math.PI / 3 && Math.abs(rel) < Math.PI * 0.72; a.faceRight = across > 0;
     setActorTex(a, a.fromFront ? (a.faceLeft ? a.views.qL : a.views.q) : (a.faceLeft ? a.views.backL : a.views.back));
   }
   // Heads turn toward Marco's stall while bodies stay put (staggered down the line)
@@ -10595,13 +10597,16 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     for (const a of actorMeshes) {
       if (!a.cfg.isQueue || !a.step || !a.mesh.visible) continue;
       const f8 = Math.floor(a.step.dist / 0.7 * 8) % 4, f16 = Math.floor(a.step.dist / 0.7 * 16) % 16;
-      if (a.step.cup && a.cupGait) setActorTex(a, a.cupGait[f16]);
+      const g16 = Math.floor(a.step.dist / 1.05 * 16) % 16; // longer stride for the side walk so the legs do not flutter
+      // seen from the side: show a true side walk, facing the way they travel
+      if (a.side) { setActorTex(a, a.step.cup && a.sideCupGait ? a.sideCupGait[g16] : a.gait[g16]); a.mesh.scale.x = a.faceRight ? 1 : -1; }
+      else if (a.step.cup && a.cupGait) setActorTex(a, a.cupGait[f16]);
       else if (!a.fromFront) setActorTex(a, a.backGait[a.faceLeft ? 1 : 0][f8]);
       else { setActorTex(a, a.gait[f16]); a.mesh.scale.x = a.faceLeft ? -1 : 1; }
     }
     // the coffee sits in the leaving customer's right hand
     { const hero = queue.find((q) => q.mesh.visible && !q.gone && ev !== undefined && order.indexOf(q.cfg.id) === done);
-      if (hero && t - ev > 0.5) { const m = camera.matrixWorld.elements, c = window.__cup3; c.visible = true;
+      if (hero && t - ev > 0.5 && !(hero.side && hero.step && t - ev > 1)) { const m = camera.matrixWorld.elements, c = window.__cup3; c.visible = true;
         c.position.set(hero.mesh.position.x + 0.29 * m[0] + 0.07 * m[8], 1.0, hero.mesh.position.z + 0.29 * m[2] + 0.07 * m[10]); } }
     for (const a of actorMeshes) if (a.cfg.isQueue && a.gone) setActorVisible(a, false);
   }

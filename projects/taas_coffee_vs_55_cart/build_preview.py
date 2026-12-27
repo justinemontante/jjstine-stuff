@@ -68,9 +68,19 @@ _sub("const wc = getWalkCfg();\r\n    const cyc = bakeP" if "const wc = getWalkC
 _sub("const goingLeft = cyc >= 4.2;", "const goingLeft = G == null ? cyc >= 4.2 : !!window.__GAITLEFT;")
 _sub("const stride = walkU * Math.PI * 4;\r\n    const stepL" if "\r\n" in engine else "const stride = walkU * Math.PI * 4;\n    const stepL", "const stride = G == null ? walkU * Math.PI * 4 : G * Math.PI * 2;\n    const stepL")
 _sub("(sideLean + state.extraLean + stepL * (state.walkStyle === 'brisk' ? 5.2 : 3.8))", "(G != null ? 0 : sideLean + state.extraLean + stepL * (state.walkStyle === 'brisk' ? 5.2 : 3.8))")
+# served customer: face turned further toward the walking direction, cup held out in front
+_sub("const eX = isSide ? 34 : 0;", "const eX = isSide ? (window.__PROFILE ? 64 : 34) : 0;")
 _sub("const fx = goingLeft ? -walkX : walkX;", "const fx = G != null ? 0 : (goingLeft ? -walkX : walkX);")
 for _a, _b in [("const fEndY = 114 - fSwingY;", "const fEndY = (G != null ? 202 : 114) - fSwingY;"), ("96 * _btw + fSwingX * 0.45, 44,", "96 * _btw + fSwingX * 0.45, G != null ? 90 : 44,"), ("const nEndY = 128 - nSwingY;", "const nEndY = (G != null ? 222 : 128) - nSwingY;"), ("-68 * _btw + nSwingX * 0.35, 62,", "-68 * _btw + nSwingX * 0.35, G != null ? 110 : 62,")]:
     _sub(_a, _b)
+_a = engine.index("state.pose === 'walk_side') {"); _b = engine.index("state.pose === 'kneel_front'", _a)
+_ws = engine[_a:_b]
+for _o, _n in [('const nEndX = ', 'const nEndX = window.__PROFILE ? 122 * _btw : '),
+               ('const nEndY = ', 'const nEndY = window.__PROFILE ? 36 : '),
+               ('drawWeldingGlove(nEndX,', "if (window.__PROFILE) { ctx.save(); ctx.fillStyle = '#c89b6a'; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(nEndX - 30, nEndY - 52); ctx.lineTo(nEndX + 30, nEndY - 52); ctx.lineTo(nEndX + 21, nEndY + 28); ctx.lineTo(nEndX - 21, nEndY + 28); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fillRect(nEndX - 34, nEndY - 62, 68, 14); ctx.strokeRect(nEndX - 34, nEndY - 62, 68, 14); ctx.restore(); } " + 'drawWeldingGlove(nEndX,')]:
+    assert _ws.count(_o) == 1, _o
+    _ws = _ws.replace(_o, _n)
+engine = engine[:_a] + _ws + engine[_b:]
 engine, _r = _re.subn(r"(function drawCurvedLimb\([^)]*\)\s*\{)", r"\1\n  if (window.__NORARM && x1 > 0 && y1 < 200) return; if (window.__NOLARM && x1 < 0 && y1 < 200) return;", engine, count=1)
 engine, _w = _re.subn(r"(function drawWeldingGlove\([^)]*\)\s*\{)", r"\1\n  if (window.__NORARM && x > 0) return; if (window.__NOLARM && x < 0) return;", engine, count=1)
 assert _r == 1 and _w == 1
@@ -1479,6 +1489,7 @@ function rebuildAllCharacters() {
         bakeSkillCharacterTexture({ ...cfg, heldProp: 'none', handGesture: 'none', walkPhase: null }).tex // standing, empty-handed
       ];
     }
+    if (cfg.id === 'q1' || cfg.id === 'q3') { window.__PROFILE = 1; entry.sideCupGait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'cup_coffee', handGesture: 'cup_hold', handSide: 'right', walkPhase: null, gait: k / 16 }).tex); window.__PROFILE = 0; }
     if (cfg.id === 'q1' || cfg.id === 'q3') entry.cupGait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_back34_right', flip: false, heldProp: 'cup_coffee', handGesture: 'cup_hold', handSide: 'right', walkPhase: (k % 4) / 4, ...((window.__CUPSKIP = 1) && {}) }).tex);
     if (cfg.isQueue) entry.backGait = ['walk_back34_right', 'walk_back34_left'].map((pose) => [0, 0.25, 0.5, 0.75].map((walkPhase) => bakeSkillCharacterTexture({ ...cfg, pose, flip: false, turnDeg: 0, heldProp: 'none', handGesture: 'none', walkPhase }).tex));
     if (cfg.isBea) entry.gait = Array.from({ length: 16 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 16 }).tex);
@@ -2378,6 +2389,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     let rel = Math.atan2(camera.position.x - x, camera.position.z - z) - face; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
     const across = Math.sin(face) * camera.matrixWorld.elements[0] + Math.cos(face) * camera.matrixWorld.elements[2];
     a.fromFront = Math.abs(rel) < Math.PI / 3; a.faceLeft = across < -0.25;
+    a.side = leaver && !!a.step && Math.abs(rel) >= Math.PI / 3 && Math.abs(rel) < Math.PI * 0.72; a.faceRight = across > 0;
     setActorTex(a, a.fromFront ? (a.faceLeft ? a.views.qL : a.views.q) : (a.faceLeft ? a.views.backL : a.views.back));
   }
   // Heads turn toward Marco's stall while bodies stay put (staggered down the line)
@@ -2402,13 +2414,16 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     for (const a of actorMeshes) {
       if (!a.cfg.isQueue || !a.step || !a.mesh.visible) continue;
       const f8 = Math.floor(a.step.dist / 0.7 * 8) % 4, f16 = Math.floor(a.step.dist / 0.7 * 16) % 16;
-      if (a.step.cup && a.cupGait) setActorTex(a, a.cupGait[f16]);
+      const g16 = Math.floor(a.step.dist / 1.05 * 16) % 16; // longer stride for the side walk so the legs do not flutter
+      // seen from the side: show a true side walk, facing the way they travel
+      if (a.side) { setActorTex(a, a.step.cup && a.sideCupGait ? a.sideCupGait[g16] : a.gait[g16]); a.mesh.scale.x = a.faceRight ? 1 : -1; }
+      else if (a.step.cup && a.cupGait) setActorTex(a, a.cupGait[f16]);
       else if (!a.fromFront) setActorTex(a, a.backGait[a.faceLeft ? 1 : 0][f8]);
       else { setActorTex(a, a.gait[f16]); a.mesh.scale.x = a.faceLeft ? -1 : 1; }
     }
     // the coffee sits in the leaving customer's right hand
     { const hero = queue.find((q) => q.mesh.visible && !q.gone && ev !== undefined && order.indexOf(q.cfg.id) === done);
-      if (hero && t - ev > 0.5) { const m = camera.matrixWorld.elements, c = window.__cup3; c.visible = true;
+      if (hero && t - ev > 0.5 && !(hero.side && hero.step && t - ev > 1)) { const m = camera.matrixWorld.elements, c = window.__cup3; c.visible = true;
         c.position.set(hero.mesh.position.x + 0.29 * m[0] + 0.07 * m[8], 1.0, hero.mesh.position.z + 0.29 * m[2] + 0.07 * m[10]); } }
     for (const a of actorMeshes) if (a.cfg.isQueue && a.gone) setActorVisible(a, false);
   }
