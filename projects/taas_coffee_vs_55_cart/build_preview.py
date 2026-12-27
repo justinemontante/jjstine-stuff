@@ -2162,8 +2162,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       [17.2, 20.0, 'taas_barista', 'raise', [1.9, 1.28, 2.0], [2.05, 1.32, 1.75], [2.4, 1.72, -0.8], false, 1.6],
       [20.1, 25.3, 'taas_barista', 'pour', [2.75, 1.72, 2.05], [2.6, 1.65, 1.75], [2.4, 1.47, -0.3], true, 1.8],
       [25.3, 29.6, 'migs_vendor', 'excited', [-1.7, 1.95, 1.55], [-2.05, 1.8, 1.2], [-2.14, 1.56, -0.6], true, 1.45],
-      [32.8, 35.0, null, null, [1.0, 3.7, 8.8], [0.7, 3.55, 8.4], [-2.7, 1.25, 1.9], false, 1.0], // close on the line
-      [31.0, 32.8, null, null, [-0.35, 5.6, 10.0], [-0.4, 5.4, 9.65], [-0.55, 1.9, 0.9], false, 0.74],
+      [31.0, 35.7, null, null, [-0.35, 5.6, 10.0], [-0.4, 5.4, 9.65], [-0.55, 1.9, 0.9], false, 0.74],
       [51.5, 55.5, null, null, [-0.35, 5.6, 10.0], [-0.4, 5.4, 9.65], [-0.55, 1.9, 0.9], false, 0.74],
       [35.7, 39.5, null, null, [-0.35, 5.6, 10.0], [-0.4, 5.4, 9.65], [-0.55, 1.9, 0.9], false, 0.74],
       [46.3, 48.8, 'migs_vendor', 'wink', [-3.05, 1.4, 1.2], [-2.8, 1.5, 0.95], [-2.35, 1.6, -0.9], true, 1.9],
@@ -2348,32 +2347,38 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   const queue = actorMeshes.filter((a) => a.cfg.isQueue);
   const order = ['q1','q3','q4','worker','q5','q6','q7'];
   const slot = (n) => [[-2.35, 1.05], [-2.35, 1.8], [-2.35, 2.55], [-2.4, 3.3], [-2.6, 3.95], [-3.0, 4.45], [-3.55, 4.65], [-4.1, 4.5]][n]; // J-shaped line
-  const done = EVENTS.filter((e) => t >= e + 4).length;
-  const ev = EVENTS.find((e) => t >= e && t < e + 4);
+  // The front customer gets the coffee, steps aside to the right, walks off and stays gone. Nobody fades.
+  const done = EVENTS.filter((e) => t >= e + 5).length;
+  const ev = EVENTS.find((e) => t >= e && t < e + 5);
   for (const a of queue) {
-    const n = (order.indexOf(a.cfg.id) - done + 14) % 7;
-    a.step = null;
-    let [x, z] = slot(n), heading = Math.atan2(0.77, -0.64), leaving = false, op = 1;
-    if (ev !== undefined) {
+    const idx = order.indexOf(a.cfg.id), n = Math.max(0, idx - done);
+    a.step = null; a.gone = idx < done;
+    let [x, z] = slot(n), leaver = false;
+    const ahead = n === 0 ? [-2.35, -0.92] : slot(n - 1);
+    let face = Math.atan2(ahead[0] - x, ahead[1] - z);
+    if (ev !== undefined && !a.gone) {
       const u = t - ev;
-      if (n === 0 && u < 3) { leaving = true; const k = u / 3; x += 0.9 * k; z += 2.4 * k; a.step = { dist: 2.56 * k, dx: 0.9, dz: 2.4, cup: true }; heading = Math.atan2(0.9, 2.4); op = 1 - smoothstep(clamp01((u - 2.3) / 0.7)); stepSfx(true); }
-      else if (n === 0) { [x, z] = slot(6); op = smoothstep(clamp01(u - 3)); }
-      else { const k = smoothstep(clamp01((u - 1) / 1.2)), to = slot(n - 1); if (k > 0 && k < 1) a.step = { dist: 0.68 * k, dx: to[0] - x, dz: to[1] - z }; x += (to[0] - x) * k; z += (to[1] - z) * k; }
+      if (n === 0) {
+        leaver = true;
+        const side = smoothstep(clamp01((u - 1) / 0.8)), away = clamp01((u - 1.8) / 3.2);
+        x += 1.4 * side + 5.55 * away; z += 0.05 * side + 1.3 * away;
+        const moving = u > 1 && u < 5;
+        if (moving) face = u < 1.8 ? Math.PI / 2 : Math.atan2(5.55, 1.3);
+        a.step = { dist: 1.4 * side + 5.7 * away, dx: Math.sin(face), dz: Math.cos(face), cup: true };
+        stepSfx(moving);
+      } else {
+        const k = smoothstep(clamp01((u - 1.8) / 1.2)), to = slot(n - 1);
+        if (k > 0 && k < 1) { a.step = { dist: 0.75 * k, dx: to[0] - x, dz: to[1] - z }; face = Math.atan2(to[0] - x, to[1] - z); }
+        x += (to[0] - x) * k; z += (to[1] - z) * k;
+      }
     }
-    const [side, turn] = ({ q1: [0, 0], q2: [0, 0], q3: [0, 0], q4: [0, 0], worker: [0, 0], q5: [0, 0], q6: [0, 0], q7: [0, 0] })[a.cfg.id];
-    if (!leaving) { x += side * 0.64; z += side * 0.77; heading += turn * Math.PI / 180; }
     setActorPos(a, x, 0, z);
-    a.mesh.material.opacity = op;
-    const beaTalking = a.cfg.isBea && t >= 39.5 && t < 46.3;
-    if (!beaTalking) {
-      let rel = Math.atan2(camera.position.x - x, camera.position.z - z) - heading;
-      rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-      const d = Math.abs(rel) * 180 / Math.PI, L = rel > 0 ? 'L' : '';
-      const ahead = n === 0 ? [-2.35, -0.92] : slot(n - 1), face = Math.atan2(ahead[0] - x, ahead[1] - z);
-      let r2 = Math.atan2(camera.position.x - x, camera.position.z - z) - face; r2 = Math.atan2(Math.sin(r2), Math.cos(r2));
-      const d2 = Math.abs(r2) * 180 / Math.PI, L2 = r2 > 0 ? 'L' : '';
-      setActorTex(a, a.views.back);
-    }
+    a.mesh.material.opacity = 1;
+    // bodies keep facing along the line; the camera only changes which side of them we see
+    let rel = Math.atan2(camera.position.x - x, camera.position.z - z) - face; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+    const across = Math.sin(face) * camera.matrixWorld.elements[0] + Math.cos(face) * camera.matrixWorld.elements[2];
+    a.fromFront = Math.abs(rel) < Math.PI / 3; a.faceLeft = across < -0.25;
+    setActorTex(a, a.fromFront ? (a.faceLeft ? a.views.qL : a.views.q) : (a.faceLeft ? a.views.backL : a.views.back));
   }
   // Heads turn toward Marco's stall while bodies stay put (staggered down the line)
   for (const [from, to] of [[33.0, 35.6], [39.8, 44.0]]) {
@@ -2396,13 +2401,16 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     window.__cup3.visible = false;
     for (const a of actorMeshes) {
       if (!a.cfg.isQueue || !a.step || !a.mesh.visible) continue;
-      // screen direction of travel decides which way the walk sprite faces
-      const rx = camera.matrixWorld.elements[0], rz = camera.matrixWorld.elements[2], dir = a.step.dx * rx + a.step.dz * rz < 0 ? -1 : 1;
-      const back = !a.step.cup && (a.curTex === a.views.back ? 0 : a.curTex === a.views.backL ? 1 : -1);
-      if (back !== false && back >= 0) { setActorTex(a, a.backGait[back][Math.floor(a.step.dist / 0.7 * 8) % 4]); continue; }
-      setActorTex(a, (a.step.cup && a.cupGait ? a.cupGait : a.gait)[Math.floor(a.step.dist / 0.7 * 16) % 16]);
-      a.mesh.scale.x = dir;
+      const f8 = Math.floor(a.step.dist / 0.7 * 8) % 4, f16 = Math.floor(a.step.dist / 0.7 * 16) % 16;
+      if (a.step.cup && a.cupGait) setActorTex(a, a.cupGait[f16]);
+      else if (!a.fromFront) setActorTex(a, a.backGait[a.faceLeft ? 1 : 0][f8]);
+      else { setActorTex(a, a.gait[f16]); a.mesh.scale.x = a.faceLeft ? -1 : 1; }
     }
+    // the coffee sits in the leaving customer's right hand
+    { const hero = queue.find((q) => q.mesh.visible && !q.gone && ev !== undefined && order.indexOf(q.cfg.id) === done);
+      if (hero && t - ev > 0.5) { const m = camera.matrixWorld.elements, c = window.__cup3; c.visible = true;
+        c.position.set(hero.mesh.position.x + 0.29 * m[0] + 0.07 * m[8], 1.0, hero.mesh.position.z + 0.29 * m[2] + 0.07 * m[10]); } }
+    for (const a of actorMeshes) if (a.cfg.isQueue && a.gone) setActorVisible(a, false);
   }
   { const b = actorById.taas_buyer; if (b) b.mesh.scale.x = t >= 48.9 && t < 57.2 && !(t >= 52.0 && t < 54.2) ? -1 : 1; }
   { const bea = actorById.q2;
