@@ -8778,6 +8778,7 @@ const curbTex = makeTex(256, 32, (ctx, w, h) => {
 const curb = new THREE.Mesh(new THREE.BoxGeometry(44, 0.18, 0.28), new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.78 }));
 curb.position.set(9.8, -0.05, 6.26); curb.receiveShadow = true; curb.castShadow = true;
 scene.add(curb);
+(window.__frontProps = window.__frontProps || []).push(curb);
 
 // Yellow tactile paving strip along sidewalk (featured in f030–f100!)
 const tactileTex = makeTex(256, 128, (ctx, w, h) => {
@@ -8809,9 +8810,13 @@ for (let x = -11.5; x <= 14.5; x += 2.7) {
   const band = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.14, 0.20), bollardBandMat);
   band.position.y = 0.72; b.add(band);
   b.position.set(x, 0, 5.95);
+  (window.__frontProps = window.__frontProps || []).push(b);
   scene.add(b);
 }
 
+const frontCover = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.8 }));
+frontCover.rotation.x = -Math.PI / 2; frontCover.position.set(0, 0.03, 12.6); frontCover.visible = false; scene.add(frontCover);
+window.__frontCover = frontCover;
 // --- 3. Planted Center Median + Bougainvillea + Verified Coconut Palms ---
 const medianBox = new THREE.Mesh(
   new THREE.BoxGeometry(58, 0.28, 1.5),
@@ -9640,6 +9645,8 @@ function rebuildAllCharacters() {
     if (cfg.id === 'migs_vendor') entry.backTex = bakeSkillCharacterTexture({ ...cfg, pose: 'back34', turnDeg: 0, walkPhase: null, heldProp: 'none', handGesture: 'none' }).tex;
     if (cfg.isBlue) entry.gait = Array.from({ length: 32 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 32 }).tex);
     if (cfg.isBea) {
+      entry.act = [['point', 'suspicious', -5], ['open_palm', 'confused', 5], ['point', 'shy', 3], ['open_palm', 'suspicious', -3]].map(([handGesture, expr, headTilt]) =>
+        ['M', 'EE', 'AH'].map((viseme) => bakeSkillCharacterTexture({ ...cfg, pose: 'front', turnDeg: 14, walkPhase: null, heldProp: 'none', handGesture, handSide: 'right', expr, headTilt, autoTalk: true, viseme }).tex));
       // Front-facing talking sprite set when Bea turns to question Carlo in Scene 7!
       const beaTalkCfg = { ...cfg, pose: 'front', expr: 'smirk', turnDeg: 18, phase: 0.2 };
       entry.talkTex = {
@@ -9897,23 +9904,33 @@ function parseSubSegments(html) {
   if (last < html.length) out.push({ text: html.slice(last), hi: false });
   return out;
 }
+const SUB_PHRASES = [[0.0, 2.52, "Dalawang magkatabing <span class=\"hi\">iced coffee stall</span>"], [2.52, 5.3, "sa tapat ng isang busy na office building."], [5.6, 8.9, "Sa blue cart ni <span class=\"hi\">Carlo</span>, <span class=\"hi\">₱55 lang</span> ang isang cup."], [9.1, 12.5, "Pero sa katabing stall na <span class=\"hi\">Alta Coffee</span>, <span class=\"hi\">₱120</span>"], [12.5, 14.0, "ang benta ni Marco."], [14.3, 17.92, "Ang nakakapagtaka, kahit halos <span class=\"hi\">walang bumibili</span> kay Marco,"], [17.92, 19.9, "hindi niya binababaan ang presyo."], [20.1, 22.2, "“<span class=\"hi\">₱120</span> isang cup!”"], [22.5, 23.5, "“<span class=\"hi\">Premium beans</span>,"], [23.5, 25.1, "walang pila, kuha agad!”"], [25.3, 27.12, "“<span class=\"hi\">₱55 lang</span> dito,"], [27.12, 29.4, "parehong malamig, parehong matapang!”"], [29.7, 32.62, "Araw-araw, <span class=\"hi\">abot-kanto ang pila</span> kay Carlo,"], [32.62, 35.5, "habang <span class=\"hi\">nilalangaw</span> naman ang katabi niya."], [35.7, 37.26, "Kaya pagdating ng tanghali,"], [37.26, 39.5, "hindi na nakatiis ang suking si <span class=\"hi\">Bea</span>."], [39.7, 40.38, "“Carlo,"], [40.38, 42.7, "tingnan mo 'yung katabi mo oh, <span class=\"hi\">nilalangaw na</span>.”"], [42.8, 45.04, "“<span class=\"hi\">₱120 sa bangketa?</span>"], [45.04, 46.1, "Sinong bibili diyan?”"], [46.3, 47.48, "“<span class=\"hi\">May bibili diyan</span>,"], [47.48, 48.6, "Bea, abangan mo.”"], [48.9, 50.43, "Saktong may dumaang <span class=\"hi\">team lead</span>"], [50.43, 51.8, "na nagmamadali sa meeting."], [52.0, 54.1, "Nakita niya ang <span class=\"hi\">haba ng pila</span> kay Carlo,"], [54.2, 56.56, "kaya dumiretso siya kay Marco"], [56.56, 58.6, "at <span class=\"hi\">nagbayad agad ng ₱120</span>."], [58.8, 61.33, "Pero kahit may iilang bumibili kay Marco,"], [61.33, 64.6, "<span class=\"hi\">malayong-malayo pa rin</span> ang benta niya."], [64.9, 66.81, "Pagdating ng <span class=\"hi\">alas-syete ng gabi</span>,"], [66.81, 69.0, "sabay nang nagsara ang dalawang pwesto."], [69.2, 71.0, "“Pre, magkano <span class=\"hi\">total natin today</span>?”"], [71.2, 72.64, "“<span class=\"hi\">240 cups</span> sa'kin!"], [72.64, 74.6, "<span class=\"hi\">Record high</span> natin 'to!”"], [74.7, 76.82, "“Nice! <span class=\"hi\">18 cups</span> naman sa'kin—"], [76.82, 78.1, "mga ayaw pumila.”"], [78.3, 80.31, "“<span class=\"hi\">Parehong timpla lang naman</span>,"], [80.31, 83.11, "nilagyan ko lang ng brown paper sleeve,"], [83.11, 84.4, "benta na ng <span class=\"hi\">₱120</span>!”"], [84.6, 88.38, "Doon malalaman kung bakit <span class=\"hi\">hindi nag-aalala</span> si Marco"], [88.38, 90.9, "kahit kakaunti ang customers niya."], [91.2, 93.64, "Akala ng lahat magkalaban sila—"], [93.64, 96.22, "pero <span class=\"hi\">magkaibigan at business partners</span> pala"], [96.22, 97.6, "sina Carlo at Marco."], [97.8, 100.77, "<span class=\"hi\">Iisa lang ang espresso machine</span> nila sa likod ng trapal,"], [100.77, 102.6, "at <span class=\"hi\">50-50</span> sila sa kita."], [102.8, 105.1, "Ang diskarte nila? <span class=\"hi\">PRICE ANCHORING</span>."], [105.3, 107.88, "Kung nag-solo si Carlo sa ₱55,"], [107.88, 109.27, "iisipin ng tao na <span class=\"hi\">mahal ito</span>"], [109.27, 110.8, "para sa street coffee."], [111.0, 113.13, "Pero dahil may <span class=\"hi\">₱120 sa tabi niya</span>,"], [113.13, 115.9, "biglang naging <span class=\"hi\">sulit tingnan</span> ang kape niya—"], [116.1, 118.16, "habang sinasalo naman ni Marco"], [118.16, 122.0, "ang mga handang magbayad ng <span class=\"hi\">mas mahal para hindi pumila</span>."]];
 function drawThreeSistersSub(cue, tSec) {
   subCtx.clearRect(0, 0, 1080, 1920);
-  if (!cue) return;
-  const words = parseSubSegments(cue.text).flatMap((sg) => sg.text.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).map((text) => ({ text, hi: sg.hi })));
-  const total = words.reduce((n, w) => n + w.text.length + 2, 0);
-  let at = cue.t0, i = 0, len = 0;
-  for (; i < words.length; i++) { len = (cue.t1 - cue.t0) * (words[i].text.length + 2) / total; if (tSec < at + len || i === words.length - 1) break; at += len; }
-  const w = words[i], age = Math.max(0, tSec - at);
-  const pop = age < 0.12 ? 0.82 + subEaseBack(age / 0.12) * 0.18 : 1;
-  const text = w.text.toUpperCase();
+  const active = SUB_PHRASES.find((p) => tSec >= p[0] && tSec < p[1]);
+  if (!active) return;
+  const age = tSec - active[0], pop = age < 0.14 ? 0.86 + subEaseBack(age / 0.14) * 0.14 : 1;
+  const words = [];
+  for (const sg of parseSubSegments(active[2])) for (const w of sg.text.split(/(\s+)/)) if (w) words.push({ text: w, hi: sg.hi });
   subCtx.save();
-  subCtx.textAlign = 'center'; subCtx.textBaseline = 'middle'; subCtx.lineJoin = 'round';
-  subCtx.font = '900 128px "Arial Black", Impact, sans-serif';
-  const fit = Math.min(1, 940 / subCtx.measureText(text).width);
-  subCtx.translate(540, 1340); subCtx.scale(pop * fit, pop * fit);
-  subCtx.strokeStyle = '#0d0b12'; subCtx.lineWidth = 26; subCtx.strokeText(text, 0, 0);
-  subCtx.fillStyle = w.hi ? '#ffe03b' : '#ffffff'; subCtx.fillText(text, 0, 0);
+  subCtx.font = '800 37px "Arial Black", Impact, sans-serif';
+  subCtx.textBaseline = 'middle'; subCtx.textAlign = 'left'; subCtx.lineJoin = 'round'; subCtx.miterLimit = 2;
+  const lines = [[]]; let lineW = 0;
+  for (const w of words) {
+    const ww = subCtx.measureText(w.text).width;
+    if (lineW + ww > 880 && w.text.trim() !== '' && lines[lines.length - 1].length) { lines.push([w]); lineW = ww; }
+    else { lines[lines.length - 1].push(w); lineW += ww; }
+  }
+  const cy0 = 1585 + lines.length * 24;
+  subCtx.translate(540, cy0); subCtx.scale(pop, pop); subCtx.translate(-540, -cy0);
+  lines.forEach((ln, li) => {
+    const lw = ln.reduce((n, w) => n + subCtx.measureText(w.text).width, 0), y = 1585 + li * 48 + 24;
+    let x = 540 - lw / 2;
+    subCtx.strokeStyle = '#12101a'; subCtx.lineWidth = 10; subCtx.shadowColor = 'rgba(0,0,0,0.72)'; subCtx.shadowBlur = 12; subCtx.shadowOffsetY = 4;
+    for (const w of ln) { subCtx.strokeText(w.text, x, y); x += subCtx.measureText(w.text).width; }
+    subCtx.shadowColor = 'transparent'; x = 540 - lw / 2;
+    for (const w of ln) { subCtx.fillStyle = w.hi ? '#ffe03b' : '#ffffff'; subCtx.fillText(w.text, x, y); x += subCtx.measureText(w.text).width; }
+  });
   subCtx.restore();
 }
 const shotBtns = [];
@@ -10338,9 +10355,10 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       [17.2, 20.0, 'taas_barista', 'raise', [1.9, 1.28, 2.0], [2.05, 1.32, 1.75], [2.4, 1.72, -0.8], false, 1.6],
       [20.1, 25.3, 'taas_barista', 'pour', [2.75, 1.72, 2.05], [2.6, 1.65, 1.75], [2.4, 1.47, -0.3], true, 1.8],
       [25.3, 29.6, 'migs_vendor', 'excited', [-1.7, 1.95, 1.55], [-2.05, 1.8, 1.2], [-2.14, 1.56, -0.6], true, 1.45],
-      [31.0, 35.0, null, null, [-0.55, 6.4, 10.5], [-0.6, 6.2, 10.2], [-0.95, 1.5, 1.3], false, 0.77],
-      [51.5, 55.5, null, null, [-0.55, 6.4, 10.5], [-0.6, 6.2, 10.2], [-0.95, 1.5, 1.3], false, 0.77],
-      [35.7, 39.5, null, null, [-0.55, 6.4, 10.5], [-0.6, 6.2, 10.2], [-0.95, 1.5, 1.3], false, 0.77],
+      [32.8, 35.0, null, null, [1.0, 3.7, 8.8], [0.7, 3.55, 8.4], [-2.7, 1.25, 1.9], false, 1.0], // close on the line
+      [31.0, 32.8, null, null, [-0.35, 5.6, 10.0], [-0.4, 5.4, 9.65], [-0.55, 1.9, 0.9], false, 0.74],
+      [51.5, 55.5, null, null, [-0.35, 5.6, 10.0], [-0.4, 5.4, 9.65], [-0.55, 1.9, 0.9], false, 0.74],
+      [35.7, 39.5, null, null, [-0.35, 5.6, 10.0], [-0.4, 5.4, 9.65], [-0.55, 1.9, 0.9], false, 0.74],
       [46.3, 48.8, 'migs_vendor', 'wink', [-3.05, 1.4, 1.2], [-2.8, 1.5, 0.95], [-2.35, 1.6, -0.9], true, 1.9],
       [74.7, 78.2, 'taas_barista', 'laugh', null, null, null, true, 1.85],
       [78.3, 84.5, 'taas_barista', 'wink', null, null, null, true, 1.85]
@@ -10363,8 +10381,8 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     }
     if (t >= 39.5 && t < 46.3) {
       const k = smoothstep((t - 39.5) / 6.8);
-      camPos.set(-2.3, 2.3, -1.6).lerp(new THREE.Vector3(-2.17, 2.22, -1.45), k);
-      camLook.set(-1.5, 1.72, 0.5);
+      camPos.set(-0.15, 2.05, 3.55).lerp(new THREE.Vector3(-0.35, 1.98, 3.05), k);
+      camLook.set(-1.45, 1.6, 0.6);
     }
     camera.position.copy(camPos);
     controls.target.copy(camLook);
@@ -10384,7 +10402,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       setActorTex(a, a.mood[e][speaking && Math.sin(t * 17) > 0 ? 1 : 0]);
     }
   }
-  if (t >= 39.5 && t < 46.3) { const v = actorById.migs_vendor; if (v && v.backTex) setActorTex(v, v.backTex); }
+  
   const shot = window.__shot;
   if (shot) {
     const a = actorMeshes.find((x) => x.cfg.id === shot[2]);
@@ -10494,7 +10512,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     for (const x of [-4.6, -2.3, 0.0]) { const tr = prepTree(buildBroadleafOakTree(THREE)); tr.scale.setScalar(0.42); tr.position.set(x, 0, 6.6); g.add(tr); }
     scene.add(g);
   }
-  window.__backdrop.visible = t >= 39.5 && t < 46.3;
+  window.__backdrop.visible = false;
   if (!window.__cup) { window.__cup = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.058, 0.2, 16), new THREE.MeshStandardMaterial({ color: '#7a4a24', roughness: 0.4 })); scene.add(window.__cup); }
   { const b = actorMeshes.find((a) => a.cfg.walkCupOwner || (a.gait && !a.cfg.isQueue && a.cfg.id === 'taas_buyer'));
     window.__cup.visible = !!(window.__walkCup && b && t >= 49 && t < 65);
@@ -10522,7 +10540,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   const EVENTS = [31.0, 51.5];
   const queue = actorMeshes.filter((a) => a.cfg.isQueue);
   const order = ['q1','q3','q4','worker','q5','q6','q7'];
-  const slot = (n) => [[-2.35, 0.3], [-2.35, 1.15], [-2.35, 2.0], [-2.42, 2.85], [-2.75, 3.55], [-3.4, 3.95], [-4.15, 3.95], [-4.85, 3.6]][n]; // J-shaped line
+  const slot = (n) => [[-2.35, 1.05], [-2.35, 1.8], [-2.35, 2.55], [-2.4, 3.3], [-2.6, 3.95], [-3.0, 4.45], [-3.55, 4.65], [-4.1, 4.5]][n]; // J-shaped line
   const done = EVENTS.filter((e) => t >= e + 4).length;
   const ev = EVENTS.find((e) => t >= e && t < e + 4);
   for (const a of queue) {
@@ -10585,7 +10603,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       const on = t >= 35.7 && t < 48.9, k = clamp01((t - 35.7) / 3.4);
       setActorVisible(bea, on); bea.mesh.scale.x = 1; bea.mesh.material.opacity = 1;
       if (on) {
-        const x = 2.6 - 4.1 * k, z = 1.7 - 1.35 * k;
+        const x = 2.6 - 3.75 * k, z = 1.8 - 0.7 * k;
         setActorPos(bea, x, 0, z);
         if (k < 1) {
           const rx = camera.matrixWorld.elements[0], rz = camera.matrixWorld.elements[2];
@@ -10594,6 +10612,15 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
         }
       }
     } }
+  { const clean = (t >= 31.0 && t < 39.5) || (t >= 51.5 && t < 55.5);
+    window.__frontCover.visible = clean; for (const b of window.__frontProps) b.visible = !clean; }
+  if (t >= 39.5 && t < 46.3) { const bea = actorById.q2; if (bea && bea.act) {
+    const u = t - 39.5, set = bea.act[Math.floor(u / 1.3) % 4];
+    setActorTex(bea, set[[0, 2, 1, 2, 0, 1, 2, 1][Math.floor(u * 9) % 8]]);
+    const pop = Math.max(0, 1 - (u % 1.3) / 0.22);
+    bea.mesh.scale.set(1 + 0.02 * pop, 1 + 0.035 * pop + 0.008 * Math.sin(t * 11), 1);
+    bea.mesh.rotation.z = 0.035 * Math.sin(t * 3.1);
+  } }
   for (const a of actorMeshes) a.mesh.rotation.y = Math.atan2(camera.position.x - a.mesh.position.x, camera.position.z - a.mesh.position.z);
 }
 
