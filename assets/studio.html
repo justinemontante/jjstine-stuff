@@ -798,6 +798,8 @@
             <option value="pose-wave">Salute / Inspect</option>
             <option value="pose-side">Side Profile (Right)</option>
             <option value="pose-side-left">Side Profile (Left / Pakaliwa)</option>
+            <option value="pose-profile">Pure Side 90° (Right / Pakanan)</option>
+            <option value="pose-profile-left">Pure Side 90° (Left / Pakaliwa)</option>
             <option value="pose-back34">3/4 Back — Right Hand (Kitang Kamay)</option>
             <option value="pose-back34-look">[ANIMATE] 3/4 Back Right — Look Back (Lumingon sa Kanan)</option>
             <option value="pose-back34-look-left">[ANIMATE] 3/4 Back Left — Look Back (Lumingon sa Kaliwa)</option>
@@ -832,6 +834,8 @@
             <button id="pose-wave">Salute / Inspect</button>
             <button id="pose-side">Side Profile (Right)</button>
             <button id="pose-side-left">Side Profile (Left / Pakaliwa)</button>
+            <button id="pose-profile">Pure Side 90° (Right)</button>
+            <button id="pose-profile-left">Pure Side 90° (Left)</button>
             <button id="pose-back34">3/4 Back — Right Hand (Kitang Kamay)</button>
             <button id="pose-back34-look">3/4 Back Right — Look Back (Lumingon sa Kanan)</button>
             <button id="pose-back34-look-left">3/4 Back Left — Look Back (Lumingon sa Kaliwa)</button>
@@ -1456,7 +1460,9 @@ const state = {
   character: 'sergeant',
   bodyBuild: 'payat',
   legStyle: 'long',
-  legScale: 1.75
+  legScale: 1.75,
+  refShoes: false,
+  bakePhase: null
 };
 
 const BODY_PRESETS = {
@@ -2360,6 +2366,15 @@ document.getElementById('pose-side-left').addEventListener('click', e => {
   e.target.classList.add('active');
   state.pose = 'side_left';
 });
+['pose-profile', 'pose-profile-left'].forEach(id => document.getElementById(id)?.addEventListener('click', () => {
+  document.getElementById('pose-side').click();
+  document.getElementById('pose-side').classList.remove('active');
+  document.getElementById(id).classList.add('active');
+  state.pose = id === 'pose-profile' ? 'profile' : 'profile_left';
+}));
+document.addEventListener('click', e => {
+  if (e.target.id && e.target.id.startsWith('pose-') && !e.target.id.startsWith('pose-profile')) document.querySelectorAll('#pose-profile,#pose-profile-left').forEach(x => x.classList.remove('active'));
+});
 document.getElementById('pose-back34').addEventListener('click', e => {
   document.querySelectorAll('#pose-front,#pose-pull,#pose-wave,#pose-side,#pose-side-left,#pose-back34,#pose-back34-look,#pose-back34-look-left,#pose-back34-left,#pose-walk-back34,#pose-walk-back34-right,#pose-walk-back34-left,#pose-hunch,#pose-walk-fwd,#pose-walk-back,#pose-walk-side,#pose-kneel-front,#pose-kneel-right,#pose-kneel-left,#pose-kneel-back,#pose-kneel-stand-front,#pose-kneel-stand-back,#pose-kneel-stand-right,#pose-kneel-stand-left,#pose-video').forEach(x => x.classList.remove('active'));
   e.target.classList.add('active');
@@ -2752,10 +2767,86 @@ function drawCurvedLimb(x0, y0, cx, cy, x1, y1, width, rimOffset = -1) {
   ctx.restore();
 }
 
+// Barefoot replacement (state.barefoot = true): warm skin foot with small toe hints, same ground contact
+function drawBareFoot(x, y, dir = 1, angleDeg = 0) {
+  const skin = getSkinStops();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const frontish = angleDeg < 90;
+  ctx.fillStyle = skin[0];
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  if (frontish) {
+    ctx.beginPath(); ctx.ellipse(3, 12, 19, 10.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = skin[2];
+    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(7 + i * 8, 20, 3.1, 0, Math.PI * 2); ctx.fill(); }
+  } else {
+    ctx.beginPath(); ctx.ellipse(8, 13, 24, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = skin[2];
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(22 + i * 4.4, 20, 2.7, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+}
+
+// Reference-video style: clear dark rounded shoe on a thin black stick leg (state.refShoes = true)
+function drawReferenceShoe(x, y, dir = 1, angleDeg = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const a = ((angleDeg % 360) + 360) % 360;
+  const shoe = '#262832';
+  const shoeMid = '#1a1c23';
+  const sole = '#0f1015';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  if (a >= 120) {
+    ctx.fillStyle = shoeMid;
+    ctx.beginPath(); ctx.ellipse(-2, 12, 19, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = sole;
+    ctx.beginPath(); ctx.ellipse(-2, 20, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (a >= 55) {
+    ctx.fillStyle = shoe;
+    ctx.beginPath();
+    ctx.moveTo(-23, 4);
+    ctx.quadraticCurveTo(-24, -6, -9, -8);
+    ctx.lineTo(9, -8);
+    ctx.quadraticCurveTo(30, -6, 36, 9);
+    ctx.quadraticCurveTo(38, 19, 24, 21);
+    ctx.lineTo(-15, 21);
+    ctx.quadraticCurveTo(-24, 19, -23, 4);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = shoeMid;
+    ctx.beginPath(); ctx.ellipse(-7, 2, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = sole; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-18, 21); ctx.lineTo(28, 21); ctx.stroke();
+  } else {
+    ctx.fillStyle = shoe;
+    ctx.beginPath(); ctx.ellipse(1, 11, 20, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = shoeMid;
+    ctx.beginPath(); ctx.ellipse(1, 7, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = sole;
+    ctx.beginPath(); ctx.ellipse(1, 20, 18, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawReplaceFoot(x, y, dir = 1, angleDeg = 0) {
+  if (state.refShoes) return drawReferenceShoe(x, y, dir, angleDeg);
+  if (state.barefoot) return drawBareFoot(x, y, dir, angleDeg);
+}
+
 function drawBoot(x, y, dir = 1, rotDeg = 0, view = 'side') {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rotDeg * Math.PI / 180);
+
+  if (state.refShoes || state.barefoot) { ctx.restore(); drawReplaceFoot(x, y, dir, view === 'front' ? 0 : 90); return; }
 
   if (view === 'front') {
     // Consistent Front-Facing combat boot (top -31, bottom +21, width ~48, outline 7.5)
@@ -5104,6 +5195,7 @@ function drawHead(hx, hy, tiltDeg, expr, isSide = false) {
   const pitchY = Math.max(-10, Math.min(18, -_hpClamped * 0.62));
   const gazeY = Math.max(-5, Math.min(5, -(state.eyeLookY || 0) * 0.55));
   ctx.save();
+  if (/^profile/.test(state.pose)) { ctx.beginPath(); ctx.rect(34, -140, 72, 148); ctx.rect(-4, 8, 110, 132); ctx.clip(); ctx.translate(36, 0); }
   ctx.translate(0, pitchY + gazeY * 0.65);
 
   // Facial Expression (keep natural asymmetric expression dynamic when flipped left/right!)
@@ -6325,6 +6417,8 @@ function drawBootAngle(x, y, dir = 1, rotDeg = 0, angleDeg = 0, liftAmt = 0, sca
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  if (state.refShoes || state.barefoot) { ctx.restore(); drawReplaceFoot(x, y, dir, a); return; }
+
   if (a < 90) {
     // Smooth 0° (Front) -> 45° (3/4 Front) -> 90° (Side) — matches front & side boot height/width exactly!
     const k = a / 90;
@@ -6449,6 +6543,8 @@ function drawBackBoot(x, y, liftAmt = 0, scale = 1.0) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  if (state.refShoes || state.barefoot) { ctx.restore(); drawReplaceFoot(x, y, 1, 180); return; }
+
   const bg = ctx.createLinearGradient(-22, -31, 22, 18);
   const _bt = getBootStops();
   bg.addColorStop(0.0, _bt[0]); bg.addColorStop(0.6, _bt[1]); bg.addColorStop(1.0, _bt[2]);
@@ -6492,6 +6588,8 @@ function drawKneelSoleBoot(x, y, tiltDeg = 0, scale = 1.0) {
   ctx.scale(scale, scale);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+
+  if (state.refShoes || state.barefoot) { ctx.restore(); drawReplaceFoot(x, y, 1, 0); return; }
 
   // Warm brown leather boot heel/upper wrap peeking cleanly behind the sole rim
   const _bt = getBootStops();
@@ -7356,6 +7454,7 @@ function render(now) {
   }
   drawBackdrop(t);
 
+  const bakeP = (typeof state.bakePhase === 'number' && Number.isFinite(state.bakePhase)) ? state.bakePhase : null;
   const animOn = state.anim;
   const expr = state.expr === 'auto'
     ? (state.pose === 'pull' ? 'strain' : state.pose === 'wave' ? 'smirk' : 'smirk')
@@ -7415,8 +7514,8 @@ function render(now) {
 
     drawHead(-8, -196, 8 + (animOn ? Math.sin(t * 7.5) * 2.5 : 0), expr, true);
     ctx.restore();
-  } else if (state.pose === 'side' || state.pose === 'side_left') {
-    if (state.pose === 'side_left') { ctx.save(); ctx.scale(-1, 1); }
+  } else if (/^(side|profile)(_left)?$/.test(state.pose)) {
+    if (/_left$/.test(state.pose)) { ctx.save(); ctx.scale(-1, 1); }
     const breath = animOn ? Math.sin(t * 2.6) : 0;
     const sway = animOn ? Math.sin(t * 1.4) * 2.0 : 0;
     const leanDeg = 4 + state.extraLean + sway;
@@ -7433,6 +7532,7 @@ function render(now) {
     ctx.translate(-4, 28 + bobY - _exLegY);
     ctx.rotate(leanDeg * Math.PI / 180);
 
+    ctx.save(); if (/^profile/.test(state.pose)) ctx.scale(0.66, 1);
     // Far RIGHT arm peeking cleanly behind lower-right edge (matching live 90° reference!)
     drawCurvedLimb(62 * _btw, -34, 98 * _btw, 46, 134 * _btw, 114, 15, -1);
     drawWeldingGlove(134 * _btw, 116, 62, 0.94, false, 'fist');
@@ -7443,9 +7543,14 @@ function render(now) {
     drawCurvedLimb(-56 * _btw, -74, -74 * _btw, 66, 4 * _btw, 128, 15, -1);
     drawWeldingGlove(4 * _btw, 130, 68, 0.96, false, 'fist');
 
-    drawHead(4, -196, -sway * 0.6 + (animOn ? Math.cos(t * 2.0) * 1.5 : 0), expr, true);
     ctx.restore();
-    if (state.pose === 'side_left') ctx.restore();
+    drawHead(4, -196, -sway * 0.6 + (animOn ? Math.cos(t * 2.0) * 1.5 : 0), expr, true);
+    if (/^profile/.test(state.pose)) {
+      const nose = new Path2D('M106 -208 Q136 -196 132 -186 Q124 -178 108 -182');
+      ctx.fillStyle = '#f7f5f8'; ctx.fill(nose); ctx.strokeStyle = '#2a201d'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.stroke(nose);
+    }
+    ctx.restore();
+    if (/_left$/.test(state.pose)) ctx.restore();
   } else if (state.pose === 'back34') {
     // 3/4 Back — RIGHT HAND (Kitang Kamay): crisp back angle (backT=0.78), smooth Bezier curved RIGHT arm in front!
     const breath = animOn ? Math.sin(t * 2.5) : 0;
@@ -7686,7 +7791,7 @@ function render(now) {
     // Calm upper body (no frantic left-right torso snapping), synced contra-motion arms,
     // locked parallel foot tracks (one straight-away direction), and high visible marching knee/boot lifts!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase * 0.58; // steady calm marching tempo
+    const sp = (bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase) * 0.58;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.sin(sp));
     const liftR = Math.max(0, Math.sin(sp + Math.PI));
@@ -7745,7 +7850,7 @@ function render(now) {
     // Natural wider hip stance (no pinched knees!), depth-sorted legs, diagonal 3/4-back boots pointing right,
     // and subtle 3/4 back-right head turn matching the walking direction!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * (wc.bob * 0.90) + wc.crouchY;
@@ -7813,7 +7918,7 @@ function render(now) {
     // 3/4 Back Walk — LEFT (Kunyari papuntang kaliwa diagonally away!):
     // Exact mirror of walk_back34_right: wider natural hip stance, depth-sorted legs, diagonal 3/4-back boots!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * (wc.bob * 0.90) + wc.crouchY;
@@ -7934,7 +8039,7 @@ function render(now) {
   } else if (state.pose === 'walk_fwd') {
     // Improved Forward Walk (Pauna): heel-to-toe foot lift, per-foot ground shadows, crisp knee bend!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * wc.bob + wc.crouchY;
@@ -7967,7 +8072,7 @@ function render(now) {
   } else if (state.pose === 'walk_back') {
     // Walk Backward (Paatras): smooth curved alternating contra-motion arms + clean back-facing boots!
     const wc = getWalkCfg();
-    const sp = _walkCyclePhase;
+    const sp = bakeP != null ? bakeP * Math.PI * 2 : _walkCyclePhase;
     const stepL = Math.sin(sp), stepR = Math.sin(sp + Math.PI);
     const liftL = Math.max(0, Math.cos(sp)), liftR = Math.max(0, Math.cos(sp + Math.PI));
     const bobY = -Math.abs(Math.cos(sp)) * (wc.bob * 0.92) + wc.crouchY;
@@ -8018,7 +8123,7 @@ function render(now) {
   } else if (state.pose === 'walk_side') {
     // Side Walk BOTH directions (Right -> smooth turn -> Left -> smooth turn) synced smoothly to Walk / Step Style!
     const wc = getWalkCfg();
-    const cyc = _sideWalkPhase % 8.4;
+    const cyc = bakeP != null ? bakeP * 8.4 : (_sideWalkPhase % 8.4);
     const goingLeft = cyc >= 4.2;
     const localU = (cyc % 4.2) / 4.2;
     const turnFade = Math.min(1, Math.min(localU / 0.14, (1 - localU) / 0.14));
@@ -12650,4 +12755,4 @@ window.__triggerDoubleTake = () => {
 };
 </script>
 </body>
-</html>
+</html>

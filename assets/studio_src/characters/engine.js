@@ -914,6 +914,15 @@ document.getElementById('pose-side-left').addEventListener('click', e => {
   e.target.classList.add('active');
   state.pose = 'side_left';
 });
+['pose-profile', 'pose-profile-left'].forEach(id => document.getElementById(id)?.addEventListener('click', () => {
+  document.getElementById('pose-side').click();
+  document.getElementById('pose-side').classList.remove('active');
+  document.getElementById(id).classList.add('active');
+  state.pose = id === 'pose-profile' ? 'profile' : 'profile_left';
+}));
+document.addEventListener('click', e => {
+  if (e.target.id && e.target.id.startsWith('pose-') && !e.target.id.startsWith('pose-profile')) document.querySelectorAll('#pose-profile,#pose-profile-left').forEach(x => x.classList.remove('active'));
+});
 document.getElementById('pose-back34').addEventListener('click', e => {
   document.querySelectorAll('#pose-front,#pose-pull,#pose-wave,#pose-side,#pose-side-left,#pose-back34,#pose-back34-look,#pose-back34-look-left,#pose-back34-left,#pose-walk-back34,#pose-walk-back34-right,#pose-walk-back34-left,#pose-hunch,#pose-walk-fwd,#pose-walk-back,#pose-walk-side,#pose-kneel-front,#pose-kneel-right,#pose-kneel-left,#pose-kneel-back,#pose-kneel-stand-front,#pose-kneel-stand-back,#pose-kneel-stand-right,#pose-kneel-stand-left,#pose-video').forEach(x => x.classList.remove('active'));
   e.target.classList.add('active');
@@ -3604,6 +3613,7 @@ function drawHead(hx, hy, tiltDeg, expr, isSide = false) {
   const pitchY = Math.max(-10, Math.min(18, -_hpClamped * 0.62));
   const gazeY = Math.max(-5, Math.min(5, -(state.eyeLookY || 0) * 0.55));
   ctx.save();
+  if (/^profile/.test(state.pose)) { ctx.beginPath(); ctx.rect(34, -140, 72, 148); ctx.rect(-4, 8, 110, 132); ctx.clip(); ctx.translate(36, 0); }
   ctx.translate(0, pitchY + gazeY * 0.65);
 
   // Facial Expression (keep natural asymmetric expression dynamic when flipped left/right!)
@@ -5922,8 +5932,8 @@ function render(now) {
 
     drawHead(-8, -196, 8 + (animOn ? Math.sin(t * 7.5) * 2.5 : 0), expr, true);
     ctx.restore();
-  } else if (state.pose === 'side' || state.pose === 'side_left') {
-    if (state.pose === 'side_left') { ctx.save(); ctx.scale(-1, 1); }
+  } else if (/^(side|profile)(_left)?$/.test(state.pose)) {
+    if (/_left$/.test(state.pose)) { ctx.save(); ctx.scale(-1, 1); }
     const breath = animOn ? Math.sin(t * 2.6) : 0;
     const sway = animOn ? Math.sin(t * 1.4) * 2.0 : 0;
     const leanDeg = 4 + state.extraLean + sway;
@@ -5940,6 +5950,7 @@ function render(now) {
     ctx.translate(-4, 28 + bobY - _exLegY);
     ctx.rotate(leanDeg * Math.PI / 180);
 
+    ctx.save(); if (/^profile/.test(state.pose)) ctx.scale(0.66, 1);
     // Far RIGHT arm peeking cleanly behind lower-right edge (matching live 90° reference!)
     drawCurvedLimb(62 * _btw, -34, 98 * _btw, 46, 134 * _btw, 114, 15, -1);
     drawWeldingGlove(134 * _btw, 116, 62, 0.94, false, 'fist');
@@ -5950,9 +5961,14 @@ function render(now) {
     drawCurvedLimb(-56 * _btw, -74, -74 * _btw, 66, 4 * _btw, 128, 15, -1);
     drawWeldingGlove(4 * _btw, 130, 68, 0.96, false, 'fist');
 
-    drawHead(4, -196, -sway * 0.6 + (animOn ? Math.cos(t * 2.0) * 1.5 : 0), expr, true);
     ctx.restore();
-    if (state.pose === 'side_left') ctx.restore();
+    drawHead(4, -196, -sway * 0.6 + (animOn ? Math.cos(t * 2.0) * 1.5 : 0), expr, true);
+    if (/^profile/.test(state.pose)) {
+      const nose = new Path2D('M106 -208 Q136 -196 132 -186 Q124 -178 108 -182');
+      ctx.fillStyle = '#f7f5f8'; ctx.fill(nose); ctx.strokeStyle = '#2a201d'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.stroke(nose);
+    }
+    ctx.restore();
+    if (/_left$/.test(state.pose)) ctx.restore();
   } else if (state.pose === 'back34') {
     // 3/4 Back — RIGHT HAND (Kitang Kamay): crisp back angle (backT=0.78), smooth Bezier curved RIGHT arm in front!
     const breath = animOn ? Math.sin(t * 2.5) : 0;

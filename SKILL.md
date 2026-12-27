@@ -193,3 +193,6 @@ Ang `assets/studio_src/` folder ay naglalaman ng modular source code para sa bag
 1. Patakbuhin ang `node scripts/studio_server.js` sa root ng `jj-stine-stuff` folder.
 2. Buksan ang `http://localhost:8787/` (awtomatikong maglo-load ng `assets/studio.html`).
 3. Gamitin ang top mode bar (`2D Character`, `Custom Code`, `Char + Custom`, `Animals`, `Props`, `Env Only`) at pumili ng asset sa **Asset / Prop Source** dropdown o i-edit ang `assets/custom_asset.js`.
+
+## Pure side profile pose
+- `pose: 'profile'` / `'profile_left'` shows an existing character from the side: same hair, outfit and colours, with the face moved to the front edge so only the near eye shows. Never draw a new or generic character for an angle.

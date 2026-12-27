@@ -1460,6 +1460,8 @@ function rebuildAllCharacters() {
       entry.moodCol = col;
     }
     if (cfg.id === 'migs_vendor') entry.backTex = bakeSkillCharacterTexture({ ...cfg, pose: 'back34', turnDeg: 0, walkPhase: null, heldProp: 'none', handGesture: 'none' }).tex;
+    if (cfg.isWalker) entry.lineBackTex = bakeSkillCharacterTexture({ ...cfg, pose: 'back34', turnDeg: 0, walkPhase: null, heldProp: 'none', handGesture: 'none' }).tex;
+    if (cfg.id === 'migs_vendor') entry.toLineTex = bakeSkillCharacterTexture({ ...cfg, pose: 'side_left', turnDeg: 0, walkPhase: null, heldProp: 'none', handGesture: 'none' }).tex;
     if (cfg.isBlue) entry.gait = Array.from({ length: 32 }, (_, k) => bakeSkillCharacterTexture({ ...cfg, pose: 'walk_side', flip: false, heldProp: 'none', handGesture: 'none', walkPhase: null, gait: k / 32 }).tex);
     if (cfg.isBea) {
       entry.act = [['point', 'suspicious', -5], ['open_palm', 'confused', 5], ['point', 'shy', 3], ['open_palm', 'suspicious', -3]].map(([handGesture, expr, headTilt]) =>
@@ -1879,6 +1881,26 @@ function updatePlayButtons() {
 // run the arm fix right before every draw
 if (renderer) { const draw = renderer.render.bind(renderer); renderer.render = (sc, cam) => { glueArms(); draw(sc, cam); }; }
 function glueArms() {
+  // and in that shot the cart seller turns toward his line
+  if (storyTime >= 9.1 && storyTime < 14.3) {
+    const v = actorMeshes.find((a) => a.cfg.id === 'migs_vendor');
+    if (v && v.toLineTex) { v.mesh.scale.x = Math.abs(v.mesh.scale.x); setActorTex(v, v.toLineTex); }
+  }
+  // everyone waiting in line looks at the cart seller, so a camera in front sees their backs
+  for (const a of actorMeshes) {
+    const waiting = (a.cfg.isQueue && !a.step && !a.gone) || (a.cfg.isWalker && storyTime > 5.6);
+    if (!waiting || !a.mesh.visible) continue;
+    const x = a.mesh.position.x, z = a.mesh.position.z, face = Math.atan2(-2.35 - x, -0.92 - z);
+    let rel = Math.atan2(camera.position.x - x, camera.position.z - z) - face; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+    if (Math.abs(rel) < Math.PI / 3) continue;
+    const across = Math.sin(face) * camera.matrixWorld.elements[0] + Math.cos(face) * camera.matrixWorld.elements[2];
+    // Alta wide shot: the line stands in profile, looking toward the cart
+    const profile = storyTime >= 9.1 && storyTime < 14.3 && a.views;
+    const tex = profile ? (across < 0 ? a.views.sideL : a.views.side) : a.views ? (across < 0 ? a.views.backL : a.views.back) : a.lineBackTex;
+    if (!tex) continue;
+    a.mesh.scale.x = Math.abs(a.mesh.scale.x);
+    setActorTex(a, tex);
+  }
   // glue the 3D arms to the seller's real shoulders every frame
   if (window.__props) {
     const P2 = window.__props;
@@ -1887,14 +1909,14 @@ function glueArms() {
       if (!g || !g.visible || !m) continue;
       m.mesh.updateMatrixWorld(true); g.updateMatrixWorld(true);
       const W = m.mesh.geometry.parameters.width, H = m.mesh.geometry.parameters.height;
-      for (const o of g.children) {
+      for (const o of g.children.slice()) {
         if (!o.geometry || o.geometry.type !== 'TubeGeometry') continue;
-        if (!o.userData.pts) { const c = o.geometry.parameters.path; o.userData.pts = [c.getPoint(0), c.getPoint(0.5), c.getPoint(1)]; o.userData.r = o.geometry.parameters.radius; }
+        if (!o.userData.pts) { const c = o.geometry.parameters.path; o.userData.pts = [c.getPoint(0), c.getPoint(0.5), c.getPoint(1)]; o.userData.r = 0.021; o.userData.joint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), o.material); g.add(o.userData.joint); }
         const [start, mid, end] = o.userData.pts;
         const side = start.x + g.position.x > m.mesh.position.x ? 1 : -1;
-        const sh = g.worldToLocal(m.mesh.localToWorld(new THREE.Vector3(side * 0.092 * W, 0.615 * H, 0.015)));
+        const sh = g.worldToLocal(m.mesh.localToWorld(new THREE.Vector3(side * (id === 'taas_barista' ? 0.108 : 0.09) * W, 0.585 * H, 0.012)));
         const elbow = sh.clone().lerp(end, 0.5); elbow.x += side * 0.13; elbow.y = Math.min(sh.y, end.y) - 0.09;
-        o.geometry.dispose(); o.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, elbow, end]), 32, o.userData.r, 10);
+        o.userData.joint.position.copy(sh); o.geometry.dispose(); o.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, elbow, end]), 32, o.userData.r, 10);
       }
     }
   }
@@ -2012,7 +2034,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       setActorVisible(buyer, t < 5.6);
       const u = clamp01(t / 5.6);
       const bx = 0.95 - u * 0.82;
-      setActorPos(buyer, bx, 0, buyer.cfg.z, 0.14);
+      setActorPos(buyer, bx, 0, 1.45, 0);
       setActorTex(buyer, buyer.walkTex[3]);
       buyer.mesh.rotation.z = 0;
     } else {
@@ -2021,24 +2043,24 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
       if (t < 52.0) {
         const u = smoothstep((t - 48.9) / 3.1);
         bx = 6.2 - u * 3.6;
-        bz = 2.6 - u * 1.2;
+        bz = 2.6 - u * 0.9;
       } else if (t < 54.2) {
-        bx = 2.6; bz = 1.4; walking = false; rot = 0.08;
+        bx = 2.6; bz = 1.7; walking = false; rot = 0.08;
       } else if (t < 57.2) {
         const u = smoothstep((t - 54.2) / 3.0);
         bx = 2.6 - u * 1.3;
-        bz = 1.4 - u * 0.95;
+        bz = 1.7 - u * 0.35;
       } else if (t < 60.2) {
-        bx = 1.3; bz = 0.45; walking = false; rot = 0.1; hasCup = t >= 59.6;
+        bx = 1.3; bz = 1.35; walking = false; rot = 0.1; hasCup = t >= 59.6;
       } else {
         const u = smoothstep((t - 60.2) / 4.6);
         bx = 1.3 + u * 4.9;
-        bz = 0.45 + u * 1.75;
+        bz = 1.35 + u * 0.95;
         hasCup = true;
       }
       const stride = 0;
       setActorPos(buyer, bx, stride, bz, rot);
-      buyer.mesh.rotation.z = walking ? Math.sin(t * 8.4) * 0.045 : Math.sin(st * 1.8) * 0.012;
+      buyer.mesh.rotation.z = 0;
       if (buyer.walkTex) {
         const dist = t < 52.0 ? Math.hypot(bx - 6.2, bz - 2.6) : t < 57.2 ? 3.79 + Math.hypot(bx - 2.6, bz - 1.4) : 5.40 + Math.hypot(bx - 1.3, bz - 0.45);
         setActorTex(buyer, walking ? buyer.gait[Math.floor(dist / 1.05 * 32) % 32] : buyer.walkTex[hasCup ? 2 : 3]);
@@ -2333,7 +2355,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
   if (!window.__cup) { window.__cup = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.058, 0.2, 16), new THREE.MeshStandardMaterial({ color: '#7a4a24', roughness: 0.4 })); scene.add(window.__cup); }
   { const b = actorMeshes.find((a) => a.cfg.walkCupOwner || (a.gait && !a.cfg.isQueue && a.cfg.id === 'taas_buyer'));
     window.__cup.visible = !!(window.__walkCup && b && t >= 49 && t < 65);
-    if (window.__cup.visible) window.__cup.position.set(b.mesh.position.x + 0.22, 0.92, b.mesh.position.z + 0.08); }
+    if (window.__cup.visible) window.__cup.position.set(b.mesh.position.x - 0.3, 0.92, b.mesh.position.z + 0.08); }
   if (!window.__beats) {
     const B = window.__beats = { flies: [], coins: [] };
     for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), new THREE.MeshBasicMaterial({ color: '#111111' })); scene.add(f); B.flies.push(f); }
@@ -2390,7 +2412,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     const across = Math.sin(face) * camera.matrixWorld.elements[0] + Math.cos(face) * camera.matrixWorld.elements[2];
     a.fromFront = Math.abs(rel) < Math.PI / 3; a.faceLeft = across < -0.25;
     a.side = leaver && !!a.step && Math.abs(rel) >= Math.PI / 3 && Math.abs(rel) < Math.PI * 0.72; a.faceRight = across > 0;
-    setActorTex(a, a.fromFront ? (a.faceLeft ? a.views.qL : a.views.q) : (a.faceLeft ? a.views.backL : a.views.back));
+    setActorTex(a, a.fromFront ? (a.faceLeft ? a.views.qL : a.views.q) : (a.faceLeft ? a.views.sideL : a.views.side));
   }
   // Heads turn toward Marco's stall while bodies stay put (staggered down the line)
   for (const [from, to] of [[33.0, 35.6], [39.8, 44.0]]) {
@@ -2424,7 +2446,7 @@ function renderStoryAtTime(t, wallElapsed, allowSfx) {
     // the coffee sits in the leaving customer's right hand
     { const hero = queue.find((q) => q.mesh.visible && !q.gone && ev !== undefined && order.indexOf(q.cfg.id) === done);
       if (hero && t - ev > 0.5 && !(hero.side && hero.step && t - ev > 1)) { const m = camera.matrixWorld.elements, c = window.__cup3; c.visible = true;
-        c.position.set(hero.mesh.position.x + 0.29 * m[0] + 0.07 * m[8], 1.0, hero.mesh.position.z + 0.29 * m[2] + 0.07 * m[10]); } }
+        c.position.set(hero.mesh.position.x - 0.29 * m[0] + 0.07 * m[8], 1.0, hero.mesh.position.z - 0.29 * m[2] + 0.07 * m[10]); } }
     for (const a of actorMeshes) if (a.cfg.isQueue && a.gone) setActorVisible(a, false);
   }
   { const b = actorById.taas_buyer; if (b) b.mesh.scale.x = t >= 48.9 && t < 57.2 && !(t >= 52.0 && t < 54.2) ? -1 : 1; }
