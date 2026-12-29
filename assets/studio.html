@@ -12595,11 +12595,36 @@ function buildAsset(THREE) {
   const std = (o) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide, ...o }); if (m.map) { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = 0.28; } else { m.emissive.copy(m.color); m.emissiveIntensity = 0.16; } return m; };
   const add = (geo, mat, parent = grp) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
 
-  const trunkMat = std({ map: tex(256, 512, (g, w, h) => {
-    g.fillStyle = '#7f8f35'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) { g.fillStyle = ['#a7a640', '#5d6b25', '#c4ad62'][i % 3]; g.fillRect(rnd() * w, rnd() * h, 3 + rnd() * 9, 60 + rnd() * 160); }
-    for (let i = 0; i < 28; i++) { g.fillStyle = ['rgba(60,32,22,.45)', 'rgba(120,80,40,.4)', 'rgba(45,22,34,.4)'][i % 3]; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 3 + rnd() * 16, 14 + rnd() * 50, 0, 0, 7); g.fill(); }
+  // pseudostem skins: glossy yellow-green sheaths with rust edges and brown bruises
+  let tseed = 4411;
+  const tr = () => (tseed = (tseed * 16807) % 2147483647) / 2147483647;
+  const bark = (stops, bruises) => {
+    const m = std({ roughness: 0.46, map: tex(512, 1024, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+      const soft = (x, y, rx, ry, rgb, a) => { g.save(); g.translate(x, y); g.scale(rx / 100, ry / 100); const b = g.createRadialGradient(0, 0, 0, 0, 0, 100); b.addColorStop(0, `rgba(${rgb},${a})`); b.addColorStop(0.6, `rgba(${rgb},${a * 0.7})`); b.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = b; g.fillRect(-100, -100, 200, 200); g.restore(); };
+      for (let k = 0; k < 14; k++) soft(tr() * w, tr() * h, 14 + tr() * 40, 120 + tr() * 260, k % 2 ? '214,224,96' : '62,104,24', 0.55);
+      for (let k = 0; k < 420; k++) { g.fillStyle = tr() > 0.5 ? 'rgba(235,245,160,.16)' : 'rgba(40,62,10,.18)'; g.fillRect(tr() * w, tr() * h, 1 + tr() * 2.5, 40 + tr() * 220); }
+      for (let k = 0; k < 9; k++) soft(tr() * w, h * (0.2 + tr() * 0.8), 8 + tr() * 22, 80 + tr() * 230, '132,58,24', 0.75);
+      for (let k = 0; k < bruises; k++) {
+        const x = tr() * w, y = tr() * h; soft(x, y, 18 + tr() * 36, 40 + tr() * 90, '74,44,20', 0.6);
+        for (let n = 0; n < 46; n++) oval(x + (tr() - 0.5) * 80, y + (tr() - 0.5) * 190, 1 + tr() * 5, 2 + tr() * 12, `rgba(${tr() > 0.5 ? '42,26,14' : '92,56,26'},${0.4 + tr() * 0.45})`);
+      }
+      for (const [x0, x1] of [[0, 46], [w, w - 46]]) { const e = g.createLinearGradient(x0, 0, x1, 0); e.addColorStop(0, 'rgba(48,24,14,.95)'); e.addColorStop(0.4, 'rgba(140,56,30,.75)'); e.addColorStop(1, 'rgba(140,56,30,0)'); g.fillStyle = e; g.fillRect(Math.min(x0, x1), 0, 46, h); }
+      const tipG = g.createLinearGradient(0, 0, 0, 90); tipG.addColorStop(0, 'rgba(120,82,42,.95)'); tipG.addColorStop(1, 'rgba(120,82,42,0)'); g.fillStyle = tipG; g.fillRect(0, 0, w, 90);
+    }) });
+    m.emissiveIntensity = 0.2; return m;
+  };
+  const skins = [
+    bark([[0, '#6f9a2a'], [0.35, '#9fbb33'], [0.7, '#bcb83c'], [1, '#83602a']], 4),
+    bark([[0, '#628c26'], [0.5, '#7ea52c'], [0.8, '#98a232'], [1, '#6e4a24']], 6),
+    bark([[0, '#8aa630'], [0.4, '#c2c244'], [0.72, '#b99a38'], [1, '#7a4a22']], 7),
+  ];
+  const paper = std({ roughness: 0.95, map: tex(256, 512, (g, w, h) => {
+    g.fillStyle = '#96744a'; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 240; k++) { g.fillStyle = ['rgba(196,166,116,.5)', 'rgba(78,52,30,.45)', 'rgba(140,96,54,.5)', 'rgba(48,32,22,.35)'][k % 4]; g.fillRect(tr() * w, tr() * h, 1 + tr() * 5, 30 + tr() * 180); }
   }) });
+  paper.emissiveIntensity = 0.18;
   const leafTex = (base, vein, edge) => tex(256, 512, (g, w, h) => {
     g.fillStyle = base; g.fillRect(0, 0, w, h);
     for (let y = -100; y < h; y += 5) { g.strokeStyle = rnd() > 0.5 ? 'rgba(255,255,200,.13)' : 'rgba(0,40,0,.14)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, y + 60); g.lineTo(0, y); g.moveTo(w / 2, y + 60); g.lineTo(w, y); g.stroke(); }
@@ -12641,16 +12666,53 @@ function buildAsset(THREE) {
 
   const plant = (parent, H, full) => {
     const s = H / 3;
-    add(new THREE.CylinderGeometry(0.11 * s, 0.2 * s, H, 20, 8), trunkMat, parent).position.y = H / 2;
-    for (let i = 0; i < 7; i++) { // layered leaf sheaths
-      const y = H * (0.04 + i * 0.12), r = (0.2 - (y / H) * 0.09) * s;
-      const sh = add(new THREE.CylinderGeometry(r * 1.02, r * 1.12, H * 0.17, 18, 1, true, i * 2.1, 4.2), trunkMat, parent); sh.position.y = y + H * 0.07;
-      const rim = add(new THREE.TorusGeometry(r * 1.03, 0.008 * s, 5, 24, 4.2), dry, parent); rim.rotation.set(-Math.PI / 2, 0, i * 2.1 - Math.PI / 2); rim.position.y = y + H * 0.155;
+    const girth = (y) => s * (0.19 - 0.08 * (y / H) + 0.075 * Math.pow(Math.max(0, 1 - y / (0.42 * s)), 2));
+    add(new THREE.LatheGeometry(Array.from({ length: 25 }, (_, k) => new THREE.Vector2(girth((k / 24) * H), (k / 24) * H)), 28), skins[1], parent);
+    // one leaf sheath wrapped around the stem; returns the position of its pointed top
+    const sheath = (angle, halfArc, top, off, peel, mat, ragged) => {
+      const R = 30, C = 14, pos = [], uv = [], idx = [], edge = [];
+      for (let c = 0; c <= C; c++) edge.push(1 - 0.24 * Math.pow(Math.abs((c / C) * 2 - 1), 1.4) - (ragged ? tr() * 0.22 : 0));
+      const at = (u, v, c) => {
+        const y = u * top * edge[c], th = angle + v * halfArc * (1 - 0.3 * u * u);
+        const r = girth(y) + off * (1 - 0.45 * v * v) + 0.0025 * s * Math.sin(v * 19) + peel * s * Math.pow(Math.max(0, u - 0.68) / 0.32, 2);
+        return V(Math.cos(th) * r, y, Math.sin(th) * r);
+      };
+      for (let r = 0; r <= R; r++) for (let c = 0; c <= C; c++) { const q = at(r / R, (c / C) * 2 - 1, c); pos.push(q.x, q.y, q.z); uv.push(c / C, r / R); }
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = r * (C + 1) + c, b = a + C + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      add(g, mat, parent);
+      return at(1, 0, C / 2);
+    };
+    const hang = (from, angle, len, width) => { // torn dry strip drooping from a sheath
+      const o = V(Math.cos(angle), 0, Math.sin(angle)), side = V(-o.z, 0, o.x);
+      const c = new THREE.CatmullRomCurve3([from, from.clone().addScaledVector(o, 0.07 * s).add(V(0, -0.02 * s, 0)), from.clone().addScaledVector(o, 0.1 * s).add(V(0, -len * 0.5, 0)), from.clone().addScaledVector(o, 0.08 * s + tr() * 0.07 * s).addScaledVector(side, (tr() - 0.5) * 0.12 * s).add(V(0, -Math.min(len, from.y - 0.03), 0))]);
+      blade(c, width * s, dry, side, parent, 2);
+    };
+    const count = full ? 11 : 6;
+    for (let i = 0; i < count; i++) { // older (outer) sheaths are shorter
+      const u = i / (count - 1), a = i * 2.39996 + 0.4;
+      const tipAt = sheath(a, 1.05 + tr() * 0.45, H * (0.34 + 0.63 * u), s * (0.004 + (1 - u) * 0.03), 0.035 * (1 - u), skins[i % 3], false);
+      if (i < count - 3) { hang(tipAt, a, (0.35 + tr() * 0.6) * s, 0.016 + tr() * 0.016); if (i % 3 === 1) hang(tipAt, a + 0.35, (0.2 + tr() * 0.35) * s, 0.011); }
     }
-    for (let i = 0; i < 12; i++) { // peeling sheaths
-      const a = i * 2.4, y = 0.12 + rnd() * H * 0.75, r = 0.19 * s - (y / H) * 0.07 * s;
-      const c = new THREE.CatmullRomCurve3([V(Math.cos(a) * r, y + 0.45 * s, Math.sin(a) * r), V(Math.cos(a) * (r + 0.04), y + 0.15, Math.sin(a) * (r + 0.04)), V(Math.cos(a) * (r + 0.14 * s), y - 0.12 * s, Math.sin(a) * (r + 0.14 * s))]);
-      blade(c, 0.045 * s, dry, V(-Math.sin(a), 0, Math.cos(a)), parent, 0);
+    for (let i = 0; i < (full ? 5 : 2); i++) { // papery dead sheaths peeling off the lower stem
+      const a = i * 2.1 + 1.9, top = H * (0.14 + tr() * 0.34);
+      const tipAt = sheath(a, 0.28 + tr() * 0.32, top, s * (0.037 + tr() * 0.008), 0.05 + tr() * 0.06, paper, true);
+      hang(tipAt, a, (0.2 + tr() * 0.3) * s, 0.012 + tr() * 0.014);
+    }
+    if (full) { // soil, roots, an old cut sheath and leaf litter at the foot
+      const soil = std({ color: '#4a3524', roughness: 1 });
+      add(new THREE.SphereGeometry(0.46, 32, 12), soil, parent).scale.set(1, 0.11, 1);
+      for (let i = 0; i < 22; i++) {
+        const a = i * 0.29 + tr() * 0.2, o = V(Math.cos(a), 0, Math.sin(a)), r0 = girth(0.13) * 0.9;
+        tube([o.clone().multiplyScalar(r0).add(V(0, 0.1 + tr() * 0.07, 0)), o.clone().multiplyScalar(r0 + 0.08).add(V(0, 0.07, 0)), o.clone().multiplyScalar(r0 + 0.13 + tr() * 0.14).add(V(0, 0.015, 0))], 0.008 + tr() * 0.01, i % 3 ? soil : paper, parent);
+      }
+      sheath(1.0, 0.55, H * 0.13, s * 0.06, 0.05, skins[2], true);
+      for (let i = 0; i < 34; i++) {
+        const a = tr() * 6.28, d = 0.26 + tr() * 0.6, b = a + (tr() - 0.5) * 3, L = 0.24 + tr() * 0.32, y = 0.02 + tr() * 0.035;
+        const from = V(Math.cos(a) * d, y, Math.sin(a) * d), to = from.clone().add(V(Math.cos(b) * L, 0, Math.sin(b) * L));
+        blade(new THREE.QuadraticBezierCurve3(from, from.clone().lerp(to, 0.5).add(V(0, 0.03 + tr() * 0.05, 0)), to), 0.012 + tr() * 0.028, i % 2 ? dry : paper, V(-Math.sin(b), 0, Math.cos(b)), parent, 1);
+      }
     }
     const n = full ? 11 : 6;
     for (let i = 0; i < n; i++) {
@@ -12665,7 +12727,7 @@ function buildAsset(THREE) {
     blade(new THREE.QuadraticBezierCurve3(V(0, H, 0), V(0.05, H + 0.9 * s, 0), V(0.14, H + 1.7 * s, 0.04)), 0.16 * s, greens[1], V(0, 0, 1), parent, 0);
     if (full) for (let i = 0; i < 4; i++) { // dead leaves hanging
       const a = i * 1.7 + 0.6, o = V(Math.cos(a), 0, Math.sin(a));
-      blade(new THREE.QuadraticBezierCurve3(V(o.x * 0.1, H - 0.4, o.z * 0.1), V(o.x * 0.6, H - 0.35, o.z * 0.6), V(o.x * 0.55, H - 1.6 - rnd() * 0.4, o.z * 0.55)), 0.14, dry, V(-o.z, 0, o.x), parent, 4);
+      blade(new THREE.QuadraticBezierCurve3(V(o.x * 0.1, H - 0.4, o.z * 0.1), V(o.x * 0.6, H - 0.35, o.z * 0.6), V(o.x * 0.55, H - 1.6 - rnd() * 0.4, o.z * 0.55)), 0.075, dry, V(-o.z, 0, o.x), parent, 4);
     }
   };
   plant(grp, 3, true);
