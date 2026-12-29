@@ -13,27 +13,73 @@ export function buildAsset(THREE) {
     return seed / 4294967296;
   };
 
-  // 1. Stepped Ring-Ridged Coconut Bark Texture
-  const barkCanvas = document.createElement('canvas');
-  barkCanvas.width = 256; barkCanvas.height = 512;
-  const bctx = barkCanvas.getContext('2d');
-  bctx.fillStyle = '#7d6c59';
-  bctx.fillRect(0, 0, 256, 512);
-  for (let y = 0; y < 512; y += 12) {
-    bctx.fillStyle = '#998772';
-    bctx.fillRect(0, y, 256, 4);
-    bctx.fillStyle = '#3d3025';
-    bctx.fillRect(0, y + 8, 256, 3);
-  }
-  for (let i = 0; i < 180; i++) {
-    bctx.fillStyle = rand() > 0.5 ? 'rgba(45,34,25,0.35)' : 'rgba(175,160,142,0.28)';
-    bctx.fillRect(rand() * 256, rand() * 512, 2 + rand() * 6, 3 + rand() * 8);
-  }
-  const barkTex = new THREE.CanvasTexture(barkCanvas);
-  barkTex.wrapS = THREE.RepeatWrapping; barkTex.wrapT = THREE.RepeatWrapping;
-  barkTex.repeat.set(1, 5);
-  barkTex.colorSpace = THREE.SRGBColorSpace;
-  const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.92, metalness: 0.02 });
+  // niyog stem: pale fibrous bark, leaf-scar rings, cracks, lichen, black mould low down, swollen foot
+  const niyog = (() => {
+    let s = 7717;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const W = 512, H = 2048, rings = [];
+    for (let y = 8; y < H; y += 30 + r() * 30) rings.push(y);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const base = g.createLinearGradient(0, 0, 0, H);
+    [[0, '#b7a488'], [0.35, '#d0c8b9'], [0.75, '#cfccc3'], [1, '#908a80']].forEach(([o, col]) => base.addColorStop(o, col));
+    g.fillStyle = base; g.fillRect(0, 0, W, H);
+    const wrap = (x, draw) => { draw(x); draw(x - W); draw(x + W); }; // no seam around the stem
+    const blot = (x, y, rx, ry, rgb, a) => wrap(x, (px) => {
+      g.save(); g.translate(px, y); g.scale(rx / 100, ry / 100);
+      const b = g.createRadialGradient(0, 0, 0, 0, 0, 100);
+      b.addColorStop(0, `rgba(${rgb},${a})`); b.addColorStop(0.6, `rgba(${rgb},${a * 0.7})`); b.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = b; g.fillRect(-100, -100, 200, 200); g.restore();
+    });
+    const fleck = (x, y, w, h, col) => wrap(x, (px) => { g.fillStyle = col; g.beginPath(); g.ellipse(px + w / 2, y + h / 2, w / 2 + 0.3, h / 2 + 0.3, 0, 0, 7); g.fill(); });
+    for (let k = 0; k < 150; k++) blot(r() * W, r() * H, 20 + r() * 90, 14 + r() * 60, ['236,232,222', '150,128,104', '214,204,190'][k % 3], 0.55);
+    for (const y0 of rings) { // old leaf scars
+      const phase = r() * 7, tall = 4 + r() * 6;
+      for (let x = 0; x < W; x += 6) {
+        const y = y0 + Math.sin((x / W) * Math.PI * 4 + phase) * 5 + r() * 3;
+        g.fillStyle = `rgba(96,76,60,${0.3 + r() * 0.45})`; g.fillRect(x, y, 7, tall * (0.5 + r()));
+        g.fillStyle = `rgba(248,242,228,${0.35 + r() * 0.45})`; g.fillRect(x, y - 6 - r() * 4, 7, 4 + r() * 4);
+      }
+    }
+    for (let k = 0; k < 1900; k++) fleck(r() * W, r() * H, 1 + r() * 2.4, 6 + r() * r() * 46, `rgba(48,38,30,${0.3 + r() * 0.55})`); // upright cracks
+    for (let k = 0; k < 110; k++) { // lichen colonies
+      const x = r() * W, y = r() * H, col = k % 3 ? '186,212,188' : '244,244,236';
+      blot(x, y, 8 + r() * 24, 6 + r() * 20, col, 0.6);
+      for (let n = 0; n < 26; n++) fleck(x + (r() - 0.5) * 66, y + (r() - 0.5) * 50, 2 + r() * 6, 2 + r() * 5, `rgba(${col},${0.4 + r() * 0.5})`);
+    }
+    for (let k = 0; k < 170; k++) { // black mould, thickest toward the foot
+      const low = k < 130, x = r() * W, y = low ? H * (1 - 0.28 * r() * r()) : H * r();
+      blot(x, y, 10 + r() * (low ? 56 : 22), 8 + r() * (low ? 26 : 70), '30,28,22', low ? 0.72 : 0.36);
+      for (let n = 0; n < 24; n++) fleck(x + (r() - 0.5) * 80, y + (r() - 0.5) * 70, 1 + r() * 5, 3 + r() * 12, `rgba(26,24,18,${0.4 + r() * 0.5})`);
+    }
+    for (let k = 0; k < 420; k++) fleck(r() * W, H * (0.76 + 0.24 * r()), 3 + r() * 8, 4 + r() * 10, `rgba(214,210,200,${0.35 + r() * 0.5})`); // pale scars showing through
+    const map = new THREE.CanvasTexture(c);
+    map.wrapS = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const mat = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughness: 0.95, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.08 });
+    return (curve, radius) => {
+      const N = 220, M = 28, len = curve.getLength();
+      const geo = new THREE.TubeGeometry(curve, N, 1, M, false), p = geo.attributes.position, uv = geo.attributes.uv;
+      const centre = new THREE.Vector3(), v = new THREE.Vector3();
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, y = (1 - t) * H;
+        curve.getPointAt(t, centre);
+        let ridge = 0;
+        for (const ry of rings) ridge = Math.max(ridge, 1 - Math.abs(y - ry) / 9);
+        const foot = 1 + 1.05 * Math.pow(Math.max(0, 1 - (t * len) / 0.85), 2.2);
+        for (let j = 0; j <= M; j++) {
+          const k = i * (M + 1) + j, a = (j / M) * Math.PI * 2;
+          const rough = 1 + 0.018 * Math.sin(a * 7 + t * 90) + 0.012 * Math.sin(a * 13 - t * 41);
+          v.fromBufferAttribute(p, k).sub(centre).multiplyScalar(radius * (0.9 - 0.4 * t) * foot * rough * (1 + 0.035 * ridge)).add(centre);
+          p.setXYZ(k, v.x, v.y, v.z);
+          uv.setXY(k, j / M, t);
+        }
+      }
+      geo.computeVertexNormals();
+      const trunk = new THREE.Mesh(geo, mat);
+      trunk.castShadow = true; trunk.receiveShadow = true;
+      return trunk;
+    };
+  })();
 
   // 2. Dense Fibrous Root Ball (matching image_2ec501.png)
   const rootGroup = new THREE.Group();
@@ -73,23 +119,7 @@ export function buildAsset(THREE) {
     new THREE.Vector3(0.18, 4.05, 0.04),
     new THREE.Vector3(0.05, 5.10, 0)
   ]);
-  const trunkGeo = new THREE.TubeGeometry(curve, 52, 0.16, 10, false);
-  const pos = trunkGeo.attributes.position;
-  const v = new THREE.Vector3();
-  const cPt = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const t = Math.min(1, Math.max(0, v.y / 5.10));
-    curve.getPointAt(t, cPt);
-    const ringWave = 1.0 + 0.085 * ((t * 36) % 1);
-    const taper = (1.26 - t * 0.66) * ringWave;
-    v.sub(cPt).multiplyScalar(taper).add(cPt);
-    pos.setXYZ(i, v.x, v.y, v.z);
-  }
-  trunkGeo.computeVertexNormals();
-  const trunk = new THREE.Mesh(trunkGeo, barkMat);
-  trunk.castShadow = true; trunk.receiveShadow = true;
-  grp.add(trunk);
+  grp.add(niyog(curve, 0.16));
 
   // 4. Lush Feathery Pinnate Fronds with Golden-Tipped Highlights (image_2ec4ca.jpg)
   const makeFrondTex = (goldenTip = false) => {
