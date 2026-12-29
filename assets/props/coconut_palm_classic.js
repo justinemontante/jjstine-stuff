@@ -52,7 +52,7 @@ export function buildAsset(THREE) {
       blot(x, y, 10 + r() * (low ? 56 : 22), 8 + r() * (low ? 26 : 70), '30,28,22', low ? 0.72 : 0.36);
       for (let n = 0; n < 24; n++) fleck(x + (r() - 0.5) * 80, y + (r() - 0.5) * 70, 1 + r() * 5, 3 + r() * 12, `rgba(26,24,18,${0.4 + r() * 0.5})`);
     }
-    for (let k = 0; k < 420; k++) fleck(r() * W, H * (0.76 + 0.24 * r()), 3 + r() * 8, 4 + r() * 10, `rgba(214,210,200,${0.35 + r() * 0.5})`); // pale scars showing through
+    for (let k = 0; k < 420; k++) fleck(r() * W, H * (0.76 + 0.24 * r()), 5 + r() * 18, 2 + r() * 6, `rgba(204,200,190,${0.25 + r() * 0.45})`); // pale scars showing through
     const map = new THREE.CanvasTexture(c);
     map.wrapS = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
     const mat = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughness: 0.95, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.08 });
@@ -81,35 +81,86 @@ export function buildAsset(THREE) {
     };
   })();
 
-  // 2. Dense Fibrous Root Ball (matching image_2ec501.png)
-  const rootGroup = new THREE.Group();
-  const rootCore = new THREE.Mesh(
-    new THREE.SphereGeometry(0.36, 12, 10),
-    new THREE.MeshStandardMaterial({ color: '#5c4938', roughness: 0.96 })
-  );
-  rootCore.scale.set(1.1, 0.72, 1.1);
-  rootCore.position.y = 0.14;
-  rootCore.castShadow = true; rootCore.receiveShadow = true;
-  rootGroup.add(rootCore);
-  const rootStrands = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.008, 0.018, 0.36, 4),
-    new THREE.MeshStandardMaterial({ color: '#8a7660', roughness: 0.95 }),
-    68
-  );
-  const rd = new THREE.Object3D();
-  for (let i = 0; i < 68; i++) {
-    const a = rand() * Math.PI * 2;
-    const rad = 0.16 + rand() * 0.24;
-    rd.position.set(Math.cos(a) * rad, 0.06 + rand() * 0.16, Math.sin(a) * rad);
-    rd.rotation.set((rand() - 0.5) * 1.4, a, (rand() - 0.5) * 1.4);
-    const sc = 0.7 + rand() * 0.7;
-    rd.scale.set(sc, sc, sc);
-    rd.updateMatrix();
-    rootStrands.setMatrixAt(i, rd.matrix);
-  }
-  rootStrands.instanceMatrix.needsUpdate = true;
-  rootGroup.add(rootStrands);
-  grp.add(rootGroup);
+  // niyog roots: a dark knobby collar with a thick fringe of roots running into the soil
+  const niyogRoots = (cx, R0) => {
+    let s = 3391;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const out = new THREE.Group();
+    const skin = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
+    const bins = [skin('#5e514b'), skin('#5f2b21'), skin('#241a16'), skin('#83716a')].map((mat) => ({ mat, pos: [], nor: [], idx: [] }));
+    const put = (bin, geo) => {
+      const base = bin.pos.length / 3;
+      bin.pos.push(...geo.attributes.position.array); bin.nor.push(...geo.attributes.normal.array);
+      for (const i of geo.index.array) bin.idx.push(base + i);
+      geo.dispose();
+    };
+    const root = (bin, a, y0, start, reach, thick, lift) => { // leaves the collar, bends down, creeps along the soil
+      const side = (r() - 0.5) * 0.5;
+      const at = (d, y, turn) => { const w = turn + (r() - 0.5) * 0.09 / d; return new THREE.Vector3(cx + Math.cos(a + w) * d, y, Math.sin(a + w) * d); }; // crooked, never ruler-straight
+      const curve = new THREE.CatmullRomCurve3([
+        at(start, y0, 0), at(start + reach * 0.35, y0 * (0.7 + r() * 0.3) + lift, side * 0.25),
+        at(start + reach * 0.7, y0 * 0.3 + r() * 0.02, side * (0.2 + r() * 0.4)), at(start + reach, 0.006 + r() * 0.012, side * r())
+      ]);
+      const N = 9, M = 5, geo = new THREE.TubeGeometry(curve, N, thick, M), p = geo.attributes.position, c = new THREE.Vector3();
+      for (let i = 0; i <= N; i++) {
+        curve.getPointAt(i / N, c);
+        const k = 1 - 0.65 * (i / N) * (i / N);
+        for (let j = 0; j <= M; j++) { const n = i * (M + 1) + j; p.setXYZ(n, c.x + (p.getX(n) - c.x) * k, c.y + (p.getY(n) - c.y) * k, c.z + (p.getZ(n) - c.z) * k); }
+      }
+      put(bin, geo);
+      const tip = new THREE.SphereGeometry(thick * 0.36, 5, 4), end = curve.getPointAt(1);
+      tip.translate(end.x, end.y, end.z); put(bin, tip);
+    };
+    for (let i = 0; i < 300; i++) { // crowded stubby young roots just under the stem
+      const a = r() * Math.PI * 2, y0 = 0.05 + r() * 0.11;
+      root(bins[i % 5 === 0 ? 3 : i % 7 === 0 ? 1 : 0], a, y0, R0 * (1.02 + (0.16 - y0) * 1.6), 0.07 + r() * 0.13, 0.011 + r() * 0.009, 0.012);
+    }
+    for (let i = 0; i < 130; i++) { // long reddish roots
+      const a = r() * Math.PI * 2;
+      root(bins[i % 4 === 0 ? 2 : 1], a, 0.04 + r() * 0.08, R0 * 1.15, 0.2 + r() * r() * 0.5, 0.008 + r() * 0.007, 0.01);
+    }
+    for (let i = 0; i < 240; i++) { // fine dark rootlets
+      const a = r() * Math.PI * 2;
+      root(bins[2], a, 0.015 + r() * 0.05, R0 * (1.2 + r() * 0.3), 0.15 + r() * 0.55, 0.0028 + r() * 0.0028, r() * 0.012);
+    }
+    for (const bin of bins) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(bin.pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(bin.nor, 3));
+      geo.setIndex(bin.idx);
+      const mesh = new THREE.Mesh(geo, bin.mat);
+      mesh.castShadow = mesh.receiveShadow = true;
+      out.add(mesh);
+    }
+    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#2a211c'; g.fillRect(0, 0, 512, 128);
+    for (let k = 0; k < 900; k++) { g.fillStyle = ['#15100d', '#4a3a31', '#6b574b', '#5a2a1e'][k % 4]; g.fillRect(r() * 512, r() * 128, 2 + r() * 5, 4 + r() * 16); }
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping;
+    const ring = new THREE.LatheGeometry([[1.38, 0], [1.3, 0.06], [1.14, 0.13], [0.9, 0.2]].map(([k, y]) => new THREE.Vector2(R0 * k, y)), 56);
+    const p = ring.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.05 * Math.sin(a * 17 + p.getY(i) * 60) + 0.03 * Math.sin(a * 29);
+      p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
+    }
+    ring.computeVertexNormals();
+    const collar = new THREE.Mesh(ring, new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 3, roughness: 0.95, side: THREE.DoubleSide }));
+    collar.position.x = cx; collar.castShadow = collar.receiveShadow = true;
+    out.add(collar);
+    const d = document.createElement('canvas'); d.width = d.height = 256;
+    const q = d.getContext('2d');
+    const fade = q.createRadialGradient(128, 128, 30, 128, 128, 128);
+    fade.addColorStop(0, 'rgba(38,26,19,1)'); fade.addColorStop(0.66, 'rgba(52,36,25,.88)'); fade.addColorStop(1, 'rgba(80,58,40,0)');
+    q.fillStyle = fade; q.fillRect(0, 0, 256, 256);
+    for (let k = 0; k < 500; k++) { const a = r() * Math.PI * 2, m = r() * 112; q.fillStyle = k % 3 ? 'rgba(30,20,14,.6)' : 'rgba(176,156,128,.55)'; q.fillRect(128 + Math.cos(a) * m, 128 + Math.sin(a) * m, 1 + r() * 3, 1 + r() * 3); }
+    const dirt = new THREE.CanvasTexture(d); dirt.colorSpace = THREE.SRGBColorSpace;
+    const soil = new THREE.Mesh(new THREE.CircleGeometry(R0 * 3, 40), new THREE.MeshStandardMaterial({ map: dirt, transparent: true, depthWrite: false, roughness: 1 }));
+    soil.rotation.x = -Math.PI / 2; soil.position.set(cx, 0.004, 0); soil.receiveShadow = true;
+    out.add(soil);
+    return out;
+  };
+  grp.add(niyogRoots(0, 0.3));
+  for (let i = 0; i < 68 * 6; i++) rand(); // keeps the fronds where they were
 
   // 3. 3D Ring-Ridged Curved Trunk (real stepped ridges along curve)
   const curve = new THREE.CatmullRomCurve3([
