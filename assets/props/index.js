@@ -1,5 +1,6 @@
 // Auto-generated
 import * as propBanana from './banana_tree.js';
+import * as sagingV2 from './banana_tree_saging.js';
 import * as prop0 from './barney_coach_bus.js';
 import * as prop1 from './bicycle_lane_buffer_road.js';
 import * as prop2 from './black_red_ebike.js';
@@ -120,5 +121,6 @@ export const CUSTOM_PROPS = [
   { id: prop55.ASSET_META?.id || 'turn_lane_markings_road', label: prop55.ASSET_META?.label || 'turn_lane_markings_road', category: prop55.ASSET_META?.category || 'furniture', buildAsset: prop55.buildAsset },
   { id: prop56.ASSET_META?.id || 'victory_liner_coach_bus', label: prop56.ASSET_META?.label || 'victory_liner_coach_bus', category: prop56.ASSET_META?.category || 'furniture', buildAsset: prop56.buildAsset },
   { id: prop57.ASSET_META?.id || 'yellow_school_bus', label: prop57.ASSET_META?.label || 'yellow_school_bus', category: prop57.ASSET_META?.category || 'furniture', buildAsset: prop57.buildAsset },
+  { id: sagingV2.ASSET_META.id, label: sagingV2.ASSET_META.label, category: sagingV2.ASSET_META.category, buildAsset: sagingV2.buildAsset },
   ...PINOY_BAHAY_PROPS
 ];
