@@ -12690,14 +12690,77 @@ function buildAsset(THREE) {
       finger([c.clone().addScaledVector(o, 0.03), c.clone().addScaledVector(o, reach * 0.75).add(V(0, -0.02, 0)), c.clone().addScaledVector(o, reach).add(V(0, 0.07, 0)), c.clone().addScaledVector(o, reach * 0.98).add(V(0, 0.18 - h * 0.012, 0))], 0.036 - h * 0.002, fruit[(i + h) % 2]);
     }
   }
-  const bud = V(0.08, 1.28, 0.8), petal = std({ color: '#7a2440', roughness: 0.55 });
-  const prof = [[0, -0.42], [0.03, -0.32], [0.09, -0.16], [0.13, 0.06], [0.08, 0.16], [0.02, 0.2]].map(([x, y]) => new THREE.Vector2(x, y));
-  add(new THREE.LatheGeometry(prof, 24), petal).position.copy(bud);
-  const bract = [petal, std({ color: '#8d2f45', roughness: 0.5 }), std({ color: '#642042', roughness: 0.55 })];
-  for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 4; i++) {
-    const start = i * Math.PI / 2 + ring * 0.8, top = 0.19 - ring * 0.07;
-    const pts = [[0.002, -0.46 + ring * 0.03], [0.045, -0.36 + ring * 0.04], [0.11 - ring * 0.006, -0.2 + ring * 0.035], [0.135 - ring * 0.012, top - 0.12], [0.1, top - 0.04], [0.035, top]].map(([x, y]) => new THREE.Vector2(x * (1 + ring * 0.04), y));
-    add(new THREE.LatheGeometry(pts, 8, start, 1.75), bract[(ring + i) % 3]).position.copy(bud);
+  // puso ng saging: ringed stalk, dried florets, layered pointed bracts with two lifted open
+  const neckY = 1.24, axis = V(0.08, neckY, 0.8);
+  const rachis = new THREE.CatmullRomCurve3([stem.getPoint(0.8), stem.getPoint(0.9), V(0.08, 1.45, 0.8), V(0.08, neckY - 0.02, 0.8)]);
+  add(new THREE.TubeGeometry(rachis, 32, 0.043, 12), std({ color: '#9aa63c', roughness: 0.6 }));
+  const scar = [std({ color: '#5b3b22', roughness: 0.9 }), std({ color: '#8a6a2e', roughness: 0.85 })];
+  for (let i = 0; i < 17; i++) {
+    const u = 0.04 + i * 0.056, q = rachis.getPointAt(u);
+    const ring = add(new THREE.TorusGeometry(0.042 + rnd() * 0.008, 0.006 + rnd() * 0.007, 6, 20), scar[i % 3 ? 0 : 1]); ring.position.copy(q);
+    ring.quaternion.setFromUnitVectors(V(0, 0, 1), rachis.getTangentAt(u)); ring.rotateX((rnd() - 0.5) * 0.3); ring.rotateY((rnd() - 0.5) * 0.3);
+  }
+  const husk = std({ color: '#3f2b1b', roughness: 1 });
+  for (let i = 0; i < 46; i++) { // shrivelled flowers left under the last hand
+    const a = i * 2.4, q = rachis.getPointAt(rnd() * 0.3), o = V(Math.cos(a), 0, Math.sin(a)), L = 0.05 + rnd() * 0.06;
+    tube([q.clone().addScaledVector(o, 0.035), q.clone().addScaledVector(o, 0.08).add(V(0, -L * 0.3, 0)), q.clone().addScaledVector(o, 0.07 + rnd() * 0.03).add(V(0, -L, 0))], 0.005 + rnd() * 0.004, husk);
+  }
+
+  const skin = (stops, line, glow) => {
+    const map = tex(256, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let x = 2; x < w; x += 5) { g.strokeStyle = rnd() > 0.45 ? line : 'rgba(40,5,25,.28)'; g.lineWidth = 1 + rnd() * 1.6; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + rnd() * 6 - 3, h / 2, x + rnd() * 4 - 2, h); g.stroke(); }
+      for (const [x0, x1] of [[0, 22], [w, w - 22]]) { const e = g.createLinearGradient(x0, 0, x1, 0); e.addColorStop(0, 'rgba(30,0,18,.55)'); e.addColorStop(1, 'rgba(30,0,18,0)'); g.fillStyle = e; g.fillRect(Math.min(x0, x1), 0, 22, h); }
+      for (let i = 0; i < 26; i++) { const x = rnd() * w, y = h * (0.15 + rnd() * 0.6), r = 14 + rnd() * 34, b = g.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, 'rgba(225,215,235,.16)'); b.addColorStop(1, 'rgba(225,215,235,0)'); g.fillStyle = b; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    });
+    return (side) => { const m = std({ map, roughness: 0.5, side }); m.emissiveIntensity = glow; return m; };
+  };
+  const outer = [
+    skin([[0, '#8a2233'], [0.16, '#6d3450'], [0.45, '#80607a'], [0.75, '#66405c'], [1, '#4c1226']], 'rgba(235,215,240,.22)', 0.2),
+    skin([[0, '#7e1e30'], [0.2, '#5c2a48'], [0.5, '#6e4f6c'], [0.8, '#593250'], [1, '#430f22']], 'rgba(225,205,235,.2)', 0.2),
+  ].map((f) => f(THREE.FrontSide));
+  const inner = skin([[0, '#d9a441'], [0.14, '#b0242f'], [0.6, '#8f1426'], [1, '#5e0d1c']], 'rgba(255,150,120,.25)', 0.3)(THREE.BackSide);
+  const shape = [[0, 0.052], [0.08, 0.108], [0.2, 0.162], [0.36, 0.186], [0.52, 0.168], [0.68, 0.124], [0.82, 0.074], [0.93, 0.031], [1, 0.002]];
+  const radius = (u) => { let k = 1; while (k < shape.length - 1 && shape[k][0] < u) k++; const [a, ra] = shape[k - 1], [b, rb] = shape[k]; return ra + (rb - ra) * Math.min(1, (u - a) / (b - a)); };
+  // one bract: a pointed petal wrapped on the bud, optionally peeled open from its base
+  const bract = (angle, halfW, length, lift, open, mat) => {
+    const U = 26, C = 12, pos = [], uv = [], idx = [], hingeR = radius(0.1) + lift;
+    for (let r = 0; r <= U; r++) {
+      const u = r / U, w = halfW * Math.pow(Math.max(0, 1 - Math.pow(u, 2.6)), 0.75);
+      for (let c = 0; c <= C; c++) {
+        const v = (c / C) * 2 - 1, th = angle + v * w;
+        const rad = radius(u) + lift * Math.min(1, u * 5) + 0.006 * (1 - v * v), side = Math.sin(v * w) * rad;
+        let out = Math.cos(v * w) * rad, y = -u * length;
+        if (open && u > 0.1) { // peel back from the base so the red inside faces out, tip curling
+          const t = (u - 0.1) / 0.9, a = open * Math.min(1, t * 2.6) + open * 0.3 * t * t * t;
+          const dr = out - hingeR, dy = y + 0.1 * length;
+          out = hingeR + dr * Math.cos(a) - dy * Math.sin(a); y = -0.1 * length + dr * Math.sin(a) + dy * Math.cos(a);
+        }
+        const ca = Math.cos(angle), sa = Math.sin(angle);
+        pos.push(axis.x + ca * out - sa * side, axis.y + y, axis.z + sa * out + ca * side); uv.push(c / C, 1 - u);
+      }
+    }
+    for (let r = 0; r < U; r++) for (let c = 0; c < C; c++) { const a = r * (C + 1) + c, b = a + C + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    add(g, mat); add(g, inner);
+  };
+  const core = shape.slice().reverse().map(([u, r]) => new THREE.Vector2(r * 0.93, -u * 0.7));
+  add(new THREE.LatheGeometry(core, 32), outer[1]).position.copy(axis);
+  for (let i = 0; i < 4; i++) bract(i * Math.PI / 2 + 0.5, 1.05, 0.72, 0.002, 0, outer[1]);
+  for (let i = 0; i < 4; i++) bract(i * Math.PI / 2 + 1.3, 0.95, 0.66 - (i % 2) * 0.05, 0.01, 0, outer[0]);
+  for (let i = 0; i < 3; i++) bract(i * Math.PI * 2 / 3 + 2.1, 0.82, 0.54 - i * 0.04, 0.018, 0, outer[i % 2]);
+  bract(0.45, 0.7, 0.5, 0.028, 0.5, outer[0]);
+  bract(2.6, 0.72, 0.36, 0.026, 2.25, outer[1]);
+  bract(1.7, 0.6, 0.34, 0.032, 2.3, outer[0]); // front one curled right back, red side showing
+
+  const collar = std({ color: '#b9b23c', roughness: 0.55 });
+  add(new THREE.CylinderGeometry(0.047, 0.056, 0.07, 20), collar).position.set(axis.x, neckY + 0.012, axis.z);
+  const floret = std({ color: '#f1dc8c', roughness: 0.5 }), floretTip = std({ color: '#c4722c' });
+  for (const [center, drop] of [[0.45, 0.1], [2.6, 0.085]]) for (let i = 0; i < 9; i++) { // little flowers tucked under the lifted bracts
+    const th = center + (i - 4) * 0.13, o = V(Math.cos(th), 0, Math.sin(th));
+    const a = V(axis.x, neckY - drop, axis.z).addScaledVector(o, 0.12), b = a.clone().addScaledVector(o, 0.06).add(V(0, -0.02, 0)), c = a.clone().addScaledVector(o, 0.08).add(V(0, -0.1, 0));
+    tube([a, b, c], 0.011, floret); add(new THREE.SphereGeometry(0.013, 8, 8), floretTip).position.copy(c);
   }
   return grp;
 }
@@ -12874,4 +12937,4 @@ window.__triggerDoubleTake = () => {
 };
 </script>
 </body>
-</html>
+</html>
