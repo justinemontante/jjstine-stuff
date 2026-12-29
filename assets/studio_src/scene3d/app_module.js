@@ -1167,13 +1167,15 @@ function buildAsset(THREE) {
       const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
       const soft = (x, y, rx, ry, rgb, a) => { g.save(); g.translate(x, y); g.scale(rx / 100, ry / 100); const b = g.createRadialGradient(0, 0, 0, 0, 0, 100); b.addColorStop(0, `rgba(${rgb},${a})`); b.addColorStop(0.6, `rgba(${rgb},${a * 0.7})`); b.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = b; g.fillRect(-100, -100, 200, 200); g.restore(); };
       for (let k = 0; k < 14; k++) soft(tr() * w, tr() * h, 14 + tr() * 40, 120 + tr() * 260, k % 2 ? '214,224,96' : '62,104,24', 0.55);
-      for (let k = 0; k < 420; k++) { g.fillStyle = tr() > 0.5 ? 'rgba(235,245,160,.16)' : 'rgba(40,62,10,.18)'; g.fillRect(tr() * w, tr() * h, 1 + tr() * 2.5, 40 + tr() * 220); }
+      for (let k = 0; k < 420; k++) { g.fillStyle = tr() > 0.5 ? 'rgba(235,245,160,.09)' : 'rgba(40,62,10,.1)'; g.fillRect(tr() * w, tr() * h, 1 + tr() * 2.5, 40 + tr() * 220); }
       for (let k = 0; k < 9; k++) soft(tr() * w, h * (0.2 + tr() * 0.8), 8 + tr() * 22, 80 + tr() * 230, '132,58,24', 0.75);
       for (let k = 0; k < bruises; k++) {
         const x = tr() * w, y = tr() * h; soft(x, y, 18 + tr() * 36, 40 + tr() * 90, '74,44,20', 0.6);
         for (let n = 0; n < 46; n++) oval(x + (tr() - 0.5) * 80, y + (tr() - 0.5) * 190, 1 + tr() * 5, 2 + tr() * 12, `rgba(${tr() > 0.5 ? '42,26,14' : '92,56,26'},${0.4 + tr() * 0.45})`);
       }
-      for (const [x0, x1] of [[0, 46], [w, w - 46]]) { const e = g.createLinearGradient(x0, 0, x1, 0); e.addColorStop(0, 'rgba(48,24,14,.95)'); e.addColorStop(0.4, 'rgba(140,56,30,.75)'); e.addColorStop(1, 'rgba(140,56,30,0)'); g.fillStyle = e; g.fillRect(Math.min(x0, x1), 0, 46, h); }
+      for (let k = 0; k < 4; k++) soft(tr() * w, tr() * h, 18 + tr() * 34, 110 + tr() * 210, '38,22,10', 0.85);
+      for (let k = 0; k < 700; k++) oval(tr() * w, tr() * h, 0.8 + tr() * 2.4, 1 + tr() * 4, `rgba(66,36,16,${0.3 + tr() * 0.5})`);
+      for (const [x0, x1] of [[0, 46], [w, w - 46]]) { const e = g.createLinearGradient(x0, 0, x1, 0); e.addColorStop(0, 'rgba(48,24,14,.7)'); e.addColorStop(0.35, 'rgba(140,56,30,.4)'); e.addColorStop(1, 'rgba(140,56,30,0)'); g.fillStyle = e; g.fillRect(Math.min(x0, x1), 0, 46, h); }
       const tipG = g.createLinearGradient(0, 0, 0, 90); tipG.addColorStop(0, 'rgba(120,82,42,.95)'); tipG.addColorStop(1, 'rgba(120,82,42,0)'); g.fillStyle = tipG; g.fillRect(0, 0, w, 90);
     }) });
     m.emissiveIntensity = 0.2; return m;
@@ -1188,6 +1190,23 @@ function buildAsset(THREE) {
     for (let k = 0; k < 240; k++) { g.fillStyle = ['rgba(196,166,116,.5)', 'rgba(78,52,30,.45)', 'rgba(140,96,54,.5)', 'rgba(48,32,22,.35)'][k % 4]; g.fillRect(tr() * w, tr() * h, 1 + tr() * 5, 30 + tr() * 180); }
   }) });
   paper.emissiveIntensity = 0.18;
+  const deadSkin = (base, light, dark) => {
+    const m = std({ roughness: 0.82, flatShading: true, map: tex(512, 512, (g, w, h) => {
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 16; k++) { const x = tr() * w, r = 16 + tr() * 50, b = g.createLinearGradient(x - r, 0, x + r, 0), c = k % 2 ? light : dark; b.addColorStop(0, `rgba(${c},0)`); b.addColorStop(0.5, `rgba(${c},.5)`); b.addColorStop(1, `rgba(${c},0)`); g.fillStyle = b; g.fillRect(x - r, 0, r * 2, h); }
+      for (let y = -20; y < h + 90; y += 5) { g.strokeStyle = `rgba(${tr() > 0.5 ? light : dark},${0.18 + tr() * 0.3})`; g.lineWidth = 1 + tr() * 2; g.beginPath(); g.moveTo(0, y); g.quadraticCurveTo(w * 0.5, y - 26 + tr() * 8, w, y - 74 + tr() * 10); g.stroke(); }
+      for (let k = 0; k < 40; k++) { const x = tr() * w, y = tr() * h, r = 8 + tr() * 46, b = g.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, k % 3 ? `rgba(${dark},.5)` : 'rgba(110,52,26,.55)'); b.addColorStop(1, `rgba(${dark},0)`); g.fillStyle = b; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      for (let k = 0; k < 500; k++) { g.fillStyle = `rgba(${dark},${0.2 + tr() * 0.45})`; g.fillRect(tr() * w, tr() * h, 1 + tr() * 5, 1 + tr() * 2.5); }
+      g.fillStyle = `rgba(${light},.55)`; g.fillRect(0, 0, 9, h);
+      const e = g.createLinearGradient(w - 60, 0, w, 0); e.addColorStop(0, `rgba(${dark},0)`); e.addColorStop(1, `rgba(${dark},.6)`); g.fillStyle = e; g.fillRect(w - 60, 0, 60, h);
+    }) });
+    m.emissiveIntensity = 0.16; return m;
+  };
+  const dead = [
+    deadSkin('#9c8a73', '214,200,176', '62,48,36'),
+    deadSkin('#85644a', '188,150,116', '52,32,22'),
+    deadSkin('#ab9273', '226,208,178', '84,60,40'),
+  ];
   const leafTex = (base, vein, edge) => tex(256, 512, (g, w, h) => {
     g.fillStyle = base; g.fillRect(0, 0, w, h);
     for (let y = -100; y < h; y += 5) { g.strokeStyle = rnd() > 0.5 ? 'rgba(255,255,200,.13)' : 'rgba(0,40,0,.14)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, y + 60); g.lineTo(0, y); g.moveTo(w / 2, y + 60); g.lineTo(w, y); g.stroke(); }
@@ -1195,7 +1214,7 @@ function buildAsset(THREE) {
     g.fillStyle = vein; g.fillRect(w / 2 - 5, 0, 10, h);
   });
   const greens = [leafTex('#3f8f2a', '#cbd98a', '#6f8a22'), leafTex('#57a632', '#dbe39a', '#8a9a28'), leafTex('#35761f', '#b9cc7a', '#8a7a25')].map((map) => std({ map, roughness: 0.55 }));
-  const dry = std({ map: leafTex('#8d6a3c', '#b79a64', '#5a3d22'), roughness: 0.95 });
+  const dry = dead[1];
   const stalkMat = std({ color: '#8fae45' });
 
   // blade follows a curve; torn into strips like real banana leaves
@@ -1227,6 +1246,18 @@ function buildAsset(THREE) {
   };
   const tube = (pts, r, mat, parent = grp) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, r, 10), mat, parent);
 
+  const taper = (curve, r0, r1, mat, parent = grp, sink = 0) => { // smooth stalk that thins toward its end
+    const N = 40, M = 14, g = new THREE.TubeGeometry(curve, N, 1, M), p = g.attributes.position;
+    for (let i = 0; i <= N; i++) { const u = i / N, m = curve.getPointAt(u), r = (r0 + (r1 - r0) * u) * (sink && u < sink ? 0.12 + 0.88 * Math.sin((u / sink) * Math.PI / 2) : 1);
+      for (let j = 0; j <= M; j++) { const x = i * (M + 1) + j; p.setXYZ(x, m.x + (p.getX(x) - m.x) * r, m.y + (p.getY(x) - m.y) * r, m.z + (p.getZ(x) - m.z) * r); } }
+    return add(g, mat, parent);
+  };
+  const petiole = std({ roughness: 0.38, map: tex(512, 64, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#9aaa36'); gr.addColorStop(0.45, '#78992e'); gr.addColorStop(1, '#6c9530'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let y = 1; y < h; y += 4) { g.fillStyle = y % 8 < 4 ? 'rgba(235,245,160,.14)' : 'rgba(30,55,8,.16)'; g.fillRect(0, y, w, 1.5); }
+    for (let k = 0; k < 90; k++) { g.fillStyle = 'rgba(74,44,18,.4)'; g.fillRect(rnd() * w * 0.4, rnd() * h, 2 + rnd() * 7, 1 + rnd() * 2); }
+  }) }), midrib = std({ color: '#a3bb55', roughness: 0.45 });
+
   const plant = (parent, H, full) => {
     const s = H / 3;
     const girth = (y) => s * (0.19 - 0.08 * (y / H) + 0.075 * Math.pow(Math.max(0, 1 - y / (0.42 * s)), 2));
@@ -1237,7 +1268,7 @@ function buildAsset(THREE) {
       for (let c = 0; c <= C; c++) edge.push(1 - 0.24 * Math.pow(Math.abs((c / C) * 2 - 1), 1.4) - (ragged ? tr() * 0.22 : 0));
       const at = (u, v, c) => {
         const y = u * top * edge[c], th = angle + v * halfArc * (1 - 0.3 * u * u);
-        const r = girth(y) + off * (1 - 0.45 * v * v) + 0.0025 * s * Math.sin(v * 19) + peel * s * Math.pow(Math.max(0, u - 0.68) / 0.32, 2);
+        const r = girth(y) + off * (1 - 0.45 * v * v) + 0.0008 * s * Math.sin(v * 19) + peel * s * Math.pow(Math.max(0, u - 0.68) / 0.32, 2);
         return V(Math.cos(th) * r, y, Math.sin(th) * r);
       };
       for (let r = 0; r <= R; r++) for (let c = 0; c <= C; c++) { const q = at(r / R, (c / C) * 2 - 1, c); pos.push(q.x, q.y, q.z); uv.push(c / C, r / R); }
@@ -1247,23 +1278,16 @@ function buildAsset(THREE) {
       add(g, mat, parent);
       return at(1, 0, C / 2);
     };
-    const hang = (from, angle, len, width) => { // torn dry strip drooping from a sheath
-      const o = V(Math.cos(angle), 0, Math.sin(angle)), side = V(-o.z, 0, o.x);
-      const c = new THREE.CatmullRomCurve3([from, from.clone().addScaledVector(o, 0.07 * s).add(V(0, -0.02 * s, 0)), from.clone().addScaledVector(o, 0.1 * s).add(V(0, -len * 0.5, 0)), from.clone().addScaledVector(o, 0.08 * s + tr() * 0.07 * s).addScaledVector(side, (tr() - 0.5) * 0.12 * s).add(V(0, -Math.min(len, from.y - 0.03), 0))]);
-      blade(c, width * s, dry, side, parent, 2);
-    };
     const count = full ? 11 : 6;
     for (let i = 0; i < count; i++) { // older (outer) sheaths are shorter
       const u = i / (count - 1), a = i * 2.39996 + 0.4;
-      const tipAt = sheath(a, 1.05 + tr() * 0.45, H * (0.34 + 0.63 * u), s * (0.004 + (1 - u) * 0.03), 0.035 * (1 - u), skins[i % 3], false);
-      if (i < count - 3) { hang(tipAt, a, (0.35 + tr() * 0.6) * s, 0.016 + tr() * 0.016); if (i % 3 === 1) hang(tipAt, a + 0.35, (0.2 + tr() * 0.35) * s, 0.011); }
+      sheath(a, 1.3 + tr() * 0.4, H * (0.45 + 0.52 * u), s * (0.002 + (1 - u) * 0.011), 0, skins[i % 3], false);
     }
-    for (let i = 0; i < (full ? 5 : 2); i++) { // papery dead sheaths peeling off the lower stem
+    for (let i = 0; i < (full ? 3 : 1); i++) { // papery dead sheaths peeling off the lower stem
       const a = i * 2.1 + 1.9, top = H * (0.14 + tr() * 0.34);
-      const tipAt = sheath(a, 0.28 + tr() * 0.32, top, s * (0.037 + tr() * 0.008), 0.05 + tr() * 0.06, paper, true);
-      hang(tipAt, a, (0.2 + tr() * 0.3) * s, 0.012 + tr() * 0.014);
+      sheath(a, 0.28 + tr() * 0.32, top, s * (0.016 + tr() * 0.006), 0.025 + tr() * 0.03, paper, true);
     }
-    if (full) { // soil, roots, an old cut sheath and leaf litter at the foot
+    if (full) { // soil, roots and an old cut sheath at the foot
       const soil = std({ color: '#4a3524', roughness: 1 });
       add(new THREE.SphereGeometry(0.46, 32, 12), soil, parent).scale.set(1, 0.11, 1);
       for (let i = 0; i < 22; i++) {
@@ -1271,53 +1295,92 @@ function buildAsset(THREE) {
         tube([o.clone().multiplyScalar(r0).add(V(0, 0.1 + tr() * 0.07, 0)), o.clone().multiplyScalar(r0 + 0.08).add(V(0, 0.07, 0)), o.clone().multiplyScalar(r0 + 0.13 + tr() * 0.14).add(V(0, 0.015, 0))], 0.008 + tr() * 0.01, i % 3 ? soil : paper, parent);
       }
       sheath(1.0, 0.55, H * 0.13, s * 0.06, 0.05, skins[2], true);
-      for (let i = 0; i < 34; i++) {
-        const a = tr() * 6.28, d = 0.26 + tr() * 0.6, b = a + (tr() - 0.5) * 3, L = 0.24 + tr() * 0.32, y = 0.02 + tr() * 0.035;
-        const from = V(Math.cos(a) * d, y, Math.sin(a) * d), to = from.clone().add(V(Math.cos(b) * L, 0, Math.sin(b) * L));
-        blade(new THREE.QuadraticBezierCurve3(from, from.clone().lerp(to, 0.5).add(V(0, 0.03 + tr() * 0.05, 0)), to), 0.012 + tr() * 0.028, i % 2 ? dry : paper, V(-Math.sin(b), 0, Math.cos(b)), parent, 1);
-      }
     }
     const n = full ? 11 : 6;
     for (let i = 0; i < n; i++) {
       const a = i * 2.39996, tier = i / n, out = V(Math.cos(a), 0, Math.sin(a)), side = V(-out.z, 0, out.x);
-      const base = V(out.x * 0.05, H - 0.35 * s + tier * 0.35 * s, out.z * 0.05);
-      const neck = base.clone().addScaledVector(out, (0.55 - tier * 0.25) * s).add(V(0, (0.45 + tier * 0.6) * s, 0));
-      tube([base, base.clone().lerp(neck, 0.5).add(V(0, 0.14 * s, 0)), neck], 0.035 * s, stalkMat, parent);
+      const at = (r, y) => V(out.x * r * s, y, out.z * r * s);
+      const neck = at(0.6 - tier * 0.27, H + (0.1 + tier * 0.62) * s);
+      const stalk = new THREE.CubicBezierCurve3(at(0.02, H - (0.85 - tier * 0.5) * s), at(0.09, H - (0.3 - tier * 0.4) * s), at(0.26 - tier * 0.1, H + (0.0 + tier * 0.45) * s), neck);
+      taper(stalk, 0.08 * s, 0.03 * s, petiole, parent, 0.45);
       const reach = (1.9 - tier * 0.85) * s, rise = (-0.55 + tier * 1.8) * s;
-      const c = new THREE.QuadraticBezierCurve3(neck, neck.clone().addScaledVector(out, reach * 0.55).add(V(0, 0.55 * s + rise * 0.5, 0)), neck.clone().addScaledVector(out, reach).add(V(0, rise, 0)));
+      const c = new THREE.CubicBezierCurve3(neck, neck.clone().addScaledVector(stalk.getTangent(1), reach * 0.36), neck.clone().addScaledVector(out, reach * 0.7).add(V(0, rise * 0.55 + 0.4 * s, 0)), neck.clone().addScaledVector(out, reach).add(V(0, rise, 0)));
       blade(c, (0.54 + rnd() * 0.08) * s, greens[i % 3], side, parent, 2 + (i % 3));
+      taper(c, 0.031 * s, 0.004 * s, midrib, parent);
     }
     blade(new THREE.QuadraticBezierCurve3(V(0, H, 0), V(0.05, H + 0.9 * s, 0), V(0.14, H + 1.7 * s, 0.04)), 0.16 * s, greens[1], V(0, 0, 1), parent, 0);
-    if (full) for (let i = 0; i < 4; i++) { // dead leaves hanging
-      const a = i * 1.7 + 0.6, o = V(Math.cos(a), 0, Math.sin(a));
-      blade(new THREE.QuadraticBezierCurve3(V(o.x * 0.1, H - 0.4, o.z * 0.1), V(o.x * 0.6, H - 0.35, o.z * 0.6), V(o.x * 0.55, H - 1.6 - rnd() * 0.4, o.z * 0.55)), 0.075, dry, V(-o.z, 0, o.x), parent, 4);
-    }
+    const deadLeaf = (a, y0, len, width, mat) => {
+      const o = V(Math.cos(a), 0, Math.sin(a)), side = V(-o.z, 0, o.x), r0 = girth(y0);
+      const at = (out, y) => o.clone().multiplyScalar(r0 + out).add(V(0, Math.max(0.05, y), 0));
+      const mid = new THREE.CatmullRomCurve3([at(-0.03, y0 - 0.14), at(0.24, y0 + 0.08), at(0.5, y0 - len * 0.2), at(0.46, y0 - len * 0.66), at(0.34, y0 - len)]);
+      add(new THREE.TubeGeometry(mid, 24, 0.016 * s, 6), mat, parent);
+      for (const k of [-1, 1]) {
+        const cuts = [0.1, 0.34 + tr() * 0.14, 0.64 + tr() * 0.14, 1];
+        for (let n = 0; n < 3; n++) { // torn flaps, each folding its own way
+          const R = 10, C = 8, pos = [], uv = [], idx = [], fold = 0.5 + tr() * 0.75, twist = (tr() - 0.55) * 0.7, crease = (tr() - 0.5) * 1.3, phase = tr() * 6, wide = width * (0.85 + tr() * 0.5);
+          for (let r = 0; r <= R; r++) {
+            const u = cuts[n] + (cuts[n + 1] - cuts[n]) * (r / R), p = mid.getPointAt(u);
+            const w = wide * Math.pow(Math.sin(Math.PI * (0.1 + u * 0.8)), 0.45) * (0.86 + tr() * 0.22);
+            for (let c = 0; c <= C; c++) {
+              const t = c / C, f = fold * Math.min(1, 0.45 + t * 0.8);
+              const q = p.clone().addScaledVector(side, k * Math.cos(f) * t * w).add(V(0, -Math.sin(f) * t * w - t * t * 0.11, 0));
+              q.addScaledVector(o, twist * t * w + crease * Math.max(0, t - 0.5) * w + Math.sin(u * 11 + t * 3 + phase) * 0.03 * t + Math.sin(t * 9 + u * 19 + phase) * 0.008 - t * t * 0.05);
+              if (n && r === 0) q.y -= 0.05 * t;
+              q.y = Math.max(0.04, q.y);
+              const d = Math.hypot(q.x, q.z), min = girth(Math.min(H, q.y)) + 0.035;
+              if (d < min) { q.x *= min / (d || 1); q.z *= min / (d || 1); }
+              pos.push(q.x, q.y, q.z); uv.push(t, u);
+            }
+          }
+          for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const v = r * (C + 1) + c, b = v + C + 1; idx.push(v, b, v + 1, v + 1, b, b + 1); }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+          add(g, mat, parent);
+        }
+      }
+    };
+    if (full) [[2.6, 0.86, 1.35, 0.32], [4.5, 0.74, 1.4, 0.32], [0.25, 0.64, 1.1, 0.27]]
+      .forEach(([a, h, len, width], i) => deadLeaf(a, H * h, len, width, dead[i % 3]));
   };
   plant(grp, 3, true);
   const sucker = new THREE.Group(); sucker.position.set(-0.55, 0, 0.3); grp.add(sucker); plant(sucker, 1.1, false);
 
-  // fruit: hands of bananas around a hanging stem, ending in the purple heart
-  const stem = new THREE.CatmullRomCurve3([V(0, 2.95, 0.05), V(0.05, 3.05, 0.5), V(0.08, 2.6, 0.75), V(0.08, 1.45, 0.8)]);
-  add(new THREE.TubeGeometry(stem, 40, 0.035, 10), std({ color: '#5f7a2c' }));
-  const fruit = [std({ color: '#7faa2e', roughness: 0.5 }), std({ color: '#96bd3a', roughness: 0.5 })], tip = std({ color: '#4a3518' });
-  // solid, tapered, curved fingers packed in overlapping hands
+  // fruit stalk: arches out of the crown, then hangs straight down
+  const FX = 0.08, FZ = 0.7;
+  const arch = new THREE.CubicBezierCurve3(V(0, 2.55, 0.03), V(0, 3.35, 0.1), V(FX, 3.3, FZ), V(FX, 2.68, FZ));
+  const stalkGreen = std({ color: '#5f8a2a', roughness: 0.4 });
+  taper(arch, 0.085, 0.056, stalkGreen);
+  taper(new THREE.LineCurve3(V(FX, 2.69, FZ), V(FX, 1.86, FZ)), 0.056, 0.045, stalkGreen);
+  // bananas: plump ridged fingers curving upward, packed in tiers
+  const fruit = ['#86b52a', '#9cc232', '#769f26'].map((base) => std({ roughness: 0.36, map: tex(256, 64, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#55781f'); gr.addColorStop(0.3, base); gr.addColorStop(0.82, '#bfd23e'); gr.addColorStop(1, '#6b5a1e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let y = 3; y < h; y += 13) { g.fillStyle = 'rgba(60,80,10,.22)'; g.fillRect(0, y, w, 2); g.fillStyle = 'rgba(255,255,190,.16)'; g.fillRect(0, y + 3, w, 3); }
+    for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(90,58,20,.35)'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 2); }
+  }) }));
+  fruit.forEach((m) => { m.emissiveIntensity = 0.13; });
+  const tip = std({ color: '#2c1d10', roughness: 0.9 }), cushion = std({ color: '#66822a', roughness: 0.6 });
   const finger = (pts, r, mat) => {
-    const c = new THREE.CatmullRomCurve3(pts), N = 14, g = new THREE.TubeGeometry(c, N, r, 7), p = g.attributes.position;
-    for (let i = 0; i <= N; i++) { const u = i / N, m = c.getPointAt(u), k = Math.max(0.12, Math.pow(Math.sin(Math.PI * (0.12 + u * 0.82)), 0.55));
-      for (let j = 0; j <= 7; j++) { const x = i * 8 + j; p.setXYZ(x, m.x + (p.getX(x) - m.x) * k, m.y + (p.getY(x) - m.y) * k, m.z + (p.getZ(x) - m.z) * k); } }
+    const c = new THREE.CatmullRomCurve3(pts), N = 18, M = 9, g = new THREE.TubeGeometry(c, N, r, M), p = g.attributes.position;
+    for (let i = 0; i <= N; i++) { const u = i / N, m = c.getPointAt(u), k = u < 0.3 ? 0.45 + 0.55 * Math.sin((u / 0.3) * Math.PI / 2) : u > 0.74 ? Math.max(0.24, Math.cos(((u - 0.74) / 0.26) * Math.PI / 2 * 0.86)) : 1;
+      for (let j = 0; j <= M; j++) { const x = i * (M + 1) + j; p.setXYZ(x, m.x + (p.getX(x) - m.x) * k, m.y + (p.getY(x) - m.y) * k, m.z + (p.getZ(x) - m.z) * k); } }
     g.computeVertexNormals(); add(g, mat);
-    add(new THREE.SphereGeometry(r * 0.3, 6, 6), tip).position.copy(pts[pts.length - 1]);
+    const end = pts[pts.length - 1], dir = c.getTangent(1);
+    add(new THREE.SphereGeometry(r * 0.3, 8, 8), tip).position.copy(end);
+    tube([end, end.clone().addScaledVector(dir, 0.016), end.clone().addScaledVector(dir, 0.028).add(V((rnd() - 0.5) * 0.015, 0, (rnd() - 0.5) * 0.015))], 0.0032, tip);
   };
-  for (let h = 0; h < 6; h++) {
-    const c = stem.getPoint(0.52 + h * 0.055), count = 15 - h, reach = 0.2 - h * 0.012;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + h * 0.21, o = V(Math.cos(a), 0, Math.sin(a));
-      finger([c.clone().addScaledVector(o, 0.03), c.clone().addScaledVector(o, reach * 0.75).add(V(0, -0.02, 0)), c.clone().addScaledVector(o, reach).add(V(0, 0.07, 0)), c.clone().addScaledVector(o, reach * 0.98).add(V(0, 0.18 - h * 0.012, 0))], 0.036 - h * 0.002, fruit[(i + h) % 2]);
+  const TIERS = 7;
+  for (let h = 0; h < TIERS; h++) {
+    const k = h / (TIERS - 1), y = 2.6 - h * 0.12, size = 1 - 0.3 * Math.pow(Math.max(0, k - 0.35) / 0.65, 1.3), count = Math.round(14 - k * 5);
+    const pad = add(new THREE.TorusGeometry(0.062, 0.026, 8, 20), cushion); pad.position.set(FX, y, FZ); pad.rotation.x = Math.PI / 2;
+    for (let row = 0; row < 2; row++) for (let i = 0; i < count; i++) {
+      const a = ((i + row * 0.5) / count) * Math.PI * 2 + h * 0.37 + (rnd() - 0.5) * 0.12, o = V(Math.cos(a), 0, Math.sin(a));
+      const c = V(FX, y - row * 0.022, FZ), R = (row ? 0.18 : 0.255) * size * (0.92 + rnd() * 0.16), up = (row ? 0.04 : 0.065) * size + rnd() * 0.025;
+      finger([c.clone().addScaledVector(o, 0.05), c.clone().addScaledVector(o, R * 0.62).add(V(0, -0.05, 0)), c.clone().addScaledVector(o, R * 0.93).add(V(0, -0.026, 0)), c.clone().addScaledVector(o, R * 1.04).add(V(0, up, 0))], 0.033 * (0.82 + 0.18 * size), fruit[(i + h + row) % 3]);
     }
   }
   // puso ng saging: ringed stalk, dried florets, layered pointed bracts with two lifted open
-  const neckY = 1.24, axis = V(0.08, neckY, 0.8);
-  const rachis = new THREE.CatmullRomCurve3([stem.getPoint(0.8), stem.getPoint(0.9), V(0.08, 1.45, 0.8), V(0.08, neckY - 0.02, 0.8)]);
+  const neckY = 1.24, axis = V(FX, neckY, FZ);
+  const rachis = new THREE.CatmullRomCurve3([V(FX, 1.88, FZ), V(FX, 1.66, FZ), V(FX, 1.45, FZ), V(FX, neckY - 0.02, FZ)]);
   add(new THREE.TubeGeometry(rachis, 32, 0.043, 12), std({ color: '#9aa63c', roughness: 0.6 }));
   const scar = [std({ color: '#5b3b22', roughness: 0.9 }), std({ color: '#8a6a2e', roughness: 0.85 })];
   for (let i = 0; i < 17; i++) {
