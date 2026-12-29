@@ -12,30 +12,41 @@ export function buildAsset(THREE) {
   // pseudostem skins: glossy yellow-green sheaths with rust edges and brown bruises
   let tseed = 4411;
   const tr = () => (tseed = (tseed * 16807) % 2147483647) / 2147483647;
-  const bark = (stops, bruises) => {
-    const m = std({ roughness: 0.6, map: tex(512, 1024, (g, w, h) => {
+  const bark = (stops, bruises, dry) => {
+    const m = std({ roughness: 0.4, map: tex(512, 1024, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
       const soft = (x, y, rx, ry, rgb, a) => { g.save(); g.translate(x, y); g.scale(rx / 100, ry / 100); const b = g.createRadialGradient(0, 0, 0, 0, 0, 100); b.addColorStop(0, `rgba(${rgb},${a})`); b.addColorStop(0.6, `rgba(${rgb},${a * 0.7})`); b.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = b; g.fillRect(-100, -100, 200, 200); g.restore(); };
-      for (let k = 0; k < 14; k++) soft(tr() * w, tr() * h, 14 + tr() * 40, 120 + tr() * 260, k % 2 ? '204,212,170' : '92,108,58', 0.35);
-      for (let k = 0; k < 420; k++) { g.fillStyle = tr() > 0.5 ? 'rgba(235,245,160,.09)' : 'rgba(40,62,10,.1)'; g.fillRect(tr() * w, tr() * h, 1 + tr() * 2.5, 40 + tr() * 220); }
-      for (let k = 0; k < 9; k++) soft(tr() * w, h * (0.2 + tr() * 0.8), 8 + tr() * 22, 80 + tr() * 230, '122,84,58', 0.4);
+      for (let k = 0; k < 26; k++) soft(tr() * w, tr() * h, 12 + tr() * 36, 130 + tr() * 300, k % 2 ? '196,206,46' : '66,104,22', 0.6); // broad glossy bands
+      for (let k = 0; k < 460; k++) { g.fillStyle = tr() > 0.5 ? 'rgba(240,244,120,.11)' : 'rgba(34,58,6,.13)'; g.fillRect(tr() * w, tr() * h, 1 + tr() * 2.5, 40 + tr() * 220); }
+      for (let k = 0; k < 9; k++) soft(tr() * w, h * (0.3 + tr() * 0.7), 6 + tr() * 16, 90 + tr() * 240, '164,74,20', 0.75); // rust streaks
       for (let k = 0; k < bruises; k++) {
-        const x = tr() * w, y = h * (0.4 + 0.6 * tr()); soft(x, y, 18 + tr() * 36, 40 + tr() * 90, '74,44,20', 0.6);
-        for (let n = 0; n < 46; n++) oval(x + (tr() - 0.5) * 80, y + (tr() - 0.5) * 190, 1 + tr() * 5, 2 + tr() * 12, `rgba(${tr() > 0.5 ? '42,26,14' : '92,56,26'},${0.4 + tr() * 0.45})`);
+        const x = tr() * w, y = h * (0.3 + 0.7 * tr()); soft(x, y, 16 + tr() * 30, 50 + tr() * 130, '66,30,12', 0.85);
+        for (let n = 0; n < 60; n++) oval(x + (tr() - 0.5) * 90, y + (tr() - 0.5) * 250, 1 + tr() * 5, 2 + tr() * 13, `rgba(${tr() > 0.5 ? '34,18,10' : '108,52,18'},${0.45 + tr() * 0.5})`);
       }
-      for (let k = 0; k < 4; k++) soft(tr() * w, h * (0.4 + 0.6 * tr()), 18 + tr() * 34, 110 + tr() * 210, '58,40,28', 0.6);
-      for (let k = 0; k < 700; k++) oval(tr() * w, h * (0.35 + 0.65 * tr()), 0.8 + tr() * 2.4, 1 + tr() * 4, `rgba(66,36,16,${0.3 + tr() * 0.5})`);
-      for (const [x0, x1] of [[0, 46], [w, w - 46]]) { const e = g.createLinearGradient(x0, 0, x1, 0); e.addColorStop(0, 'rgba(62,34,32,.7)'); e.addColorStop(0.35, 'rgba(96,62,52,.35)'); e.addColorStop(1, 'rgba(96,62,52,0)'); g.fillStyle = e; g.fillRect(Math.min(x0, x1), 0, 46, h); }
-      for (let k = 0; k < 40; k++) soft(tr() * w, tr() * h * 0.7, 10 + tr() * 30, 60 + tr() * 150, '214,222,204', 0.32);
-      const tipG = g.createLinearGradient(0, 0, 0, 90); tipG.addColorStop(0, 'rgba(156,168,128,.8)'); tipG.addColorStop(1, 'rgba(156,168,128,0)'); g.fillStyle = tipG; g.fillRect(0, 0, w, 90);
+      for (let k = 0; k < 3; k++) { const x = tr() * w, y = h * (0.55 + 0.4 * tr()); soft(x, y, 26 + tr() * 34, 120 + tr() * 170, '40,18,8', 0.9); soft(x + 22, y - 40, 12 + tr() * 16, 150, '128,58,18', 0.7); }
+      for (let k = 0; k < 900; k++) oval(tr() * w, h * (0.2 + 0.8 * tr()), 0.8 + tr() * 2.4, 1 + tr() * 4, `rgba(74,34,12,${0.35 + tr() * 0.55})`);
+      for (const [x0, x1] of [[0, 84], [w, w - 84]]) { // dark red-brown sheath margins
+        const e = g.createLinearGradient(x0, 0, x1, 0); e.addColorStop(0, 'rgba(48,20,10,.95)'); e.addColorStop(0.4, 'rgba(120,52,20,.7)'); e.addColorStop(1, 'rgba(150,80,24,0)'); g.fillStyle = e; g.fillRect(Math.min(x0, x1), h * 0.24, 84, h);
+        for (let n = 0; n < 130; n++) oval(x0 + (x1 - x0) * tr() * 1.1, h * (0.24 + 0.76 * tr()), 1 + tr() * 6, 3 + tr() * 18, `rgba(42,18,8,${0.3 + tr() * 0.5})`);
+      }
+      const foot = g.createLinearGradient(0, h * 0.82, 0, h); foot.addColorStop(0, 'rgba(34,18,10,0)'); foot.addColorStop(1, 'rgba(34,18,10,.92)'); g.fillStyle = foot; g.fillRect(0, h * 0.82, w, h * 0.18);
+      if (dry) { // the tip of an old sheath dries to torn brown paper
+        for (let x = 0; x < w; x += 5) { const len = 30 + tr() * 90; g.fillStyle = tr() > 0.5 ? '#7a5630' : '#5c3c20'; g.fillRect(x, 0, 6, len); g.fillStyle = 'rgba(206,176,126,.7)'; g.fillRect(x + tr() * 4, 0, 1 + tr() * 2, len * tr()); }
+      } else {
+        const tipG = g.createLinearGradient(0, 0, 0, 360); tipG.addColorStop(0, 'rgba(154,168,112,1)'); tipG.addColorStop(0.35, 'rgba(152,166,96,.8)'); tipG.addColorStop(1, 'rgba(146,166,52,0)'); g.fillStyle = tipG; g.fillRect(0, 0, w, 360); // fades into the leaf stalks
+      }
     }) });
-    m.emissiveIntensity = 0.2; return m;
+    m.emissiveIntensity = 0.18; return m;
   };
-  const skins = [ // same sage family as the leaf stalks, warmer only near the soil
-    bark([[0, '#9ca880'], [0.4, '#a3a874'], [0.75, '#a4a25e'], [1, '#7c6232']], 3),
-    bark([[0, '#99a57c'], [0.4, '#9fa472'], [0.75, '#9e9e5a'], [1, '#745a30']], 4),
-    bark([[0, '#9fab82'], [0.4, '#a8ac78'], [0.75, '#a8a662'], [1, '#806434']], 3),
+  const skins = [ // glossy yellow-green, sage only where it meets the leaf stalks
+    bark([[0, '#97a764'], [0.22, '#8fa628'], [0.6, '#a2ae1e'], [0.84, '#8e861c'], [1, '#4a2c14']], 5),
+    bark([[0, '#95a662'], [0.22, '#7f9a24'], [0.6, '#95a41c'], [0.84, '#857a1a'], [1, '#452812']], 6),
+    bark([[0, '#9aa866'], [0.22, '#a0ae2a'], [0.6, '#b0b624'], [0.84, '#96881e'], [1, '#503016']], 4),
+  ];
+  const oldSkins = [ // outer sheaths, dry at the tip
+    bark([[0, '#8a7a2c'], [0.25, '#8ea024'], [0.65, '#9aa21c'], [1, '#452812']], 7, true),
+    bark([[0, '#8a6a28'], [0.25, '#a4ac24'], [0.65, '#8c961c'], [1, '#402410']], 8, true),
   ];
   const paper = std({ roughness: 0.95, map: tex(256, 512, (g, w, h) => {
     g.fillStyle = '#96744a'; g.fillRect(0, 0, w, h);
@@ -106,11 +117,12 @@ export function buildAsset(THREE) {
     return add(g, mat, parent);
   };
   const petiole = std({ roughness: 0.62, map: tex(1024, 256, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#9ca880'); gr.addColorStop(0.25, '#9ca880'); gr.addColorStop(0.65, '#8e9e70'); gr.addColorStop(1, '#8c9c60'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#93a63c'); gr.addColorStop(0.24, '#95a74a'); gr.addColorStop(0.46, '#9ca880'); gr.addColorStop(0.65, '#8e9e70'); gr.addColorStop(1, '#8c9c60'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     const soft = (x, y, rx, ry, rgb, a) => { g.save(); g.translate(x, y); g.scale(rx / 100, ry / 100); const b = g.createRadialGradient(0, 0, 0, 0, 0, 100); b.addColorStop(0, `rgba(${rgb},${a})`); b.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = b; g.fillRect(-100, -100, 200, 200); g.restore(); };
     for (let k = 0; k < 90; k++) soft(rnd() * w, rnd() * h, 50 + rnd() * 150, 8 + rnd() * 30, k % 3 ? '214,222,204' : '82,98,52', k % 3 ? 0.42 : 0.3); // powdery bloom
     for (let y = 2; y < h; y += 5) { g.fillStyle = rnd() > 0.5 ? 'rgba(228,234,205,.13)' : 'rgba(58,72,32,.13)'; g.fillRect(0, y + rnd() * 2, w, 1 + rnd()); }
     for (let k = 0; k < 16; k++) soft(w * 0.2 + rnd() * rnd() * w * 0.4, rnd() * h, 30 + rnd() * 80, 10 + rnd() * 24, '104,70,66', 0.55);
+    for (let k = 0; k < 150; k++) { g.fillStyle = `rgba(78,40,16,${0.25 + rnd() * 0.4})`; g.fillRect(w * (0.02 + rnd() * rnd() * 0.3), rnd() * h, 2 + rnd() * 6, 1 + rnd() * 3); } // freckles carried up from the stem
     for (const edge of [0.25, 0.75]) { // margins of the clasping base
       for (let x = 0; x < w * 0.72; x += 3) { const f = 1 - x / (w * 0.72), fade = Math.min(1, Math.max(0, x / w - 0.12) / 0.18); g.fillStyle = `rgba(62,34,32,${0.9 * fade * Math.min(1, f * 1.6)})`; g.fillRect(x, h * edge - (3 + 7 * f) + (rnd() - 0.5) * 3, 4, 6 + 14 * f);
         if (rnd() > 0.7) soft(x, h * edge + (rnd() - 0.5) * 34, 8 + rnd() * 18, 4 + rnd() * 9, '96,58,50', 0.6 * f * fade); }
@@ -165,9 +177,9 @@ export function buildAsset(THREE) {
     const count = full ? 11 : 6;
     for (let i = 0; i < count; i++) { // older (outer) sheaths are shorter
       const u = i / (count - 1), a = i * 2.39996 + 0.4;
-      sheath(a, 1.3 + tr() * 0.4, H * (0.45 + 0.52 * u), s * (0.002 + (1 - u) * 0.011), 0, skins[i % 3], false);
+      sheath(a, 1.3 + tr() * 0.4, H * (0.45 + 0.52 * u), s * (0.002 + (1 - u) * 0.011), 0, u < 0.55 ? oldSkins[i % 2] : skins[i % 3], false);
     }
-    for (let i = 0; i < (full ? 3 : 1); i++) { // papery dead sheaths peeling off the lower stem
+    for (let i = 0; i < (full ? 5 : 1); i++) { // papery dead sheaths peeling off the lower stem
       const a = i * 2.1 + 1.9, top = H * (0.14 + tr() * 0.34);
       sheath(a, 0.28 + tr() * 0.32, top, s * (0.016 + tr() * 0.006), 0.025 + tr() * 0.03, paper, true);
     }
