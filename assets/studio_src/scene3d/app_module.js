@@ -1681,7 +1681,7 @@ function buildAsset(THREE) {
         for (let j = 0; j <= M; j++) {
           const k = i * (M + 1) + j, a = (j / M) * Math.PI * 2;
           const rough = 1 + 0.018 * Math.sin(a * 7 + t * 90) + 0.012 * Math.sin(a * 13 - t * 41);
-          v.fromBufferAttribute(p, k).sub(centre).multiplyScalar(radius * (0.9 - 0.4 * t) * foot * rough * (1 + 0.035 * ridge)).add(centre);
+          v.fromBufferAttribute(p, k).sub(centre).multiplyScalar(radius * 0.78 * (0.9 - 0.4 * t) * foot * rough * (1 + 0.035 * ridge)).add(centre);
           p.setXYZ(k, v.x, v.y, v.z);
           uv.setXY(k, j / M, t);
         }
@@ -1962,7 +1962,7 @@ function buildAsset(THREE) {
         for (let j = 0; j <= M; j++) {
           const k = i * (M + 1) + j, a = (j / M) * Math.PI * 2;
           const rough = 1 + 0.018 * Math.sin(a * 7 + t * 90) + 0.012 * Math.sin(a * 13 - t * 41);
-          v.fromBufferAttribute(p, k).sub(centre).multiplyScalar(radius * (0.9 - 0.4 * t) * foot * rough * (1 + 0.035 * ridge)).add(centre);
+          v.fromBufferAttribute(p, k).sub(centre).multiplyScalar(radius * 0.78 * (0.9 - 0.4 * t) * foot * rough * (1 + 0.035 * ridge)).add(centre);
           p.setXYZ(k, v.x, v.y, v.z);
           uv.setXY(k, j / M, t);
         }
@@ -2239,7 +2239,7 @@ function buildAsset(THREE) {
         for (let j = 0; j <= M; j++) {
           const k = i * (M + 1) + j, a = (j / M) * Math.PI * 2;
           const rough = 1 + 0.018 * Math.sin(a * 7 + t * 90) + 0.012 * Math.sin(a * 13 - t * 41);
-          v.fromBufferAttribute(p, k).sub(centre).multiplyScalar(radius * (0.9 - 0.4 * t) * foot * rough * (1 + 0.035 * ridge)).add(centre);
+          v.fromBufferAttribute(p, k).sub(centre).multiplyScalar(radius * 0.78 * (0.9 - 0.4 * t) * foot * rough * (1 + 0.035 * ridge)).add(centre);
           p.setXYZ(k, v.x, v.y, v.z);
           uv.setXY(k, j / M, t);
         }
