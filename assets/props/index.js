@@ -1,5 +1,6 @@
 // Auto-generated
 import * as propBanana from './banana_tree.js';
+import * as propBananaV2 from './banana_tree_v2.js';
 import * as sagingV2 from './banana_tree_saging.js';
 import * as wideLand from './wide_rural_land.js';
 import * as prop0 from './barney_coach_bus.js';
@@ -64,6 +65,7 @@ import { PINOY_BAHAY_PROPS } from './pinoy_bahay_interiors_pack.js';
 
 export const CUSTOM_PROPS = [
   { id: propBanana.ASSET_META?.id || 'banana_tree', label: propBanana.ASSET_META?.label || 'banana_tree', category: propBanana.ASSET_META?.category || 'prop', buildAsset: propBanana.buildAsset },
+  { id: propBananaV2.ASSET_META?.id || 'banana_tree_v2', label: propBananaV2.ASSET_META?.label || 'banana_tree_v2', category: propBananaV2.ASSET_META?.category || 'prop', buildAsset: propBananaV2.buildAsset },
   { id: prop0.ASSET_META?.id || 'barney_coach_bus', label: prop0.ASSET_META?.label || 'barney_coach_bus', category: prop0.ASSET_META?.category || 'furniture', buildAsset: prop0.buildAsset },
   { id: prop1.ASSET_META?.id || 'bicycle_lane_buffer_road', label: prop1.ASSET_META?.label || 'bicycle_lane_buffer_road', category: prop1.ASSET_META?.category || 'furniture', buildAsset: prop1.buildAsset },
   { id: prop2.ASSET_META?.id || 'black_red_ebike', label: prop2.ASSET_META?.label || 'black_red_ebike', category: prop2.ASSET_META?.category || 'furniture', buildAsset: prop2.buildAsset },
